@@ -1,5 +1,6 @@
 import { OidcProviderRoutes } from "#libs/oidc-provider";
 import { RateLimiterKeyPrefix } from "#libs/rate-limiter";
+import { exactRoute } from "#libs/session";
 import { CoreFcaConfig, CoreFcaSession, Routes } from "#src";
 
 // Values mirror docker/compose/shared/.env/base-app.env +
@@ -211,7 +212,7 @@ const TEST_CONFIG: CoreFcaConfig = {
       // Connect flow
       OidcProviderRoutes.AUTHORIZATION,
       OidcProviderRoutes.AUTHORIZATION_RESUME,
-      `${Routes.INTERACTION}$`,
+      exactRoute(Routes.INTERACTION),
       Routes.REDIRECT_TO_IDP,
       Routes.OIDC_CALLBACK,
       Routes.INTERACTION_VERIFY,
@@ -221,7 +222,7 @@ const TEST_CONFIG: CoreFcaConfig = {
       Routes.VERIFY_EMAIL,
 
       // Disconnect flow
-      `${OidcProviderRoutes.END_SESSION}$`,
+      exactRoute(OidcProviderRoutes.END_SESSION),
       Routes.OIDC_LOGOUT_CALLBACK,
     ],
     templateExposed: { User: { spName: true, idpName: true } },

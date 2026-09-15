@@ -1,6 +1,6 @@
 import { ConfigParser } from "#libs/config";
 import { OidcProviderRoutes } from "#libs/oidc-provider";
-import { CookieOptions, SessionConfig } from "#libs/session";
+import { CookieOptions, exactRoute, SessionConfig } from "#libs/session";
 import { CoreFcaSession, PollingRoutes, Routes } from "#src";
 
 const env = new ConfigParser(process.env, "Session");
@@ -26,7 +26,7 @@ const sessionConfig: SessionConfig = {
     // Connect flow
     OidcProviderRoutes.AUTHORIZATION,
     OidcProviderRoutes.AUTHORIZATION_RESUME,
-    `${Routes.INTERACTION}$`,
+    exactRoute(Routes.INTERACTION),
     Routes.REDIRECT_TO_IDP,
     Routes.OIDC_CALLBACK,
     Routes.INTERACTION_VERIFY,
@@ -44,7 +44,7 @@ const sessionConfig: SessionConfig = {
     PollingRoutes.CROSS_DEVICE_AUTHENTICATION_NOT_REVIEWED_REQUESTS,
 
     // Disconnect flow
-    `${OidcProviderRoutes.END_SESSION}$`,
+    exactRoute(OidcProviderRoutes.END_SESSION),
     Routes.OIDC_LOGOUT_CALLBACK,
   ],
   templateExposed: {
