@@ -32,7 +32,6 @@ describe("IdentityProviderAdapterMongoService", () => {
     siret: "81801912700021",
     title: "provider 1",
     tokenURL: "https://core-fcp-high.docker.dev-franceconnect.fr/api/v2/token",
-    token_endpoint_auth_method: "client_secret_post",
     uid: "uid",
     url: "https://core-fcp-high.docker.dev-franceconnect.fr",
     useTheHyyyperbridge: false,
