@@ -5,8 +5,6 @@ import { getLoggerMock } from "#mocks/logger";
 import { CoreFcaSession } from "#src/dto/core-fca-session.dto";
 import MockRedis from "ioredis-mock";
 import {
-  SessionAliasNotFoundException,
-  SessionBadAliasException,
   SessionBadFormatException,
   SessionBadStringifyException,
   SessionNotFoundException,
@@ -123,33 +121,6 @@ describe("SessionBackendStorageService", () => {
       // When / Then
       await expect(service.save(sessionId, { count: 1n })).rejects.toThrow(
         SessionBadStringifyException,
-      );
-    });
-  });
-
-  describe("getAlias()", () => {
-    it("should return the session id stored under the alias", async () => {
-      // Given
-      await redis.set("sub-42", sessionId);
-
-      // When
-      const result = await service.getAlias("sub-42");
-
-      // Then
-      expect(result).toBe(sessionId);
-    });
-
-    it("should throw SessionBadAliasException when the alias is empty", async () => {
-      // When / Then
-      await expect(service.getAlias("")).rejects.toThrow(
-        SessionBadAliasException,
-      );
-    });
-
-    it("should throw SessionAliasNotFoundException when nothing is stored under the alias", async () => {
-      // When / Then
-      await expect(service.getAlias("sub-404")).rejects.toThrow(
-        SessionAliasNotFoundException,
       );
     });
   });

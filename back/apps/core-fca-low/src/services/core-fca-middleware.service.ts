@@ -125,13 +125,8 @@ export class CoreFcaMiddlewareService {
   protected async loadSessionInAsyncLocalStorage(
     ctx: OidcCtx,
   ): Promise<{ isSessionLoaded: boolean }> {
-    const accountId = ctx.oidc?.entities?.Account?.accountId;
-    const grantId = ctx.oidc?.entities?.Grant?.jti;
-
-    const grantIdentity =
-      accountId && grantId
-        ? await this.grantIdentity.find(grantId, accountId)
-        : undefined;
+    // no grant when oidc-provider rejected the request
+    const grantIdentity = await this.grantIdentity.findFromLoadedGrant(ctx);
 
     if (!grantIdentity) {
       return { isSessionLoaded: false };

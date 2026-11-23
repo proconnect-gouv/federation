@@ -14,7 +14,5 @@ export function getSessionServiceMock() {
     getSessionIdFromCookie: jest.fn(),
 
     getDataFromBackend: jest.fn(),
-    setAlias: jest.fn(),
-    getAlias: jest.fn(),
   };
 }
