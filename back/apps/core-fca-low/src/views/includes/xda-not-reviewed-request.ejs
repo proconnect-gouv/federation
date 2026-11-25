@@ -6,10 +6,19 @@
     <h2 class="fr-h5">Appareil à vérifier</h2>
     <p class="xda-details fr-mb-2w">
       Navigateur : <strong><%= notReviewedRequest.device %></strong><br />
-      Date : <strong>le <time
-        datetime="<%= notReviewedRequest.createdAt.toISOString() %>"
-        data-local-date
-      ></time></strong><br />
+      Date :
+      <strong
+        >le
+        <time
+          datetime="<%= notReviewedRequest.createdAt.toISOString() %>"
+          data-local-date
+        ></time></strong
+      ><br />
+      <% if (notReviewedRequest.location) { %>
+      Localisation :
+      <strong><%= notReviewedRequest.location %></strong
+      ><br />
+      <% } %>
       Service : <strong><%= notReviewedRequest.spName %></strong>
     </p>
   </div>
@@ -21,8 +30,9 @@
       <input type="hidden" name="csrfToken" value="<%= locals.csrfToken %>" />
       <button type="submit" class="fr-btn fr-btn--secondary btn--fullwidth">
         Vérifier<span class="fr-sr-only">
-          l’appareil <%= notReviewedRequest.device %> pour se connecter à <%= notReviewedRequest.spName %>
-          </span>
+          l’appareil <%= notReviewedRequest.device %> pour se connecter à <%=
+          notReviewedRequest.spName %>
+        </span>
       </button>
     </form>
   </div>
