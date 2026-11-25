@@ -85,6 +85,13 @@ Then("je vois que l'authentification cross-device est approuvée", function () {
   cy.contains("Connexion autorisée").should("be.visible");
 });
 
+Then(
+  "la demande d'authentification cross-device vient de {string}",
+  function (location: string) {
+    cy.contains("main", `Localisation : ${location}`).should("be.visible");
+  },
+);
+
 Then("je vois une seule demande d'authentification cross-device", function () {
   cy.contains("h1", REVIEW_PAGE_TITLE).should("be.visible");
   cy.get("main [data-request-id]").should("have.length", 1);

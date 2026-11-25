@@ -22,6 +22,9 @@ export class CrossDeviceAuthenticationRequest extends Document {
   @Prop({ type: String })
   email: string;
 
+  @Prop({ type: String })
+  location?: string | null;
+
   @Prop({ type: Date, default: Date.now })
   createdAt: Date;
 
