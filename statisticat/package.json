@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "extract": "node src/jobs/extract-daily-log.ts",
     "lint": "prettier --check . && npm run type:check",
     "test": "node --test 'src/**/*.test.ts'",
     "transfer": "node src/jobs/s3-transfer.ts",
@@ -24,6 +25,7 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1146.0",
     "@aws-sdk/lib-storage": "^3.1147.0",
+    "@noble/hashes": "^2.4.0",
     "@smithy/node-http-handler": "^4.14.0",
     "http-proxy-agent": "^9.1.0",
     "https-proxy-agent": "^9.1.0"

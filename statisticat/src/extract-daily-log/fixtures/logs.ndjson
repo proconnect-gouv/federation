@@ -1,0 +1,6 @@
+{"time":1700000000123,"interactionId":"abc-123","event":"SP_REQUESTED_FC_TOKEN","idpName":"IdP A","idpSub":"sub-1","spSiret":"13002526500013","idpEmailFqdn":"interieur.gouv.fr","spName":"Service A","spRoles":["admin","user"]}
+{"time":1700000001999,"interactionId":"abc-124","event":"FC_AUTHORIZE_INITIATED","spName":"Service, avec virgule","spRoles":[]}
+{"time":"1700000002500","event":"FC_AUTHORIZE_INITIATED","spRoles":"single-role"}
+{"time":1700000003000,"interactionId":"x","event":"SP_REQUESTED_FC_TOKEN","idpName":"Ministère \"des tests\"","idpSub":"éàü 日本","spSiret":13002526500013,"idpEmailFqdn":null,"spName":"Multi\nligne","spRoles":null}
+{"time":1700000004000,"interactionId":"y","event":"OTHER_EVENT","idpSub":"","spName":false,"spRoles":["a",null,1]}
+{"interactionId":"no-time","event":"SP_REQUESTED_FC_TOKEN","idpSub":"sub-2"}
