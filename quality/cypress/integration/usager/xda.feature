@@ -48,6 +48,22 @@ Fonctionnalité: Authentification cross-device (XDA)
     Et je suis sur l'URL mémorisée de la page du parcours d'authentification cross-device
     Alors je vois que l'authentification cross-device est approuvée
 
+  Scénario: Accès aux demandes d'authentification cross-device depuis le bouton du fournisseur de service
+    Etant donné que les navigateurs sont réinitialisés
+    Et que j'ai une session active sur le FI RIE avec l'email "xda@fi-rie.fr" sur le navigateur RIE
+    Quand j'utilise le navigateur "internet"
+    Et que je navigue sur la page fournisseur de service
+    Et que je clique sur le bouton ProConnect
+    Et que j'entre l'email "xda@fi-rie.fr"
+    Et que je clique sur le bouton de connexion
+    Et que la page d'avertissement d'utilisation du hybridge s'affiche
+    Et que je clique sur le bouton "Vérifier depuis l'ordinateur RIE"
+    Et que je suis redirigé vers la page du parcours d'authentification cross-device
+    Et que j'utilise le navigateur "RIE"
+    Et que je navigue sur la page fournisseur de service
+    Et que je clique sur le bouton "Vérifier les demandes de connexion depuis un autre appareil"
+    Alors je vois une seule demande d'authentification cross-device
+
   Scénario: Le bouton Vérifier depuis l'ordinateur RIE n'est pas affiché si le FS n'a pas activé l'authentification cross-device
     Etant donné que je navigue sur la page fournisseur de service "second FS"
     Et que je clique sur le bouton ProConnect

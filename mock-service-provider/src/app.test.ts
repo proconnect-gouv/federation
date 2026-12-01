@@ -32,6 +32,8 @@ const config: EnvConfig = {
     "https://example.com/.well-known/openid-configuration",
   App_DATA_APIS: [],
   ACR_VALUES_FOR_2FA: "eidas1",
+  OidcClient_XDA_REQUESTS_URL:
+    "https://example.com/cross-device-authentication-requests",
 };
 
 const { app } = createApp(config);
@@ -53,5 +55,10 @@ describe("app", () => {
     const res = await request(app).get("/");
     assert.equal(res.status, 200);
     assert.match(res.text, /example\.com\/style\.css/);
+  });
+
+  it("GET / shows the XDA requests review button", async () => {
+    const res = await request(app).get("/");
+    assert.match(res.text, /action="\/xda" method="get"/);
   });
 });
