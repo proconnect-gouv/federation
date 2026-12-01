@@ -1,4 +1,5 @@
 import { ConfigService } from "#libs/config";
+import { LoggerService } from "#libs/logger";
 import { AppConfig } from "#src/dto/index";
 import { Injectable } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
@@ -11,6 +12,7 @@ import { AccountFca } from "../schemas";
 export class AccountFcaService {
   constructor(
     private readonly config: ConfigService,
+    private readonly logger: LoggerService,
     @InjectModel("AccountFca") private model: Model<AccountFca>,
   ) {}
 
@@ -67,6 +69,14 @@ export class AccountFcaService {
     const idpFullKeys = { idpUid, idpSub, idpMail };
 
     let account = await this.getAccountByIdpAgentKeys(idpSub, idpUid);
+    if (account) {
+      this.warnIfIdpSubIsSharedByDifferentEmails(
+        account,
+        idpUid,
+        idpSub,
+        idpMail,
+      );
+    }
     account = account || (await this.getReconciledAccount(idpUid, idpMail));
     account = account || this.createAccount();
 
@@ -81,6 +91,30 @@ export class AccountFcaService {
     await this.upsertWithSub(account);
 
     return account;
+  }
+
+  private warnIfIdpSubIsSharedByDifferentEmails(
+    account: AccountFca,
+    idpUid: string,
+    idpSub: string,
+    idpMail: string,
+  ) {
+    const storedIdpMails = account.idpIdentityKeys
+      .filter((key) => key.idpUid === idpUid && key.idpSub === idpSub)
+      .map((key) => key.idpMail)
+      .filter(Boolean);
+
+    const hasKeyWithDifferentEmail = storedIdpMails.some(
+      (storedIdpMail) => storedIdpMail.toLowerCase() !== idpMail.toLowerCase(),
+    );
+
+    if (hasKeyWithDifferentEmail) {
+      this.logger.warn({
+        code: "idp_sub_shared_by_different_emails",
+        accountSub: account.sub,
+        storedIdpMails,
+      });
+    }
   }
 
   async checkEmailExists(idpMail: string) {

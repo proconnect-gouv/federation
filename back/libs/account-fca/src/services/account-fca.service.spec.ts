@@ -16,6 +16,7 @@ type uuidType = (
 describe("AccountFcaService", () => {
   let service: AccountFcaService;
   let configService: any;
+  let loggerMock: ReturnType<typeof getLoggerMock>;
 
   let modelMock: any;
 
@@ -32,6 +33,8 @@ describe("AccountFcaService", () => {
     modelMock.findOneAndUpdate = jest.fn();
     modelMock.exists = jest.fn();
 
+    loggerMock = getLoggerMock();
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ConfigService,
@@ -42,7 +45,7 @@ describe("AccountFcaService", () => {
         },
         {
           provide: LoggerService,
-          useValue: getLoggerMock(),
+          useValue: loggerMock,
         },
       ],
     })
@@ -304,6 +307,120 @@ describe("AccountFcaService", () => {
           idpMail: "email@domain",
         },
       ]);
+    });
+
+    it("should warn when an existing (uid,sub) comes with a different email", async () => {
+      modelMock.findOne.mockResolvedValue({
+        sub: "12345",
+        active: true,
+        idpIdentityKeys: [
+          {
+            idpUid: "existing-uid",
+            idpSub: "existing-sub",
+            idpMail: "email@other",
+          },
+        ],
+      });
+
+      await service.getOrCreateAccount(
+        "existing-uid",
+        "existing-sub",
+        "email@domain",
+      );
+
+      expect(loggerMock.warn).toHaveBeenCalledExactlyOnceWith({
+        code: "idp_sub_shared_by_different_emails",
+        accountSub: "12345",
+        storedIdpMails: ["email@other"],
+      });
+    });
+
+    it("should warn when any key with the same (uid,sub) has a different email, not only the first one", async () => {
+      modelMock.findOne.mockResolvedValue({
+        sub: "12345",
+        active: true,
+        idpIdentityKeys: [
+          {
+            idpUid: "existing-uid",
+            idpSub: "existing-sub",
+            idpMail: "email@domain",
+          },
+          {
+            idpUid: "existing-uid",
+            idpSub: "existing-sub",
+            idpMail: "email@other",
+          },
+        ],
+      });
+
+      await service.getOrCreateAccount(
+        "existing-uid",
+        "existing-sub",
+        "email@domain",
+      );
+
+      expect(loggerMock.warn).toHaveBeenCalledExactlyOnceWith({
+        code: "idp_sub_shared_by_different_emails",
+        accountSub: "12345",
+        storedIdpMails: ["email@domain", "email@other"],
+      });
+    });
+
+    it("should not throw nor warn when the existing key has no email", async () => {
+      modelMock.findOne.mockResolvedValue({
+        sub: "12345",
+        active: true,
+        idpIdentityKeys: [{ idpUid: "existing-uid", idpSub: "existing-sub" }],
+      });
+
+      await service.getOrCreateAccount(
+        "existing-uid",
+        "existing-sub",
+        "email@domain",
+      );
+
+      expect(loggerMock.warn).not.toHaveBeenCalled();
+    });
+
+    it("should not warn when an existing (uid,sub) comes with the same email in a different case", async () => {
+      modelMock.findOne.mockResolvedValue({
+        sub: "12345",
+        active: true,
+        idpIdentityKeys: [
+          {
+            idpUid: "existing-uid",
+            idpSub: "existing-sub",
+            idpMail: "email@domain",
+          },
+        ],
+      });
+
+      await service.getOrCreateAccount(
+        "existing-uid",
+        "existing-sub",
+        "Email@Domain",
+      );
+
+      expect(loggerMock.warn).not.toHaveBeenCalled();
+    });
+
+    it("should not warn when the account is found by email reconciliation", async () => {
+      modelMock.findOne.mockReturnValueOnce(null);
+      modelMock.findOne.mockReturnValueOnce({
+        active: true,
+        sub: "pci-sub",
+        idpIdentityKeys: [
+          {
+            idpUid: "default-idp",
+            idpSub: "pci-idp-sub",
+            idpMail: "email@domain",
+          },
+        ],
+      });
+
+      await service.getOrCreateAccount("uid", "sub", "email@domain");
+
+      expect(loggerMock.warn).not.toHaveBeenCalled();
     });
   });
   describe("checkEmailExists", () => {
