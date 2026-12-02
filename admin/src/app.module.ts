@@ -5,7 +5,6 @@ import {
   NestModule,
   RequestMethod,
 } from "@nestjs/common";
-import { RouteInfo } from "@nestjs/common/interfaces";
 import { MulterModule } from "@nestjs/platform-express";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { memoryStorage } from "multer";
@@ -145,7 +144,7 @@ export class AppModule implements NestModule {
       { path: "/federation-user/:id/deactivate", method: RequestMethod.PATCH },
     ];
 
-    const totpRoutes: RouteInfo[] = [
+    const totpRoutes = [
       ...totpAccount,
       ...totpIdentityProvider,
       ...totpServiceProvider,
