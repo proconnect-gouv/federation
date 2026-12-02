@@ -12,6 +12,8 @@ Fonctionnalité: API - discovery
     Et "acr_values_supported" contient uniquement "eidas0 eidas0-mfa eidas1 eidas1-mfa eidas2 eidas3 https://proconnect.gouv.fr/assurance/certification-dirigeant" dans la configuration openid
     Et "scopes_supported" contient "openid given_name usual_name email siren siret organizational_unit belonging_population phone chorusdt" dans la configuration openid
     Et "scopes_supported" ne contient pas "offline_access" dans la configuration openid
-    Et "claims_supported" contient "sub amr uid given_name email phone_number organizational_unit siren siret usual_name belonging_population chorusdt:matricule chorusdt:societe chorusdt:societe idp_id idp_acr acr sid auth_time iss" dans la configuration openid
+    Et "claims_supported" contient "sub amr uid given_name email phone_number organizational_unit siren siret usual_name belonging_population chorusdt:matricule chorusdt:societe chorusdt:societe idp_id acr sid auth_time iss" dans la configuration openid
+    Et "scopes_supported" ne contient pas "idp_acr" dans la configuration openid
+    Et "claims_supported" ne contient pas "idp_acr" dans la configuration openid
     Et "id_token_signing_alg_values_supported" contient uniquement "HS256 ES256 RS256" dans la configuration openid
     Et "userinfo_signing_alg_values_supported" contient uniquement "HS256 ES256 RS256" dans la configuration openid

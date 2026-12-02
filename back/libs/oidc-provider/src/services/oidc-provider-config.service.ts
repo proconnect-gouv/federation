@@ -70,6 +70,8 @@ export class OidcProviderConfigService {
       jwks,
       timeout,
       supportedAcrValues,
+      advertisedClaims,
+      unadvertisedClaims,
     } = this.config.get<OidcProviderConfig>("OidcProvider");
     const { lifetime: sessionLifetime } =
       this.config.get<SessionConfig>("Session");
@@ -79,33 +81,7 @@ export class OidcProviderConfigService {
     const configuration: Configuration = {
       acrValues: supportedAcrValues,
       adapter,
-      claims: {
-        amr: ["amr"],
-        uid: ["uid"],
-        openid: ["sub"],
-        given_name: ["given_name"],
-        email: ["email"],
-        phone: ["phone_number"],
-        organizational_unit: ["organizational_unit"],
-        siren: ["siren"],
-        siret: ["siret"],
-        usual_name: ["usual_name"],
-        belonging_population: ["belonging_population"],
-        chorusdt: ["chorusdt:matricule", "chorusdt:societe"],
-        idp_id: ["idp_id"],
-        idp_acr: ["idp_acr"],
-        roles: ["roles"],
-        organization_label: ["organization_label"],
-        groups: ["groups"],
-        custom: ["custom"],
-
-        lasuite_visio: ["lasuite_visio"],
-        "lasuite_visio:rooms:create": ["lasuite_visio:rooms:create"],
-        "lasuite_visio:rooms:list": ["lasuite_visio:rooms:list"],
-        "lasuite_visio:rooms:retrieve": ["lasuite_visio:rooms:retrieve"],
-        "lasuite_visio:rooms:update": ["lasuite_visio:rooms:update"],
-        "lasuite_visio:rooms:delete": ["lasuite_visio:rooms:delete"],
-      },
+      claims: { ...advertisedClaims, ...unadvertisedClaims },
       clientBasedCORS: () => false,
       clientDefaults: {
         grant_types: ["authorization_code", "refresh_token"],

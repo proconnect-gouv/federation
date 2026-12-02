@@ -86,6 +86,38 @@ export class CoreFcaMiddlewareService {
       OidcProviderRoutes.USERINFO,
       this.userinfoMiddleware.bind(this),
     );
+
+    this.oidcProvider.registerMiddleware(
+      OidcProviderMiddlewareStep.AFTER,
+      OidcProviderRoutes.OPENID_CONFIGURATION,
+      this.discoveryMiddleware.bind(this),
+    );
+  }
+
+  /**
+   * Remove from the discovery document the scopes and claims we support
+   * but do not advertise (OidcProviderConfig.unadvertisedClaims).
+   */
+  protected discoveryMiddleware(ctx: OidcCtx): void {
+    const { advertisedClaims, unadvertisedClaims } =
+      this.config.get<OidcProviderConfig>("OidcProvider");
+    const advertisedClaimNames = Object.values(advertisedClaims).flat();
+    const hiddenScopes = Object.keys(unadvertisedClaims);
+    // a claim also released by an advertised scope stays advertised
+    const hiddenClaims = Object.values(unadvertisedClaims)
+      .flat()
+      .filter((claim) => !advertisedClaimNames.includes(claim));
+
+    const discovery = ctx.body as {
+      scopes_supported?: string[];
+      claims_supported?: string[];
+    };
+    discovery.scopes_supported = discovery.scopes_supported?.filter(
+      (scope) => !hiddenScopes.includes(scope),
+    );
+    discovery.claims_supported = discovery.claims_supported?.filter(
+      (claim) => !hiddenClaims.includes(claim),
+    );
   }
 
   protected beforeAuthorizeMiddleware({ req, res }: OidcCtx): void {

@@ -51,4 +51,18 @@ export class OidcProviderConfig {
   @IsArray()
   @IsString({ each: true })
   readonly acrValuesThatRequireNewSession: string[];
+
+  /**
+   * The scopes clients can request, and the claims each one releases.
+   */
+  @IsObject()
+  readonly advertisedClaims: Record<string, string[]>;
+
+  /**
+   * Scopes processed exactly like advertisedClaims, but left out of the
+   * discovery document: OpenID Connect Discovery 1.0 §3 lets a provider not
+   * advertise some of the scopes it supports.
+   */
+  @IsObject()
+  readonly unadvertisedClaims: Record<string, string[]>;
 }

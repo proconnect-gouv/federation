@@ -68,7 +68,29 @@ describe("CoreFcaMiddlewareService", () => {
   it("should register all middleware in onModuleInit", () => {
     const spy = jest.spyOn((service as any).oidcProvider, "registerMiddleware");
     service.onModuleInit();
-    expect(spy).toHaveBeenCalledTimes(4);
+    expect(spy).toHaveBeenCalledTimes(5);
+  });
+
+  it("should remove unadvertised scopes and claims in discoveryMiddleware", () => {
+    mockConfigService.get.mockReturnValue({
+      advertisedClaims: { openid: ["sub"], idp_id: ["idp_id"] },
+      unadvertisedClaims: { idp_acr: ["idp_acr"] },
+    });
+    const ctx = {
+      body: {
+        issuer: "https://issuer",
+        scopes_supported: ["openid", "idp_acr", "email"],
+        claims_supported: ["sub", "idp_id", "idp_acr"],
+      },
+    } as any as OidcCtx;
+
+    (service as any).discoveryMiddleware(ctx);
+
+    expect(ctx.body).toEqual({
+      issuer: "https://issuer",
+      scopes_supported: ["openid", "email"],
+      claims_supported: ["sub", "idp_id"],
+    });
   });
 
   it("should handle errors in koaHtmlErrorFormatterMiddlewareFactory correctly", async () => {
