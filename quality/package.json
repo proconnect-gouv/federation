@@ -15,8 +15,6 @@
     "report": "tsx ./scripts/multiple-cucumber-html-reporter",
     "test:e2e:studio": "cypress open --e2e --config-file cypress-fca-low.config.ts",
     "test:e2e": "cypress run --config-file cypress-fca-low.config.ts",
-    "test:e2e:chrome-desktop": "npm run test:e2e -- --browser chrome --headless",
-    "test:e2e:chrome-mobile": "npm run test:e2e -- --browser chrome --headless --config viewportWidth=320,viewportHeight=568",
     "test:snapshot": "cypress run --headless --config-file cypress-fca-low-visual.config.ts",
     "type:check": "tsc --noEmit"
   },
