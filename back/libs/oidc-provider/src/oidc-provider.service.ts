@@ -12,7 +12,6 @@ import {
 } from "oidc-provider";
 import {
   OidcProviderEvents,
-  OidcProviderMiddlewarePattern,
   OidcProviderMiddlewareStep,
   OidcProviderRoutes,
 } from "./enums";
@@ -211,31 +210,17 @@ export class OidcProviderService {
   }
 
   private async runMiddlewareAfterPattern(
-    { step, route, path, pattern, ctx },
+    { step, path, pattern, ctx },
     middleware: Function,
   ) {
     // run middleware AFTER pattern occurred
     if (
-      !this.isInError(ctx) &&
-      this.shouldRunAfterPattern({ step, route, path, pattern })
+      step === OidcProviderMiddlewareStep.AFTER &&
+      path === pattern &&
+      !this.isInError(ctx)
     ) {
       await middleware(ctx);
     }
-  }
-
-  private shouldRunAfterPattern({ step, route, path, pattern }) {
-    return (
-      step === OidcProviderMiddlewareStep.AFTER &&
-      /**
-       * In the post-processing phase, we may also target more specific actions with ctx.oidc.route
-       * Though we can still match on the path.
-       * @see https://github.com/panva/node-oidc-provider/blob/master/docs/README.md#pre--and-post-middlewares
-       *
-       * Since there can be no overlap between MiddlewarePatterns and Routes,
-       * we can safely use a unique function parameter (`pattern`) and test it against both values.
-       */
-      (route === pattern || path === pattern)
-    );
   }
 
   private isInError(ctx) {
@@ -247,12 +232,11 @@ export class OidcProviderService {
    */
   registerMiddleware(
     step: OidcProviderMiddlewareStep,
-    pattern: OidcProviderMiddlewarePattern | OidcProviderRoutes,
+    pattern: OidcProviderRoutes,
     middleware: Function,
   ): void {
     this.provider.use(async (ctx: KoaContextWithOIDC, next: Function) => {
-      // Extract path and oidc.route from ctx
-      const { path, oidc: { route = "" } = {} } = ctx;
+      const { path } = ctx;
 
       await this.runMiddlewareBeforePattern(
         { step, path, pattern, ctx },
@@ -263,7 +247,7 @@ export class OidcProviderService {
       await next();
 
       await this.runMiddlewareAfterPattern(
-        { step, route, path, pattern, ctx },
+        { step, path, pattern, ctx },
         middleware,
       );
     });

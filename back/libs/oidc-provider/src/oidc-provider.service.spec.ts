@@ -7,10 +7,7 @@ import { getSessionServiceMock } from "#mocks/session";
 import { Test, TestingModule } from "@nestjs/testing";
 import { Response } from "express";
 import OidcProvider from "oidc-provider";
-import {
-  OidcProviderMiddlewarePattern,
-  OidcProviderMiddlewareStep,
-} from "./enums";
+import { OidcProviderMiddlewareStep, OidcProviderRoutes } from "./enums";
 import { OidcProviderInitialisationException } from "./exceptions";
 import { COOKIES, OidcProviderService } from "./oidc-provider.service";
 import { OidcProviderConfigService } from "./services/oidc-provider-config.service";
@@ -193,7 +190,7 @@ describe("OidcProviderService", () => {
       // When
       service.registerMiddleware(
         OidcProviderMiddlewareStep.BEFORE,
-        OidcProviderMiddlewarePattern.USERINFO,
+        OidcProviderRoutes.USERINFO,
         callback,
       );
       // Then
@@ -206,13 +203,13 @@ describe("OidcProviderService", () => {
       // Given
       providerMock.middlewares = [];
       const callback = jest.fn();
-      const ctx = { path: OidcProviderMiddlewarePattern.USERINFO };
+      const ctx = { path: OidcProviderRoutes.USERINFO };
       const next = jest.fn().mockResolvedValue(undefined);
       service["runMiddlewareBeforePattern"] = jest.fn();
       // When
       service.registerMiddleware(
         OidcProviderMiddlewareStep.BEFORE,
-        OidcProviderMiddlewarePattern.USERINFO,
+        OidcProviderRoutes.USERINFO,
         callback,
       );
       providerMock.middlewares[0].call(null, ctx, next);
@@ -225,14 +222,14 @@ describe("OidcProviderService", () => {
       providerMock.middlewares = [];
       const callback = jest.fn();
       const ctx = {
-        oidc: { route: OidcProviderMiddlewarePattern.USERINFO },
+        oidc: { route: OidcProviderRoutes.USERINFO },
       };
       const next = jest.fn().mockResolvedValue(undefined);
       service["runMiddlewareAfterPattern"] = jest.fn();
       // When
       service.registerMiddleware(
         OidcProviderMiddlewareStep.AFTER,
-        OidcProviderMiddlewarePattern.USERINFO,
+        OidcProviderRoutes.USERINFO,
         callback,
       );
       await providerMock.middlewares[0].call(null, ctx, next);
@@ -245,13 +242,13 @@ describe("OidcProviderService", () => {
       providerMock.middlewares = [];
       const callback = jest.fn();
       const ctx = {
-        path: OidcProviderMiddlewarePattern.USERINFO,
+        path: OidcProviderRoutes.USERINFO,
       };
       const next = jest.fn().mockResolvedValue(undefined);
       // When
       service.registerMiddleware(
         OidcProviderMiddlewareStep.AFTER,
-        OidcProviderMiddlewarePattern.USERINFO,
+        OidcProviderRoutes.USERINFO,
         callback,
       );
       await providerMock.middlewares[0].call(null, ctx, next);
@@ -265,14 +262,14 @@ describe("OidcProviderService", () => {
       // Given
       const callback = jest.fn();
       const ctx = {
-        oidc: { route: OidcProviderMiddlewarePattern.USERINFO },
+        oidc: { route: OidcProviderRoutes.USERINFO },
       };
       // When
       await service["runMiddlewareBeforePattern"](
         {
           step: OidcProviderMiddlewareStep.BEFORE,
-          path: OidcProviderMiddlewarePattern.USERINFO,
-          pattern: OidcProviderMiddlewarePattern.USERINFO,
+          path: OidcProviderRoutes.USERINFO,
+          pattern: OidcProviderRoutes.USERINFO,
           ctx,
         },
         callback,
@@ -285,14 +282,14 @@ describe("OidcProviderService", () => {
       // Given
       const callback = jest.fn();
       const ctx = {
-        oidc: { route: OidcProviderMiddlewarePattern.USERINFO },
+        oidc: { route: OidcProviderRoutes.USERINFO },
       };
       // When
       await service["runMiddlewareBeforePattern"](
         {
           step: OidcProviderMiddlewareStep.BEFORE,
           path: "",
-          pattern: OidcProviderMiddlewarePattern.USERINFO,
+          pattern: OidcProviderRoutes.USERINFO,
           ctx,
         },
         callback,
@@ -305,14 +302,14 @@ describe("OidcProviderService", () => {
       // Given
       const callback = jest.fn();
       const ctx = {
-        oidc: { route: OidcProviderMiddlewarePattern.USERINFO },
+        oidc: { route: OidcProviderRoutes.USERINFO },
       };
       // When
       await service["runMiddlewareBeforePattern"](
         {
           step: OidcProviderMiddlewareStep.AFTER,
-          path: OidcProviderMiddlewarePattern.USERINFO,
-          pattern: OidcProviderMiddlewarePattern.USERINFO,
+          path: OidcProviderRoutes.USERINFO,
+          pattern: OidcProviderRoutes.USERINFO,
           ctx,
         },
         callback,
@@ -323,40 +320,18 @@ describe("OidcProviderService", () => {
   });
 
   describe("runMiddlewareAfterPattern", () => {
-    it("should call the callback if route param equal pattern with good step", async () => {
-      // Given
-      const callback = jest.fn();
-      const ctx = {
-        oidc: { route: OidcProviderMiddlewarePattern.USERINFO },
-      };
-      // When
-      await service["runMiddlewareAfterPattern"](
-        {
-          step: OidcProviderMiddlewareStep.AFTER,
-          route: OidcProviderMiddlewarePattern.USERINFO,
-          path: "",
-          pattern: OidcProviderMiddlewarePattern.USERINFO,
-          ctx,
-        },
-        callback,
-      );
-      // Then
-      expect(callback).toHaveBeenCalledTimes(1);
-    });
-
     it("should call the callback if path param equal pattern with good step", async () => {
       // Given
       const callback = jest.fn();
       const ctx = {
-        oidc: { route: OidcProviderMiddlewarePattern.USERINFO },
+        oidc: { route: OidcProviderRoutes.USERINFO },
       };
       // When
       await service["runMiddlewareAfterPattern"](
         {
           step: OidcProviderMiddlewareStep.AFTER,
-          route: "",
-          path: OidcProviderMiddlewarePattern.USERINFO,
-          pattern: OidcProviderMiddlewarePattern.USERINFO,
+          path: OidcProviderRoutes.USERINFO,
+          pattern: OidcProviderRoutes.USERINFO,
           ctx,
         },
         callback,
@@ -369,15 +344,14 @@ describe("OidcProviderService", () => {
       // Given
       const callback = jest.fn();
       const ctx = {
-        oidc: { route: OidcProviderMiddlewarePattern.USERINFO },
+        oidc: { route: OidcProviderRoutes.USERINFO },
       };
       // When
       await service["runMiddlewareAfterPattern"](
         {
           step: OidcProviderMiddlewareStep.BEFORE,
-          route: OidcProviderMiddlewarePattern.USERINFO,
-          path: OidcProviderMiddlewarePattern.USERINFO,
-          pattern: OidcProviderMiddlewarePattern.USERINFO,
+          path: OidcProviderRoutes.USERINFO,
+          pattern: OidcProviderRoutes.USERINFO,
           ctx,
         },
         callback,
@@ -386,19 +360,18 @@ describe("OidcProviderService", () => {
       expect(callback).toHaveBeenCalledTimes(0);
     });
 
-    it("should not call the callback method if wrong path or route is send", async () => {
+    it("should not call the callback method if wrong path is send", async () => {
       // Given
       const callback = jest.fn();
       const ctx = {
-        oidc: { route: OidcProviderMiddlewarePattern.USERINFO },
+        oidc: { route: OidcProviderRoutes.USERINFO },
       };
       // When
       await service["runMiddlewareAfterPattern"](
         {
           step: OidcProviderMiddlewareStep.BEFORE,
-          route: "",
           path: "",
-          pattern: OidcProviderMiddlewarePattern.USERINFO,
+          pattern: OidcProviderRoutes.USERINFO,
           ctx,
         },
         callback,
@@ -411,16 +384,15 @@ describe("OidcProviderService", () => {
       // Given
       const callback = jest.fn();
       const ctx = {
-        oidc: { route: OidcProviderMiddlewarePattern.USERINFO, isError: true },
+        oidc: { route: OidcProviderRoutes.USERINFO, isError: true },
       };
 
       // When
       await service["runMiddlewareAfterPattern"](
         {
           step: OidcProviderMiddlewareStep.AFTER,
-          route: "",
-          path: OidcProviderMiddlewarePattern.USERINFO,
-          pattern: OidcProviderMiddlewarePattern.USERINFO,
+          path: OidcProviderRoutes.USERINFO,
+          pattern: OidcProviderRoutes.USERINFO,
           ctx,
         },
         callback,
