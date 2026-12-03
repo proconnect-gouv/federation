@@ -45,6 +45,7 @@ export const envSchema = z.object({
     .default(
       "eidas0-mfa eidas1-mfa eidas2 eidas3 https://proconnect.gouv.fr/assurance/self-asserted-2fa https://proconnect.gouv.fr/assurance/consistency-checked-2fa",
     ),
+  OidcClient_XDA_REQUESTS_URL: z.url(),
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;
@@ -52,6 +53,7 @@ export type EnvConfig = z.infer<typeof envSchema>;
 export function createApp(config: EnvConfig) {
   const HOST = `https://${config.FQDN}`;
   const CALLBACK_URL = "/oidc-callback";
+  const XDA_REQUESTS_CALLBACK_URL = "/oidc-callback/xda-requests";
   const PC_CLIENT_ID = config.IdentityProviderAdapterEnv_CLIENT_ID;
   const PC_CLIENT_SECRET = decrypt(
     config.IdentityProviderAdapterEnv_CLIENT_SECRET,
@@ -186,33 +188,37 @@ export function createApp(config: EnvConfig) {
     },
   );
 
-  app.get(CALLBACK_URL, async (req, res) => {
-    const providerConfig = await getProviderConfig();
-    const currentUrl = getCurrentUrl(req);
-    const tokens = await client.authorizationCodeGrant(
-      providerConfig,
-      currentUrl,
-      {
-        expectedNonce: req.session.nonce,
-        expectedState: req.session.state,
-        pkceCodeVerifier: req.session.code_verifier,
-      },
-    );
+  const getCallbackControllerFactory = (redirectTo: string): RequestHandler => {
+    return async (req, res) => {
+      const providerConfig = await getProviderConfig();
+      const currentUrl = getCurrentUrl(req);
+      const tokens = await client.authorizationCodeGrant(
+        providerConfig,
+        currentUrl,
+        {
+          expectedNonce: req.session.nonce,
+          expectedState: req.session.state,
+          pkceCodeVerifier: req.session.code_verifier,
+        },
+      );
 
-    req.session.nonce = undefined;
-    req.session.state = undefined;
-    req.session.code_verifier = undefined;
-    const claims = tokens.claims()!;
-    req.session.userinfo = await client.fetchUserInfo(
-      providerConfig,
-      tokens.access_token!,
-      claims.sub,
-    );
-    req.session.idtoken = claims;
-    req.session.id_token_hint = tokens.id_token;
-    req.session.oauth2token = tokens;
-    res.redirect("/");
-  });
+      req.session.nonce = undefined;
+      req.session.state = undefined;
+      req.session.code_verifier = undefined;
+      const claims = tokens.claims()!;
+      req.session.userinfo = await client.fetchUserInfo(
+        providerConfig,
+        tokens.access_token!,
+        claims.sub,
+      );
+      req.session.idtoken = claims;
+      req.session.id_token_hint = tokens.id_token;
+      req.session.oauth2token = tokens;
+      res.redirect(redirectTo);
+    };
+  };
+
+  app.get(CALLBACK_URL, getCallbackControllerFactory("/"));
 
   app.post(
     "/logout",
@@ -307,6 +313,17 @@ export function createApp(config: EnvConfig) {
         },
       },
     }),
+  );
+
+  app.get(
+    "/xda",
+    getAuthorizationControllerFactory({
+      redirect_uri: `${HOST}${XDA_REQUESTS_CALLBACK_URL}`,
+    }),
+  );
+  app.get(
+    XDA_REQUESTS_CALLBACK_URL,
+    getCallbackControllerFactory(config.OidcClient_XDA_REQUESTS_URL),
   );
 
   app.use(

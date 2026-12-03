@@ -7,6 +7,7 @@ export const serviceProviders = {
     title: "FSA - FSA1-LOW Title",
     redirect_uris: [
       "https://fsa1-low.docker.dev-franceconnect.fr/oidc-callback",
+      "https://fsa1-low.docker.dev-franceconnect.fr/oidc-callback/xda-requests",
     ],
     post_logout_redirect_uris: [
       "https://fsa1-low.docker.dev-franceconnect.fr/",
@@ -51,6 +52,7 @@ export const serviceProviders = {
     title: "FSA - FSA2-LOW Title",
     redirect_uris: [
       "https://fsa2-low.docker.dev-franceconnect.fr/oidc-callback",
+      "https://fsa2-low.docker.dev-franceconnect.fr/oidc-callback/xda-requests",
     ],
     post_logout_redirect_uris: [
       "https://fsa2-low.docker.dev-franceconnect.fr/",
@@ -94,6 +96,7 @@ export const serviceProviders = {
     title: "FSA - FSA3-LOW Title",
     redirect_uris: [
       "https://fsa3-low.docker.dev-franceconnect.fr/oidc-callback",
+      "https://fsa3-low.docker.dev-franceconnect.fr/oidc-callback/xda-requests",
     ],
     post_logout_redirect_uris: [
       "https://fsa3-low.docker.dev-franceconnect.fr/",
