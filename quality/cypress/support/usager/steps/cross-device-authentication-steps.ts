@@ -1,30 +1,18 @@
 import { Given, Then, When } from "@badeball/cypress-cucumber-preprocessor";
-import {
-  getServiceProviderByDescription,
-  useSimulatedBrowser,
-} from "../../common/helpers";
+import { useSimulatedBrowser } from "../../common/helpers";
 
 const REVIEW_PAGE_TITLE = "Vérifiez une session sur un nouvel appareil";
 const RIE_IDP_WARNING_PAGE_TITLE = "Authentification hors RIE";
 const XDA_PAGE_TITLE = "Vérifier cet appareil depuis l'ordinateur RIE";
 
-const loginOnRieIdp = (email: string): void => {
-  const serviceProvider = getServiceProviderByDescription("par défaut");
-  cy.visit(serviceProvider.url);
-  cy.get("button#custom-connection").click({ force: true });
-  cy.get("#email-input").clearThenType(email);
-  cy.get('[data-testid="interaction-connection-button"]').click();
-  cy.contains("h1", RIE_IDP_WARNING_PAGE_TITLE).should("be.visible");
-  cy.contains("button", "Continuer").click();
-  cy.get("button[type='submit']").click();
-  cy.contains("Information utilisateur");
-};
-
-Given(
-  "j'ai une session active sur le FI RIE avec l'email {string} sur le navigateur RIE",
+When(
+  "je me connecte au FI RIE avec l'email {string}",
   function (email: string) {
-    useSimulatedBrowser("RIE");
-    loginOnRieIdp(email);
+    cy.get("#email-input").clearThenType(email);
+    cy.get('[data-testid="interaction-connection-button"]').click();
+    cy.contains("h1", RIE_IDP_WARNING_PAGE_TITLE).should("be.visible");
+    cy.contains("button", "Continuer").click();
+    cy.get("button[type='submit']").click();
   },
 );
 
@@ -183,4 +171,47 @@ Then(
 
 Then("je ne vois aucune demande d'authentification cross-device", function () {
   cy.contains("Aucune demande de connexion en cours.").should("be.visible");
+});
+
+Then(
+  "un e-mail de vérification d'appareil a été envoyé à {string}",
+  function (email: string) {
+    cy.maildevGetMessageBySubject(
+      "Test - Connexion via un appareil vérifié",
+    ).then((message) => {
+      expect(message.to.map(({ address }) => address)).to.deep.equal([email]);
+      expect(message.html).to.contain(
+        'href="https://fsa1-low.docker.dev-franceconnect.fr/xda"',
+      );
+    });
+  },
+);
+
+When("je copie le lien contenu dans l'e-mail", function () {
+  cy.maildevGetMessageBySubject(
+    "Test - Connexion via un appareil vérifié",
+  ).then((message) => {
+    const link = new DOMParser()
+      .parseFromString(message.html, "text/html")
+      .querySelector("a[href]")
+      .getAttribute("href");
+    cy.wrap(link).as("xdaEmailLink");
+  });
+});
+
+// The browser follows the redirects itself: with cy.visit, the cookies restored
+// when switching browsers are lost when the redirects overwrite them
+const visitCopiedLink = (): void => {
+  cy.get<string>("@xdaEmailLink").then((url) =>
+    cy.window().then((win) => {
+      win.location.href = url;
+    }),
+  );
+};
+
+When("j'accède au lien copié", visitCopiedLink);
+
+When("depuis le navigateur RIE, j'accède au lien copié", function () {
+  useSimulatedBrowser("RIE");
+  visitCopiedLink();
 });

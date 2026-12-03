@@ -67,6 +67,7 @@ const TEST_CONFIG: CoreFcaConfig = {
     emojiCodeLength: 4,
     requestExpirationDurationInMs: 5 * 60 * 1000,
     maxDelayBetweenRequestCreationAndVerificationStartInMs: 60 * 60 * 1000,
+    xdaLink: "https://fsa1-low.docker.dev-franceconnect.fr/xda",
   },
   Exceptions: { prefix: "Y" },
   EmailValidator: {

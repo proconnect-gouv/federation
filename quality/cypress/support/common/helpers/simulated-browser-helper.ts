@@ -18,6 +18,12 @@ const saveCurrentBrowserState = (): void => {
       browserStates[browser] = { cookies, url };
     });
   });
+  // Unloads the page, so that its polling cannot send a request while the
+  // cookies are switched, whose response would change the cookies of the next
+  // browser
+  cy.window().then((win) => {
+    win.location.href = "about:blank";
+  });
 };
 
 export const useSimulatedBrowser = (browser: string): void => {

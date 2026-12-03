@@ -1,7 +1,9 @@
 import { ConfigService } from "#libs/config";
 import { LoggerService, TrackedEvent } from "#libs/logger";
+import { MailerService } from "#libs/mailer";
 import { Injectable } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
+import { VerifiedDeviceLink } from "@proconnect-gouv/proconnect.email";
 import { randomInt } from "crypto";
 import { isValidObjectId, Model, Types } from "mongoose";
 import { CrossDeviceAuthenticationConfig, Emoji } from "./dto";
@@ -30,6 +32,7 @@ export class CrossDeviceAuthenticationService {
     private model: Model<CrossDeviceAuthenticationRequest>,
     private readonly config: ConfigService,
     private readonly logger: LoggerService,
+    private readonly mailer: MailerService,
   ) {}
 
   async findOrCreateRequest(params: {
@@ -77,6 +80,7 @@ export class CrossDeviceAuthenticationService {
     return {
       status: request.status,
       emojis: this.addLabels(request.emojis),
+      hasEmailBeenSentSuccessfully: request.hasEmailBeenSentSuccessfully,
     };
   }
 
@@ -259,7 +263,32 @@ export class CrossDeviceAuthenticationService {
       interactionId: params.interactionId,
     });
     this.trackStatus(_id.toString(), RequestStatus.CREATED);
+
+    const hasEmailBeenSentSuccessfully = await this.sendVerificationMail(
+      params.email,
+    );
+    await this.model.updateOne({ _id }, { hasEmailBeenSentSuccessfully });
+
     return { _id };
+  }
+
+  private async sendVerificationMail(email: string): Promise<boolean> {
+    const { xdaLink } = this.config.get<CrossDeviceAuthenticationConfig>(
+      "CrossDeviceAuthentication",
+    );
+    try {
+      await this.mailer.sendMail({
+        to: email,
+        subject: "Connexion via un appareil vérifié",
+        htmlContent: VerifiedDeviceLink({
+          xda_link: xdaLink,
+        }).toString(),
+      });
+      return true;
+    } catch (error) {
+      this.logger.error({ code: "xda-send-verification-mail-failed", error });
+      return false;
+    }
   }
 
   private getNotExpiredFilter() {

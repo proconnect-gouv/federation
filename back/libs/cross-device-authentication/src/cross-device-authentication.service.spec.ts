@@ -1,7 +1,9 @@
 import { ConfigService } from "#libs/config";
 import { LoggerService } from "#libs/logger";
+import { MailerService } from "#libs/mailer";
 import { getConfigMock } from "#mocks/config";
 import { getLoggerMock } from "#mocks/logger";
+import { getMailerServiceMock } from "#mocks/mailer";
 import { getModelToken } from "@nestjs/mongoose";
 import { Test, TestingModule } from "@nestjs/testing";
 import { CrossDeviceAuthenticationService } from "./cross-device-authentication.service";
@@ -28,9 +30,11 @@ describe(CrossDeviceAuthenticationService.name, () => {
     find: jest.fn(),
     findOne: jest.fn(),
     findOneAndUpdate: jest.fn(),
+    updateOne: jest.fn(),
   };
   const configServiceMock = getConfigMock();
   const loggerMock = getLoggerMock();
+  const mailerMock = getMailerServiceMock();
   const emojiAlphabet = [
     { symbol: "🐶", label: "Chien" },
     { symbol: "🐱", label: "Chat" },
@@ -52,6 +56,7 @@ describe(CrossDeviceAuthenticationService.name, () => {
       emojiCodeLength: 5,
       requestExpirationDurationInMs: 5 * 60 * 1000,
       maxDelayBetweenRequestCreationAndVerificationStartInMs: 60 * 60 * 1000,
+      xdaLink: "https://proconnect.gouv.fr/xda",
     });
 
     const app: TestingModule = await Test.createTestingModule({
@@ -63,6 +68,7 @@ describe(CrossDeviceAuthenticationService.name, () => {
           useValue: modelMock,
         },
         { provide: LoggerService, useValue: loggerMock },
+        { provide: MailerService, useValue: mailerMock },
       ],
     })
       .overrideProvider(ConfigService)
@@ -117,6 +123,8 @@ describe(CrossDeviceAuthenticationService.name, () => {
       );
       expect(modelMock.insertOne).not.toHaveBeenCalled();
       expect(loggerMock.track).not.toHaveBeenCalled();
+      expect(mailerMock.sendMail).not.toHaveBeenCalled();
+      expect(modelMock.updateOne).not.toHaveBeenCalled();
       expect(result).toEqual({ _id: "existing-request-id" });
     });
 
@@ -136,6 +144,52 @@ describe(CrossDeviceAuthenticationService.name, () => {
         interactionId: "interaction-id",
       });
       expectTrackedOnce("FC_CROSS_DEVICE_AUTHENTICATION_CREATED", "request-id");
+    });
+
+    it("should send the verification email once the request is created", async () => {
+      modelMock.findOne.mockResolvedValue(null);
+      modelMock.insertOne.mockResolvedValue({ _id: "request-id" });
+      mailerMock.sendMail.mockResolvedValue({ messageId: "message-id" });
+
+      await service.findOrCreateRequest(params);
+
+      expect(mailerMock.sendMail).toHaveBeenCalledTimes(1);
+      expect(mailerMock.sendMail).toHaveBeenCalledWith({
+        to: "User@Example.com",
+        subject: "Connexion via un appareil vérifié",
+        htmlContent: expect.stringContaining(
+          'href="https://proconnect.gouv.fr/xda"',
+        ),
+      });
+      expect(mailerMock.sendMail.mock.calls[0][0].htmlContent).not.toContain(
+        "https://https://",
+      );
+      expect(modelMock.insertOne.mock.invocationCallOrder[0]).toBeLessThan(
+        mailerMock.sendMail.mock.invocationCallOrder[0],
+      );
+      expect(modelMock.updateOne).toHaveBeenCalledWith(
+        { _id: "request-id" },
+        { hasEmailBeenSentSuccessfully: true },
+      );
+    });
+
+    it("should still create the request and log an error when the verification email fails", async () => {
+      const error = new Error("SMTP down");
+      modelMock.findOne.mockResolvedValue(null);
+      modelMock.insertOne.mockResolvedValue({ _id: "request-id" });
+      mailerMock.sendMail.mockRejectedValue(error);
+
+      const result = await service.findOrCreateRequest(params);
+
+      expect(result).toEqual({ _id: "request-id" });
+      expect(loggerMock.error).toHaveBeenCalledWith({
+        code: "xda-send-verification-mail-failed",
+        error,
+      });
+      expect(modelMock.updateOne).toHaveBeenCalledWith(
+        { _id: "request-id" },
+        { hasEmailBeenSentSuccessfully: false },
+      );
     });
 
     it("should generate distinct emojis from the configured alphabet", async () => {
@@ -225,10 +279,11 @@ describe(CrossDeviceAuthenticationService.name, () => {
       });
     });
 
-    it("should return the status and the emojis of the request", async () => {
+    it("should return the status, the emojis and whether the email was sent", async () => {
       modelMock.findOne.mockResolvedValue({
         status: "verification_started",
         emojis: ["🐱", "🐶"],
+        hasEmailBeenSentSuccessfully: false,
       });
 
       const result = await service.getRequestForRequester({
@@ -239,6 +294,7 @@ describe(CrossDeviceAuthenticationService.name, () => {
       expect(result).toEqual({
         status: "verification_started",
         emojis,
+        hasEmailBeenSentSuccessfully: false,
       });
     });
 

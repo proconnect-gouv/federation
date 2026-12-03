@@ -35,6 +35,7 @@
 | App_RIE_IP_RANGES                                | stringArray   |
 | App_SP_AUTHORIZED_ATTACHED_EMAIL_DOMAINS_CONFIGS | json          |
 | App_VIEWS_PATHS                                  | json          |
+| CrossDeviceAuthentication_XDA_LINK               | string        |
 | EmailValidator_DOMAIN_WHITELIST                  | stringArray   |
 | EmailValidator_FEATURE_MX_RESOLUTION_VALIDATION  | boolean       |
 | EmailVerification_IS_OTP_EMAIL_ENABLED           | boolean       |

@@ -28,6 +28,9 @@ export class CrossDeviceAuthenticationRequest extends Document {
   @Prop({ type: Date })
   startedAt?: Date;
 
+  @Prop({ type: Boolean })
+  hasEmailBeenSentSuccessfully?: boolean;
+
   // Session of the reviewer who approved the request, shared with the
   // requester when they continue to the service provider
   @Prop({ type: String })

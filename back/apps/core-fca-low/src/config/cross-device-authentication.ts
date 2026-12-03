@@ -1,4 +1,7 @@
+import { ConfigParser } from "#libs/config";
 import { CrossDeviceAuthenticationConfig } from "#libs/cross-device-authentication";
+
+const env = new ConfigParser(process.env, "CrossDeviceAuthentication");
 
 const crossDeviceAuthenticationConfig: CrossDeviceAuthenticationConfig = {
   emojiAlphabet: [
@@ -40,6 +43,7 @@ const crossDeviceAuthenticationConfig: CrossDeviceAuthenticationConfig = {
   // 45 minutes in ms, so that the request ends before the OIDC interaction of
   // the requester (1 hour, started a few minutes before the request)
   maxDelayBetweenRequestCreationAndVerificationStartInMs: 45 * 60 * 1000,
+  xdaLink: env.string("XDA_LINK"),
 };
 
 export default crossDeviceAuthenticationConfig;

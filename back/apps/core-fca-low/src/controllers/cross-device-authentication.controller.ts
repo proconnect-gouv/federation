@@ -1,6 +1,7 @@
 import { AppConfig } from "#libs/app";
 import { ConfigService } from "#libs/config";
 import {
+  CrossDeviceAuthenticationConfig,
   CrossDeviceAuthenticationService,
   RequestStatus,
   XdaInvalidSession,
@@ -83,9 +84,10 @@ export class CrossDeviceAuthenticationController {
     @UserSessionDecorator(AfterGetInteractionSessionDto)
     userSession: ISessionService<AfterGetInteractionSessionDto>,
   ): Promise<void> {
-    const { status, emojis } = await this.getRequestForRequester(
-      requestId,
-      userSession,
+    const { status, emojis, hasEmailBeenSentSuccessfully } =
+      await this.getRequestForRequester(requestId, userSession);
+    const { xdaLink } = this.config.get<CrossDeviceAuthenticationConfig>(
+      "CrossDeviceAuthentication",
     );
 
     const csrfToken = this.csrfService.getOrCreate();
@@ -94,6 +96,8 @@ export class CrossDeviceAuthenticationController {
       requestId,
       status,
       emojis,
+      hasEmailBeenSentSuccessfully: hasEmailBeenSentSuccessfully === true,
+      xdaLink,
     });
   }
 
