@@ -7,7 +7,6 @@ Fonctionnalité: Authentification cross-device (XDA)
 
   Scénario: Consultation et examen depuis une session active d'une demande d'authentification cross-device initiée sur un autre navigateur
     Etant donné que les navigateurs sont réinitialisés
-    Et que j'ai une session active sur le FI RIE avec l'email "xda@fi-rie.fr" sur le navigateur RIE
     Quand j'utilise le navigateur "internet"
     Et que je navigue sur la page fournisseur de service
     Et que le fournisseur de service requiert le claim "amr"
@@ -18,6 +17,7 @@ Fonctionnalité: Authentification cross-device (XDA)
     Et que je clique sur le bouton "Vérifier depuis l'ordinateur RIE"
     Et que je suis redirigé vers la page du parcours d'authentification cross-device
     Et que je mémorise l'URL de la page du parcours d'authentification cross-device
+    Et un e-mail de vérification d'appareil a été envoyé à "xda@fi-rie.fr"
     Et je vois uniquement les instructions de la XDA
     Et que je clique sur le bouton "Afficher les emojis"
     Et je vois que la vérification de la XDA attend l'ordinateur RIE
@@ -27,8 +27,10 @@ Fonctionnalité: Authentification cross-device (XDA)
     Et que la page d'avertissement d'utilisation du hybridge s'affiche
     Et que je clique sur le bouton "Vérifier depuis l'ordinateur RIE"
     Et je suis sur l'URL mémorisée de la page du parcours d'authentification cross-device
-    Et que j'utilise le navigateur "RIE"
-    Et que je navigue sur la page "/api/v2/cross-device-authentication-requests"
+    Et la boîte de réception contient 1 e-mail
+    Et que je copie le lien contenu dans l'e-mail
+    Et que depuis le navigateur RIE, j'accède au lien copié
+    Et que je me connecte au FI RIE avec l'email "xda@fi-rie.fr"
     Alors je vois une seule demande d'authentification cross-device
     Quand je clique sur le bouton "Vérifier"
     Alors je vois les emojis de la demande d'authentification cross-device
@@ -36,14 +38,13 @@ Fonctionnalité: Authentification cross-device (XDA)
     Quand j'utilise le navigateur "internet"
     Et je suis sur l'URL mémorisée de la page du parcours d'authentification cross-device
     Et que j'affiche les emojis de la XDA
-    Et que j'utilise le navigateur "RIE"
-    Et que je navigue sur la page "/api/v2/cross-device-authentication-requests"
+    Et que depuis le navigateur RIE, j'accède au lien copié
     Et que je clique sur le bouton "Vérifier"
     Alors je vois les emojis de la demande d'authentification cross-device
     Et je peux approuver la demande d'authentification cross-device
     Quand je clique sur le bouton "Oui"
     Alors je vois que la demande d'authentification cross-device est approuvée sur l'ordinateur RIE
-    Quand je navigue sur la page "/api/v2/cross-device-authentication-requests"
+    Quand j'accède au lien copié
     Alors je ne vois aucune demande d'authentification cross-device
     Quand j'utilise le navigateur "internet"
     Et je suis sur l'URL mémorisée de la page du parcours d'authentification cross-device
@@ -68,7 +69,6 @@ Fonctionnalité: Authentification cross-device (XDA)
 
   Scénario: Accès aux demandes d'authentification cross-device depuis le bouton du fournisseur de service
     Etant donné que les navigateurs sont réinitialisés
-    Et que j'ai une session active sur le FI RIE avec l'email "xda@fi-rie.fr" sur le navigateur RIE
     Quand j'utilise le navigateur "internet"
     Et que je navigue sur la page fournisseur de service
     Et que je clique sur le bouton ProConnect
@@ -80,6 +80,7 @@ Fonctionnalité: Authentification cross-device (XDA)
     Et que j'utilise le navigateur "RIE"
     Et que je navigue sur la page fournisseur de service
     Et que je clique sur le bouton "Vérifier les demandes de connexion depuis un autre appareil"
+    Et que je me connecte au FI RIE avec l'email "xda@fi-rie.fr"
     Alors je vois une seule demande d'authentification cross-device
 
   Scénario: Le bouton Vérifier depuis l'ordinateur RIE n'est pas affiché si le FS n'a pas activé l'authentification cross-device

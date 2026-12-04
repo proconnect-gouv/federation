@@ -68,7 +68,12 @@ describe("CrossDeviceAuthenticationController", () => {
         getOrCreate: jest.fn().mockReturnValue("csrf-token"),
       })
       .overrideProvider(ConfigService)
-      .useValue({ get: jest.fn().mockReturnValue({ urlPrefix: "/api/v2" }) })
+      .useValue({
+        get: jest.fn().mockReturnValue({
+          urlPrefix: "/api/v2",
+          xdaLink: "https://proconnect.gouv.fr/xda",
+        }),
+      })
       .overrideProvider(SessionService)
       .useValue(sessionServiceMock)
       .compile();
@@ -155,6 +160,7 @@ describe("CrossDeviceAuthenticationController", () => {
         {
           status: RequestStatus.VERIFICATION_STARTED,
           emojis: ["😀", "😎", "🤖", "👾"],
+          hasEmailBeenSentSuccessfully: true,
         },
       );
 
@@ -177,7 +183,53 @@ describe("CrossDeviceAuthenticationController", () => {
           requestId: "request-id",
           status: RequestStatus.VERIFICATION_STARTED,
           emojis: ["😀", "😎", "🤖", "👾"],
+          hasEmailBeenSentSuccessfully: true,
+          xdaLink: "https://proconnect.gouv.fr/xda",
         },
+      );
+    });
+
+    it("should tell the view when the verification email could not be sent", async () => {
+      crossDeviceAuthenticationServiceMock.getRequestForRequester.mockResolvedValue(
+        {
+          status: RequestStatus.CREATED,
+          emojis: ["😀", "😎", "🤖", "👾"],
+          hasEmailBeenSentSuccessfully: false,
+        },
+      );
+
+      await controller.getCrossDeviceAuthenticationFlow(
+        res,
+        "request-id",
+        userSession,
+      );
+
+      expect(res.render).toHaveBeenCalledWith(
+        "cross-device-authentication-flow",
+        expect.objectContaining({
+          hasEmailBeenSentSuccessfully: false,
+          xdaLink: "https://proconnect.gouv.fr/xda",
+        }),
+      );
+    });
+
+    it("should consider the email as not sent for a request created before the field existed", async () => {
+      crossDeviceAuthenticationServiceMock.getRequestForRequester.mockResolvedValue(
+        {
+          status: RequestStatus.CREATED,
+          emojis: ["😀", "😎", "🤖", "👾"],
+        },
+      );
+
+      await controller.getCrossDeviceAuthenticationFlow(
+        res,
+        "request-id",
+        userSession,
+      );
+
+      expect(res.render).toHaveBeenCalledWith(
+        "cross-device-authentication-flow",
+        expect.objectContaining({ hasEmailBeenSentSuccessfully: false }),
       );
     });
 

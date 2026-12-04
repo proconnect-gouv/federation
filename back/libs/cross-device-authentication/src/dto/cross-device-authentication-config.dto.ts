@@ -9,6 +9,7 @@ import {
   IsNotEmpty,
   IsPositive,
   IsString,
+  IsUrl,
   ValidateNested,
 } from "class-validator";
 
@@ -44,4 +45,7 @@ export class CrossDeviceAuthenticationConfig {
   @IsInt()
   @IsPositive()
   readonly maxDelayBetweenRequestCreationAndVerificationStartInMs: number;
+
+  @IsUrl({ protocols: ["https"], require_protocol: true })
+  readonly xdaLink: string;
 }
