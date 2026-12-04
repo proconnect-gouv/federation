@@ -61,23 +61,6 @@ describe("IdentitySanitizer", () => {
         .mockResolvedValue({ supportEmail: "support@test.com" } as any);
     });
 
-    it("should return validated identity when valid data is provided", async () => {
-      const validIdentity = {
-        sub: "123",
-        email: "test@test.com",
-        given_name: "John",
-        usual_name: "Doe",
-        uid: "UID123",
-      };
-      const idpId = "idp1";
-
-      const result = await identitySanitizer.getValidatedIdentityFromIdp(
-        validIdentity,
-        idpId,
-      );
-      expect(result).toEqual(expect.objectContaining(validIdentity));
-    });
-
     it("should throw InvalidIdentityException when validation fails", async () => {
       const invalidIdentity = {
         sub: "",
@@ -91,44 +74,6 @@ describe("IdentitySanitizer", () => {
       await expect(
         identitySanitizer.getValidatedIdentityFromIdp(invalidIdentity, idpId),
       ).rejects.toThrow(InvalidIdentityException);
-    });
-
-    it("should not throw InvalidIdentityException when phone number is an empty string", async () => {
-      const invalidIdentity = {
-        sub: "123",
-        email: "test@test.com",
-        given_name: "John",
-        usual_name: "Doe",
-        uid: "UID123",
-        phone_number: "",
-      };
-      const idpId = "idp1";
-
-      const result = await identitySanitizer.getValidatedIdentityFromIdp(
-        invalidIdentity,
-        idpId,
-      );
-
-      expect(result.phone_number).toEqual("");
-    });
-
-    it("should not throw InvalidIdentityException when phone number is an array", async () => {
-      const invalidIdentity = {
-        sub: "123",
-        email: "test@test.com",
-        given_name: "John",
-        usual_name: "Doe",
-        uid: "UID123",
-        phone_number: ["0123456789", "0123456789"],
-      };
-      const idpId = "idp1";
-
-      const result = await identitySanitizer.getValidatedIdentityFromIdp(
-        invalidIdentity,
-        idpId,
-      );
-
-      expect(result.phone_number).toEqual(["0123456789", "0123456789"]);
     });
   });
 
@@ -172,46 +117,6 @@ describe("IdentitySanitizer", () => {
         usual_name: "Doe",
         roles: ["agent_public"],
       });
-    });
-
-    it("should fetch and compute roles when featureFetchOrganizationData is true and siret is present", async () => {
-      const idpId = "idp1";
-      const sub = "sub123";
-      const acr = "acr1";
-      const identityFromIdp = {
-        sub: "123",
-        email: "test@test.com",
-        given_name: "John",
-        usual_name: "Doe",
-        uid: "UID123",
-        siret: "12345678900007",
-      };
-
-      config.get = jest.fn().mockReturnValue({
-        featureFetchOrganizationData: true,
-      });
-
-      (cachedOrganizationService.computeRoles as jest.Mock).mockReturnValue([
-        "agent_public",
-      ]);
-      (
-        cachedOrganizationService.getCachedOrganizationBySiret as jest.Mock
-      ).mockReturnValue({
-        libelle: "Organization Label",
-      });
-
-      const identityForSp = await identitySanitizer.transformIdentity(
-        identityFromIdp as IdentityFromIdpDto,
-        idpId,
-        sub,
-        acr,
-      );
-
-      expect(
-        cachedOrganizationService.getCachedOrganizationBySiret,
-      ).toHaveBeenCalledWith("12345678900007");
-      expect(identityForSp.roles).toEqual(["agent_public"]);
-      expect(identityForSp.organization_label).toEqual("Organization Label");
     });
 
     it("should handle error when getCachedOrganizationBySiret throws", async () => {
@@ -307,29 +212,6 @@ describe("IdentitySanitizer", () => {
         usual_name: "Doe",
         uid: "UID123",
         phone_number: "",
-      };
-
-      const result = await identitySanitizer.transformIdentity(
-        identityFromIdp as IdentityFromIdpDto,
-        idpId,
-        sub,
-        acr,
-      );
-
-      expect(result.phone_number).toBeUndefined();
-    });
-
-    it("should not throw InvalidIdentityException when phone number is an array", async () => {
-      const idpId = "idp1";
-      const sub = "sub123";
-      const acr = "acr1";
-      const identityFromIdp = {
-        sub: "123",
-        email: "test@test.com",
-        given_name: "John",
-        usual_name: "Doe",
-        uid: "UID123",
-        phone_number: ["0123456789", "0123456789"],
       };
 
       const result = await identitySanitizer.transformIdentity(

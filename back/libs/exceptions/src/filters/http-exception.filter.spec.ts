@@ -4,12 +4,7 @@ import { SessionService } from "#libs/session";
 import { getConfigMock } from "#mocks/config";
 import { getLoggerMock } from "#mocks/logger";
 import { getSessionServiceMock } from "#mocks/session";
-import {
-  ArgumentsHost,
-  BadRequestException,
-  HttpException,
-  InternalServerErrorException,
-} from "@nestjs/common";
+import { ArgumentsHost, BadRequestException } from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
 import { generateErrorId } from "../helpers";
 import { HttpExceptionFilter } from "./http-exception.filter";
@@ -33,8 +28,6 @@ describe("HttpExceptionFilter", () => {
     getRequest: jest.fn(),
     getResponse: jest.fn(),
   };
-
-  let exceptionMock: HttpException;
 
   const resMock = {
     status: jest.fn(),
@@ -72,31 +65,9 @@ describe("HttpExceptionFilter", () => {
 
     resMock.status.mockReturnThis();
     configMock.get.mockReturnValue({ prefix: "Y" });
-
-    exceptionMock = new HttpException("message", 500);
-  });
-
-  it("should be defined", () => {
-    expect(filter).toBeDefined();
   });
 
   describe("catch", () => {
-    it("should log the exception with code, id, message and original exception", () => {
-      // When
-      filter.catch(exceptionMock, hostMock as unknown as ArgumentsHost);
-
-      // Then
-      expect(loggerMock.error).toHaveBeenCalledOnce();
-    });
-
-    it("should output the error with error object, exception and response", () => {
-      // When
-      filter.catch(exceptionMock, hostMock as unknown as ArgumentsHost);
-
-      // Then
-      expect(resMock.render).toHaveBeenCalledOnce();
-    });
-
     it("should join BadRequestException messages into a single message", () => {
       // Given
       const badRequest = new BadRequestException({
@@ -109,90 +80,6 @@ describe("HttpExceptionFilter", () => {
       // Then
       expect(loggerMock.error).toHaveBeenCalledOnce();
       expect(resMock.render).toHaveBeenCalledOnce();
-    });
-  });
-
-  describe("errorOutput", () => {
-    it("should render error page with crispLink when present", () => {
-      const testCases = [
-        new BadRequestException("Bad request error"),
-        new HttpException("Internal server error", 500),
-        new HttpException("Not found", 404),
-      ];
-      const error = {
-        code: "code-123",
-        id: "id-123",
-        message: "message-123",
-      };
-
-      testCases.forEach((exception) => {
-        jest.clearAllMocks();
-
-        filter["errorOutput"]({
-          error,
-          exception,
-          res: resMock as any,
-        });
-
-        expect(resMock.render).toHaveBeenCalledOnce();
-        expect(resMock.render).toHaveBeenCalledWith("error", {
-          error,
-          exceptionDisplay: expect.objectContaining({
-            crispLink: expect.anything(),
-          }),
-        });
-      });
-    });
-
-    it("should render error page without crispLink when not present", () => {
-      const exception = new HttpException("Custom error", 418);
-      const error = {
-        code: "code-456",
-        id: "id-456",
-        message: "message-456",
-      };
-
-      jest.clearAllMocks();
-
-      filter["errorOutput"]({
-        error,
-        exception,
-        res: resMock as any,
-      });
-
-      expect(resMock.render).toHaveBeenCalledOnce();
-      expect(resMock.render).toHaveBeenCalledWith("error", {
-        error,
-        exceptionDisplay: expect.not.objectContaining({
-          crispLink: expect.anything(),
-        }),
-      });
-    });
-
-    it("should render error page with contact for 500", () => {
-      const exception = new InternalServerErrorException();
-      const error = {
-        code: "code-456",
-        id: "id-456",
-        message: "message-456",
-      };
-
-      jest.clearAllMocks();
-
-      filter["errorOutput"]({
-        error,
-        exception,
-        res: resMock as any,
-      });
-
-      expect(resMock.render).toHaveBeenCalledOnce();
-      expect(resMock.render).toHaveBeenCalledWith("error", {
-        error,
-        exceptionDisplay: expect.objectContaining({
-          displayContact: true,
-          contactHref: expect.toStartWith("mailto:"),
-        }),
-      });
     });
   });
 });

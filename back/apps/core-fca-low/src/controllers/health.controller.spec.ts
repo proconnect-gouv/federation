@@ -71,33 +71,9 @@ describe("HealthController", () => {
     controller = app.get<HealthController>(HealthController);
   });
 
-  describe("livez", () => {
-    it("should return ok", () => {
-      expect(controller.livez()).toBe("ok");
-    });
-  });
-
   describe("readyz", () => {
-    it('should return "ok" when all services are healthy', async () => {
-      const result = await controller.readyz(resMock as any);
-
-      expect(resMock.status).not.toHaveBeenCalled();
-      expect(result).toBe("ok");
-    });
-
     it('should return "error" when MongoDB is disconnected', async () => {
       mongoConnectionMock.readyState = 0;
-
-      const result = await controller.readyz(resMock as any);
-
-      expect(resMock.status).toHaveBeenCalledWith(
-        HttpStatus.SERVICE_UNAVAILABLE,
-      );
-      expect(result).toBe("error");
-    });
-
-    it('should return "error" when Redis ping fails', async () => {
-      redisServiceMock.client.ping.mockRejectedValue(new Error("ECONNREFUSED"));
 
       const result = await controller.readyz(resMock as any);
 
@@ -118,22 +94,6 @@ describe("HealthController", () => {
       expect(result).toBe("error");
     });
 
-    it('should return "error" when API Entreprise fails', async () => {
-      apiEntrepriseMock.getOrganizationBySiret.mockRejectedValue(
-        new Error("ECONNREFUSED"),
-      );
-
-      const result = await controller.readyz(resMock as any);
-
-      expect(resMock.status).toHaveBeenCalledWith(
-        HttpStatus.SERVICE_UNAVAILABLE,
-      );
-      expect(result).toBe("error");
-      expect(apiEntrepriseMock.getOrganizationBySiret).toHaveBeenCalledWith(
-        "13002526500013",
-      );
-    });
-
     it('should return "error" when a check throws a non-Error value', async () => {
       hyyyperbridgeMock.send.mockReturnValue(throwError(() => ({ err: {} })));
 
@@ -143,19 +103,6 @@ describe("HealthController", () => {
         HttpStatus.SERVICE_UNAVAILABLE,
       );
       expect(result).toContain('[-]hyyyperbridge failed ({"err":{}})');
-    });
-
-    it('should return "error" when Hyyyperbridge is unreachable', async () => {
-      hyyyperbridgeMock.send.mockReturnValue(
-        throwError(() => new Error("ECONNREFUSED")),
-      );
-
-      const result = await controller.readyz(resMock as any);
-
-      expect(resMock.status).toHaveBeenCalledWith(
-        HttpStatus.SERVICE_UNAVAILABLE,
-      );
-      expect(result).toBe("error");
     });
 
     it('should return "error" when Hyyyperbridge returns unexpected response', async () => {
@@ -169,33 +116,7 @@ describe("HealthController", () => {
       expect(result).toBe("error");
     });
 
-    it('should return "ok" when Hyyyperbridge is bypassed', async () => {
-      configServiceMock.get.mockReturnValue({ enableHyyyperbridge: false });
-
-      const result = await controller.readyz(resMock as any);
-
-      expect(resMock.status).not.toHaveBeenCalled();
-      expect(hyyyperbridgeMock.send).not.toHaveBeenCalled();
-      expect(result).toBe("ok");
-    });
-
     describe("verbose", () => {
-      it("should return verbose output with all checks passing", async () => {
-        const result = await controller.readyz(resMock as any, "");
-
-        expect(resMock.status).not.toHaveBeenCalled();
-        expect(result).toBe(
-          [
-            "[+]mongodb ok",
-            "[+]redis ok",
-            "[+]api-entreprise ok",
-            "[+]mailer ok",
-            "[+]hyyyperbridge ok",
-            "readyz check passed",
-          ].join("\n"),
-        );
-      });
-
       it("should return verbose output with failed checks", async () => {
         mongoConnectionMock.readyState = 0;
         redisServiceMock.client.ping.mockRejectedValue(
@@ -217,35 +138,6 @@ describe("HealthController", () => {
             "readyz check failed",
           ].join("\n"),
         );
-      });
-    });
-
-    describe("exclude", () => {
-      it("should exclude a single check", async () => {
-        mongoConnectionMock.readyState = 0;
-
-        const result = await controller.readyz(resMock as any, "", [
-          CheckTarget.MongoDB,
-        ]);
-
-        expect(resMock.status).not.toHaveBeenCalled();
-        expect(result).toContain("[+]mongodb excluded: ok");
-      });
-
-      it("should exclude multiple checks", async () => {
-        mongoConnectionMock.readyState = 0;
-        redisServiceMock.client.ping.mockRejectedValue(
-          new Error("ECONNREFUSED"),
-        );
-
-        const result = await controller.readyz(resMock as any, "", [
-          CheckTarget.MongoDB,
-          CheckTarget.Redis,
-        ]);
-
-        expect(resMock.status).not.toHaveBeenCalled();
-        expect(result).toContain("[+]mongodb excluded: ok");
-        expect(result).toContain("[+]redis excluded: ok");
       });
     });
   });

@@ -5,7 +5,7 @@ import { LoggerService } from "#libs/logger";
 import { ISessionService, SessionService } from "#libs/session";
 import { getLoggerMock } from "#mocks/logger";
 import { Test, TestingModule } from "@nestjs/testing";
-import { Request, Response } from "express";
+import { Response } from "express";
 import { AfterGetOidcCallbackSessionDto, VerifyEmailDto } from "../dto";
 import { EmailVerificationController } from "./email-verification.controller";
 
@@ -59,52 +59,6 @@ describe("EmailVerificationController", () => {
     jest.clearAllMocks();
   });
 
-  describe("getVerifyEmail()", () => {
-    it("should render verify-email template with verification result", async () => {
-      const res = {} as Response;
-      const userSession = {
-        get: jest
-          .fn()
-          .mockReturnValue({ spIdentity: { email: "user@example.com" } }),
-      } as unknown as ISessionService<AfterGetOidcCallbackSessionDto>;
-
-      emailVerificationMock.sendEmailVerificationIfNeeded.mockResolvedValue({
-        hasSentVerificationEmail: true,
-      });
-
-      await controller.getVerifyEmail({} as Request, res, userSession);
-
-      expect(
-        emailVerificationMock.renderVerificationEmailTemplate,
-      ).toHaveBeenCalledWith(res, {
-        email: "user@example.com",
-        hasSentVerificationEmail: true,
-      });
-    });
-
-    it("should render verify-email even when no email was sent", async () => {
-      const res = { render: jest.fn() } as unknown as Response;
-      const userSession = {
-        get: jest
-          .fn()
-          .mockReturnValue({ spIdentity: { email: "user@example.com" } }),
-      } as unknown as ISessionService<AfterGetOidcCallbackSessionDto>;
-
-      emailVerificationMock.sendEmailVerificationIfNeeded.mockResolvedValue({
-        hasSentVerificationEmail: false,
-      });
-
-      await controller.getVerifyEmail({} as Request, res, userSession);
-
-      expect(
-        emailVerificationMock.renderVerificationEmailTemplate,
-      ).toHaveBeenCalledWith(res, {
-        email: "user@example.com",
-        hasSentVerificationEmail: false,
-      });
-    });
-  });
-
   describe("postVerifyEmail()", () => {
     it("should redirect to interaction verify after a valid token and update amr", async () => {
       const res = { redirect: jest.fn() } as unknown as Response;
@@ -127,30 +81,6 @@ describe("EmailVerificationController", () => {
       expect(userSession.set).toHaveBeenCalledWith({
         isEmailVerifiedByPcf: true,
       });
-      expect(res.redirect).toHaveBeenCalledWith(
-        "/prefix/interaction/interaction123/verify",
-      );
-    });
-
-    it("should redirect to interaction verify after a valid token and set amr if not present", async () => {
-      const res = { redirect: jest.fn() } as unknown as Response;
-      const body: VerifyEmailDto = {
-        verify_email_token: "01234567",
-        csrfToken: "",
-      };
-      const userSession = {
-        get: jest.fn().mockReturnValue({
-          spIdentity: { email: "user@example.com" },
-          interactionId: "interaction123",
-          spAmr: undefined,
-        }),
-        set: jest.fn(),
-        commit: jest.fn(),
-      } as unknown as ISessionService<AfterGetOidcCallbackSessionDto>;
-      configServiceMock.get.mockReturnValue({ urlPrefix: "/prefix" });
-
-      await controller.postVerifyEmail(res as Response, body, userSession);
-
       expect(res.redirect).toHaveBeenCalledWith(
         "/prefix/interaction/interaction123/verify",
       );

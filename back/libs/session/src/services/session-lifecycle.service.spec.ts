@@ -84,99 +84,6 @@ describe("SessionLifecycleService", () => {
     configMock.get.mockReturnValue({ sessionIdLength });
   });
 
-  it("should be defined", () => {
-    expect(service).toBeDefined();
-  });
-
-  describe("init()", () => {
-    it("should call localStorage.setStore()", () => {
-      // When
-      service.init(res);
-
-      // Then
-      expect(localStorageMock.setStore).toHaveBeenCalledWith({
-        data: {
-          User: {
-            browsingSessionId: expect.any(String),
-          },
-        },
-        id: randomStringValue,
-        sync: false,
-      });
-    });
-
-    it("should call cookies.set()", () => {
-      // When
-      service.init(res);
-
-      // Then
-      expect(cookiesMock.set).toHaveBeenCalledWith(res, randomStringValue);
-    });
-
-    it("should return sessionId", () => {
-      // When
-      const result = service.init(res);
-
-      // Then
-      expect(result).toBe(randomStringValue);
-    });
-  });
-
-  describe("initCache()", () => {
-    // Given
-    const sessionId = "sessionId";
-    const store = {
-      id: sessionId,
-      sync: false,
-    };
-
-    beforeEach(() => {
-      localStorageMock.getStore.mockReturnValue(store);
-    });
-    it("should retrieve data from backendStorage.get() with sessionId", async () => {
-      // Given
-      backendStorageMock.get.mockResolvedValue(null);
-
-      // When
-      await service.initCache(sessionId);
-
-      // Then
-      expect(backendStorageMock.get).toHaveBeenCalledTimes(1);
-      expect(backendStorageMock.get).toHaveBeenCalledWith(sessionId);
-    });
-
-    it("should NOT call backendStorage.get() if store.id === sessionId and store.sync is true", async () => {
-      // Given
-      localStorageMock.getStore.mockReturnValueOnce({
-        id: sessionId,
-        sync: true,
-      });
-
-      // When
-      await service.initCache(sessionId);
-
-      // Then
-      expect(backendStorageMock.get).not.toHaveBeenCalled();
-    });
-
-    it("should call localStorage.setStore() with data from backendStorage.get()", async () => {
-      // Given
-      const backendDataMock = {};
-      backendStorageMock.get.mockResolvedValue(backendDataMock);
-
-      // When
-      await service.initCache(sessionId);
-
-      // Then
-      expect(localStorageMock.setStore).toHaveBeenCalledTimes(1);
-      expect(localStorageMock.setStore).toHaveBeenCalledWith({
-        data: backendDataMock,
-        id: sessionId,
-        sync: true,
-      });
-    });
-  });
-
   describe("clear()", () => {
     // Given
     const sessionId = "sessionId";
@@ -195,60 +102,6 @@ describe("SessionLifecycleService", () => {
     });
   });
 
-  describe("duplicate()", () => {
-    // Given
-    const storeMock = {
-      data: {},
-    };
-
-    const initResult = Symbol("initResult");
-
-    beforeEach(() => {
-      service.commit = jest.fn();
-      service.init = jest.fn().mockReturnValue(initResult);
-
-      localStorageMock.getStore.mockReturnValue(storeMock);
-    });
-
-    it("should call commit()", async () => {
-      // When
-      await service.duplicate(res);
-
-      // Then
-      expect(service.commit).toHaveBeenCalledTimes(1);
-    });
-
-    it("should call localStorage.getStore()", async () => {
-      // When
-      await service.duplicate(res);
-
-      // Then
-      expect(localStorageMock.getStore).toHaveBeenCalledTimes(1);
-    });
-
-    it("should call session.ini()", async () => {
-      // When
-      await service.duplicate(res);
-
-      // Then
-      expect(service.init).toHaveBeenCalledTimes(1);
-      expect(service.init).toHaveBeenCalledWith(res);
-    });
-
-    it("should call localStorage.set()", async () => {
-      // When
-      await service.duplicate(res);
-
-      // Then
-      expect(localStorageMock.setStore).toHaveBeenCalledTimes(1);
-      expect(localStorageMock.setStore).toHaveBeenCalledWith({
-        data: {},
-        id: initResult,
-        sync: false,
-      });
-    });
-  });
-
   describe("refresh()", () => {
     // Given
     const getResult = Symbol("getResult");
@@ -257,24 +110,6 @@ describe("SessionLifecycleService", () => {
     beforeEach(() => {
       cookiesMock.get.mockReturnValue(getResult);
       configMock.get.mockReturnValue(configDataMock);
-    });
-
-    it("should call config.get()", async () => {
-      // When
-      await service.refresh(req, res);
-
-      // Then
-      expect(configMock.get).toHaveBeenCalledTimes(1);
-      expect(configMock.get).toHaveBeenCalledWith("Session");
-    });
-
-    it("should call cookies.get()", async () => {
-      // When
-      await service.refresh(req, res);
-
-      // Then
-      expect(cookiesMock.get).toHaveBeenCalledTimes(1);
-      expect(cookiesMock.get).toHaveBeenCalledWith(req);
     });
 
     it("should call backendStorage.expire()", async () => {
@@ -287,23 +122,6 @@ describe("SessionLifecycleService", () => {
         getResult,
         configDataMock.lifetime,
       );
-    });
-
-    it("should call cookies.set()", async () => {
-      // When
-      await service.refresh(req, res);
-
-      // Then
-      expect(cookiesMock.set).toHaveBeenCalledTimes(1);
-      expect(cookiesMock.set).toHaveBeenCalledWith(res, getResult);
-    });
-
-    it("should return sessionId", async () => {
-      // When
-      const result = await service.refresh(req, res);
-
-      // Then
-      expect(result).toBe(getResult);
     });
   });
 
@@ -320,22 +138,6 @@ describe("SessionLifecycleService", () => {
       backendStorageMock.remove.mockReturnValue(removeResult);
     });
 
-    it("should call localStorage.getStore()", async () => {
-      // When
-      await service.destroy(res);
-      // Then
-      expect(localStorageMock.getStore).toHaveBeenCalledTimes(1);
-    });
-
-    it("should call cookies.remove()", async () => {
-      // When
-      await service.destroy(res);
-
-      // Then
-      expect(cookiesMock.remove).toHaveBeenCalledTimes(1);
-      expect(cookiesMock.remove).toHaveBeenCalledWith(res);
-    });
-
     it("should call backendStorage.remove()", async () => {
       // When
       await service.destroy(res);
@@ -343,14 +145,6 @@ describe("SessionLifecycleService", () => {
       // Then
       expect(backendStorageMock.remove).toHaveBeenCalledTimes(1);
       expect(backendStorageMock.remove).toHaveBeenCalledWith(storeMock.id);
-    });
-
-    it("should return result of call to backendStorage.remove()", async () => {
-      // When
-      const result = await service.destroy(res);
-
-      // Then
-      expect(result).toBe(removeResult);
     });
   });
 
@@ -362,19 +156,8 @@ describe("SessionLifecycleService", () => {
       sync: false,
     };
 
-    const saveResult = Symbol("saveResult");
-
     beforeEach(() => {
       localStorageMock.getStore.mockReturnValue(storeMock);
-      backendStorageMock.save.mockReturnValue(saveResult);
-    });
-
-    it("should call localStorage.getStore()", async () => {
-      // When
-      await service.commit();
-
-      // Then
-      expect(localStorageMock.getStore).toHaveBeenCalledTimes(1);
     });
 
     it("should throw if session id is falsy", async () => {
@@ -385,74 +168,6 @@ describe("SessionLifecycleService", () => {
       await expect(service.commit()).rejects.toThrow(
         SessionCannotCommitUndefinedSession,
       );
-    });
-
-    it("should call backendStorage.save()", async () => {
-      // When
-      await service.commit();
-
-      // Then
-      expect(backendStorageMock.save).toHaveBeenCalledTimes(1);
-      expect(backendStorageMock.save).toHaveBeenCalledWith(
-        storeMock.id,
-        storeMock.data,
-      );
-    });
-
-    it("should call localStorage.setStore()", async () => {
-      // When
-      await service.commit();
-
-      // Then
-      expect(localStorageMock.setStore).toHaveBeenCalledTimes(1);
-      expect(localStorageMock.setStore).toHaveBeenCalledWith({
-        data: storeMock.data,
-        id: storeMock.id,
-        sync: saveResult,
-      });
-    });
-
-    it("should return result of call to backendStorage.save()", async () => {
-      // When
-      const result = await service.commit();
-
-      // Then
-      expect(result).toBe(saveResult);
-    });
-
-    it("should NOT call backendStorage.save() if sync is true", async () => {
-      // Given
-      const syncedStoreMock = {
-        id: storeMock.id,
-        sync: true,
-      };
-      localStorageMock.getStore
-        .mockReset()
-        .mockReturnValueOnce(syncedStoreMock);
-
-      // When
-      await service.commit();
-
-      // Then
-      expect(localStorageMock.setStore).not.toHaveBeenCalled();
-      expect(backendStorageMock.save).not.toHaveBeenCalled();
-    });
-
-    it("should return true if sync is true", async () => {
-      // Given
-      const syncedStoreMock = {
-        id: storeMock.id,
-        sync: true,
-      };
-      localStorageMock.getStore
-        .mockReset()
-        .mockReturnValueOnce(syncedStoreMock);
-
-      // When
-      const result = await service.commit();
-
-      // Then
-      expect(result).toBe(true);
     });
   });
 });

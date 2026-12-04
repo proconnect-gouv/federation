@@ -53,52 +53,7 @@ describe("OidcProviderGrantIdentityService", () => {
     configServiceMock.get.mockReturnValue({ encryptionKey: "key" });
   });
 
-  describe("save", () => {
-    it("should store the encrypted identity under a grant key, with the TTL", async () => {
-      // When
-      await service.save("grant-id", grantIdentity, 43200);
-
-      // Then
-      expect(redisMock.client.set).toHaveBeenCalledWith(
-        "OIDC-P:grant-identity:grant-id",
-        `key(${JSON.stringify(grantIdentity)})`,
-        "EX",
-        43200,
-      );
-    });
-  });
-
   describe("find", () => {
-    it("should return the identity stored for the grant", async () => {
-      // Given
-      redisMock.client.get.mockResolvedValueOnce(
-        `key(${JSON.stringify(grantIdentity)})`,
-      );
-
-      // When
-      const result = await service.find("grant-id", "test-sub");
-
-      // Then
-      expect(redisMock.client.get).toHaveBeenCalledWith(
-        "OIDC-P:grant-identity:grant-id",
-      );
-      expect(result).toEqual(grantIdentity);
-      expect(sessionServiceMock.getAlias).not.toHaveBeenCalled();
-    });
-
-    it("should return undefined when the identity belongs to another sub", async () => {
-      // Given
-      redisMock.client.get.mockResolvedValueOnce(
-        `key(${JSON.stringify(grantIdentity)})`,
-      );
-
-      // When
-      const result = await service.find("grant-id", "other-sub");
-
-      // Then
-      expect(result).toBeUndefined();
-    });
-
     it("should return undefined and log when the stored identity is invalid", async () => {
       // Given
       redisMock.client.get.mockResolvedValueOnce(

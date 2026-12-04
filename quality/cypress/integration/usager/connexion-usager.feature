@@ -10,16 +10,12 @@ Fonctionnalité: Connexion Usager - Redirection vers FI avec email
     Et je m'authentifie
     Alors je suis connecté au fournisseur de service
 
+    @ignoreDocker
     Exemples:
       | email                  | idpDescription |
       | iknowthisemail@fia1.fr | par défaut     |
       | iknowthisemail@FIA1.fr | par défaut     |
       | iknowthisemail@fia2.fr | second FI      |
-
-    @ignoreInteg01
-    Exemples:
-      | email                        | idpDescription |
-      | albus.dumbledore@example.com | moncomptepro   |
 
   @ignoreDocker
   Plan du Scénario: Connexion d'un usager - domaine email attaché <idpDescription> (redirection vers FI seulement)

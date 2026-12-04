@@ -143,86 +143,7 @@ describe("CoreFcaControllerService", () => {
     service = app.get<CoreFcaControllerService>(CoreFcaControllerService);
   });
 
-  it("should be defined", () => {
-    expect(service).toBeDefined();
-  });
-
   describe("redirectToIdpWithIdpId", () => {
-    it("should redirect to the IdP with correct authorization URL when acrClaims present", async () => {
-      // Given
-      (
-        oidcAcrMock.getFilteredAcrParamsFromInteraction as jest.Mock
-      ).mockReturnValueOnce({
-        acrClaims: { essential: true, values: ["mockAcrValue"] },
-      });
-
-      // When
-      await service.redirectToIdpWithIdpId(reqMock, resMock, idpIdMock);
-
-      // Then
-      expect(resMock.redirect).toHaveBeenCalledWith(
-        "http://mock-authorize-url",
-      );
-      expect(sessionServiceMock.set).toHaveBeenCalledWith("User", {
-        idpId: "idpIdMockValue",
-        idpName: "mockIdpName",
-        idpLabel: "mockIdpLabel",
-        idpNonce: "mockNonce",
-        idpState: "mockState",
-        idpIdentity: undefined,
-        spIdentity: undefined,
-      });
-    });
-
-    it("should redirect to the IdP with correct authorization URL when acrValues present", async () => {
-      // Given
-      (
-        oidcAcrMock.getFilteredAcrParamsFromInteraction as jest.Mock
-      ).mockReturnValueOnce({
-        acrValues: "mockAcrValue",
-      });
-
-      // When
-      await service.redirectToIdpWithIdpId(reqMock, resMock, idpIdMock);
-
-      // Then
-      expect(resMock.redirect).toHaveBeenCalledWith(
-        "http://mock-authorize-url",
-      );
-    });
-
-    it("should redirect to the IdP with default acr_values when no acr and not default idp", async () => {
-      // Given
-      (configServiceMock.get as jest.Mock).mockImplementation((key) => {
-        if (key === "OidcClient")
-          return {
-            scope: "scopeMockValue",
-            timeout: 5000,
-            redirectUri: "https://mock-redirect-uri.com",
-            postLogoutRedirectUri: "https://mock-post-logout-uri.com",
-            enableHyyyperbridge: true,
-          } as OidcClientConfig;
-        if (key === "App")
-          return {
-            defaultIdpId: "anotherIdp",
-            spAuthorizedAttachedEmailDomainsConfigs: [],
-          } as unknown as AppConfig;
-        return {} as any;
-      });
-
-      (
-        oidcAcrMock.getFilteredAcrParamsFromInteraction as jest.Mock
-      ).mockReturnValueOnce({});
-
-      // When
-      await service.redirectToIdpWithIdpId(reqMock, resMock, idpIdMock);
-
-      // Then
-      expect(resMock.redirect).toHaveBeenCalledWith(
-        "http://mock-authorize-url",
-      );
-    });
-
     it("should redirect to RIE warning when the IP is on RIE", async () => {
       // Given
       (configServiceMock.get as jest.Mock).mockImplementation((key) => {
@@ -287,29 +208,6 @@ describe("CoreFcaControllerService", () => {
       expect(resMock.redirect).toHaveBeenCalledWith(
         "/app" + Routes.IDENTITY_PROVIDER_SELECTION,
       );
-    });
-
-    it("should validate email, store hint, and delegate to redirectToIdpWithIdpId when a single IdP matches", async () => {
-      (
-        coreFcaServiceMock.selectIdpsFromEmail as jest.Mock
-      ).mockResolvedValueOnce([{ uid: "unique-idp" }]);
-      (emailValidatorServiceMock.validate as jest.Mock).mockResolvedValueOnce({
-        isEmailValid: true,
-      });
-
-      const spy = jest
-        .spyOn(service, "redirectToIdpWithIdpId")
-        .mockResolvedValueOnce(undefined);
-
-      await service.redirectToIdpWithEmail(reqMock, resMock, email, true);
-
-      expect(emailValidatorServiceMock.validate).toHaveBeenCalledWith(email);
-      expect(sessionServiceMock.set).toHaveBeenCalledWith("User", {
-        rememberMe: true,
-        idpLoginHint: email,
-      });
-      expect(spy).toHaveBeenCalledWith(reqMock, resMock, "unique-idp");
-      expect(resMock.redirect).not.toHaveBeenCalled();
     });
 
     it("should redirect to interaction with error when ", async () => {

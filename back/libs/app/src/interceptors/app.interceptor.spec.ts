@@ -44,10 +44,6 @@ describe("AppInterceptor", () => {
     httpContextMock.getRequest.mockReturnValue(reqMock);
   });
 
-  it("should be defined", () => {
-    expect(interceptor).toBeDefined();
-  });
-
   describe("intercept", () => {
     it("should log debug when call is intercepted", () => {
       // When

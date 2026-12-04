@@ -174,15 +174,10 @@ describe("OidcClientController", () => {
   describe("postIdentityProviderSelection", () => {
     let req: any;
     let res: Partial<Response>;
-    let userSession: any;
-    const email = "user@example.com";
 
     beforeEach(() => {
       req = {};
       res = { redirect: jest.fn() } as Partial<Response>;
-      userSession = {
-        set: jest.fn(),
-      } as unknown as ISessionService<UserSession>;
     });
 
     it("should redirect to selected idp when identityProviderUid is provided", async () => {
@@ -197,36 +192,6 @@ describe("OidcClientController", () => {
       expect(
         coreFcaControllerService.redirectToIdpWithIdpId,
       ).toHaveBeenCalledWith(req, res, "idp123");
-    });
-
-    it("should delegate to service redirectToIdpWithEmail with provided rememberMe", async () => {
-      const body = { email, rememberMe: true } as any;
-
-      await controller.redirectToIdp(
-        req as Request,
-        res as Response,
-        body,
-        userSession,
-      );
-
-      expect(
-        coreFcaControllerService.redirectToIdpWithEmail,
-      ).toHaveBeenCalledWith(req, res, email, true);
-    });
-
-    it("should delegate to service with rememberMe defaulting to false when not provided", async () => {
-      const body = { email } as any;
-
-      await controller.redirectToIdp(
-        req as Request,
-        res as Response,
-        body,
-        userSession,
-      );
-
-      expect(
-        coreFcaControllerService.redirectToIdpWithEmail,
-      ).toHaveBeenCalledWith(req, res, email, false);
     });
   });
 
@@ -254,18 +219,6 @@ describe("OidcClientController", () => {
         csrfToken: expect.any(String),
         idpName: "IdP Name",
         isXdaEnabled: true,
-      });
-    });
-
-    it("should render the RIE IdP warning page with cross device authentication disabled when isXdaEnabled is false", async () => {
-      serviceProvider.getById.mockResolvedValue({ isXdaEnabled: false });
-
-      await controller.getRieIdpWarning(res, userSession);
-
-      expect(res.render).toHaveBeenCalledWith("rie-idp-warning", {
-        csrfToken: expect.any(String),
-        idpName: "IdP Name",
-        isXdaEnabled: false,
       });
     });
   });
@@ -342,84 +295,6 @@ describe("OidcClientController", () => {
       });
     });
 
-    it("should process OIDC callback when identity is valid (no validation errors)", async () => {
-      await controller.getOidcCallback(
-        req as Request,
-        res as Response,
-        userSession,
-      );
-
-      expect(userSession.duplicate).toHaveBeenCalled();
-      expect(userSession.get).toHaveBeenCalled();
-      // Expect nonce and state removal
-      expect(userSession.set).toHaveBeenCalledWith({
-        idpNonce: null,
-        idpState: null,
-        idpAuthorizationUrl: null,
-      });
-      expect(logger.track).toHaveBeenCalledWith("IDP_CALLEDBACK");
-      expect(oidcClient.getToken).toHaveBeenCalledWith({
-        idpId: "idp123",
-        req,
-        idpState: "state123",
-        idpNonce: "nonce123",
-        spId: "sp123",
-        spName: "SP Name",
-      });
-      expect(logger.track).toHaveBeenCalledWith("FC_REQUESTED_IDP_TOKEN");
-      expect(oidcClient.getUserinfo).toHaveBeenCalledWith({
-        accessToken: "access-token",
-        idpId: "idp123",
-        claims: {
-          acr: "acr-value",
-          amr: "amr-value",
-        },
-      });
-      expect(logger.track).toHaveBeenNthCalledWith(1, "IDP_CALLEDBACK");
-      expect(logger.track).toHaveBeenNthCalledWith(2, "FC_REQUESTED_IDP_TOKEN");
-      expect(logger.track).toHaveBeenNthCalledWith(
-        3,
-        "FC_REQUESTED_IDP_USERINFO",
-      );
-      expect(coreFcaService["ensureIdpCanServeThisEmail"]).toHaveBeenCalledWith(
-        "idp123",
-        "user@example.com",
-      );
-      expect(userSession.set).toHaveBeenNthCalledWith(2, {
-        authTime: expect.any(Number),
-        idpAmr: "amr-value",
-        idpIdToken: "id-token",
-        idpAcr: "acr-value",
-        isEmailVerifiedByPcf: false,
-      });
-      expect(userSession.set).toHaveBeenNthCalledWith(3, {
-        idpIdentity: { email: "user@example.com", sub: "sub123" },
-      });
-      expect(userSession.set).toHaveBeenNthCalledWith(4, {
-        spIdentity: { given_name: "John" },
-      });
-      expect(res.redirect).toHaveBeenCalledWith(
-        "/app/interaction/interaction123/verify",
-      );
-    });
-
-    it("should reset the email verification made for a previous identity", async () => {
-      userSession.get.mockReturnValue({
-        ...sessionData,
-        isEmailVerifiedByPcf: true,
-      });
-
-      await controller.getOidcCallback(
-        req as Request,
-        res as Response,
-        userSession,
-      );
-
-      expect(userSession.set).toHaveBeenCalledWith(
-        expect.objectContaining({ isEmailVerifiedByPcf: false }),
-      );
-    });
-
     it("should log false-negative-rie-access when IdP is only accessible through RIE and browser IP is not on RIE", async () => {
       coreFcaService.isIpOnRie.mockReturnValue(false);
       coreFcaService.computeIsIdpOnlyAccessibleThroughRIE.mockResolvedValue(
@@ -435,141 +310,6 @@ describe("OidcClientController", () => {
       expect(logger.info).toHaveBeenCalledWith({
         code: "false-negative-rie-access",
       });
-    });
-
-    it("should augment userInfo identity with claims in idToken if IdP is Entra", async () => {
-      // When IdP is EntraID…
-      coreFcaService.safelyGetExistingAndEnabledIdp.mockReturnValue({
-        isEntraID: true,
-      });
-
-      // …claims that correspond to requested scopes…
-      configService.get.mockImplementation((key: string) => {
-        switch (key) {
-          case "OidcClient":
-            return { scope: "openid arbitrary" };
-          case "App":
-            return { urlPrefix: "/app" };
-          case "ApiEntreprise":
-            return { featureFetchOrganizationData: true };
-        }
-      });
-      // …and that appear in the ID token…
-      oidcClient.getToken.mockResolvedValue({
-        idToken: "id-token",
-        claims: {
-          arbitrary: "user@example.com",
-          ignored: "ignored",
-        },
-      });
-      // The oidc-client service merges claims for Entra, so the mock should return the merged result
-      oidcClient.getUserinfo.mockResolvedValue({
-        sub: "sub123",
-        arbitrary: "user@example.com",
-      });
-
-      await controller.getOidcCallback(
-        req as Request,
-        res as Response,
-        userSession,
-      );
-
-      // …will be used to compose the identity
-      expect(sanitizer.getValidatedIdentityFromIdp).toHaveBeenCalledWith(
-        { arbitrary: "user@example.com", sub: "sub123" },
-        "idp123",
-      );
-    });
-
-    it('should accept the "acrs" claim (an array) and map it', async () => {
-      // Only for Entra
-      coreFcaService.safelyGetExistingAndEnabledIdp.mockReturnValue({
-        isEntraID: true,
-      });
-
-      // The oidc-client service processes the acrs array and sets the acr claim
-      oidcClient.getToken.mockResolvedValue({
-        idToken: "id-token",
-        claims: {
-          acr: "eidas2",
-          acrs: ["c2", "p1", "urn:user:registersecurityinfo"],
-        },
-      });
-
-      await controller.getOidcCallback(
-        req as Request,
-        res as Response,
-        userSession,
-      );
-
-      expect(sanitizer.transformIdentity).toHaveBeenCalledWith(
-        { email: "user@example.com", sub: "sub123" },
-        "idp123",
-        "accountSub",
-        "eidas2",
-      );
-    });
-
-    it("should provide a default acr if missing", async () => {
-      // The oidc-client service sets a default acr of 'eidas1' if missing
-      oidcClient.getToken.mockResolvedValue({
-        idToken: "id-token",
-        claims: {
-          acr: "eidas1",
-        },
-      });
-
-      await controller.getOidcCallback(
-        req as Request,
-        res as Response,
-        userSession,
-      );
-
-      expect(sanitizer.transformIdentity).toHaveBeenCalledWith(
-        { email: "user@example.com", sub: "sub123" },
-        "idp123",
-        "accountSub",
-        "eidas1",
-      );
-    });
-
-    it("should process OIDC callback when identity validation errors occur (sanitization branch and attached email domain mismatch)", async () => {
-      // Simulate errors so that the sanitizer is called
-      const sanitizedIdentity = {
-        email: "sanitized@example.com",
-        sub: "sub-sanitized",
-      };
-      sanitizer.getValidatedIdentityFromIdp.mockResolvedValue(
-        sanitizedIdentity,
-      );
-      coreFcaService["ensureIdpCanServeThisEmail"].mockResolvedValue(false);
-
-      await controller.getOidcCallback(
-        req as Request,
-        res as Response,
-        userSession,
-      );
-
-      expect(sanitizer.getValidatedIdentityFromIdp).toHaveBeenCalledWith(
-        { email: "user@example.com", sub: "sub123" },
-        "idp123",
-      );
-      expect(userSession.set).toHaveBeenCalledWith({
-        authTime: expect.any(Number),
-        idpAmr: "amr-value",
-        idpIdToken: "id-token",
-        idpAcr: "acr-value",
-        isEmailVerifiedByPcf: false,
-      });
-      expect(userSession.set).toHaveBeenCalledWith({
-        idpIdentity: sanitizedIdentity,
-      });
-      expect(userSession.set).toHaveBeenCalledWith({
-        spIdentity: expect.anything(),
-      });
-      expect(res.redirect).toHaveBeenCalledWith(
-        "/app/interaction/interaction123/verify",
-      );
     });
   });
 

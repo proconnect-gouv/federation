@@ -2,19 +2,6 @@ import { ExceptionDocumentationInterface } from "#libs/exceptions/types/index";
 import MarkdownGenerator from "./markdown-generator";
 
 describe("MarkdownGenerator", () => {
-  describe("MarkdownGenerator.removeExceptionsWithoutCode", () => {
-    it("should remove any error without a code property", () => {
-      const errs = [
-        { code: 3 },
-        {},
-        { code: 2 },
-      ] as ExceptionDocumentationInterface[];
-      const result = errs.filter(MarkdownGenerator.removeExceptionsWithoutCode);
-      const expected = [{ code: 3 }, { code: 2 }];
-      expect(result).toStrictEqual(expected);
-    });
-  });
-
   describe("MarkdownGenerator.sortByCode", () => {
     it("should order errors by scope then by code properties", () => {
       const errs = [

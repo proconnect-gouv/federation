@@ -6,10 +6,6 @@ const jwtPartsMap = {
   "payload du JWT": "payload",
 };
 
-Then(/^le JWT n'est pas chiffré$/, function () {
-  cy.get("@jwt").should("not.have.property", "jweHeader");
-});
-
 Then(
   /^(?:le |l')(entête du JWE|entête du JWS|payload du JWT) a (\d+) propriétés?$/,
   function (jwtPart: string, count: number) {
@@ -21,28 +17,11 @@ Then(
 );
 
 Then(
-  /^(?:le |l')(entête du JWE|entête du JWS|payload du JWT) a une propriété "([^"]+)"$/,
-  function (jwtPart: string, property: string) {
-    cy.get("@jwt").its(jwtPartsMap[jwtPart]).should("have.property", property);
-  },
-);
-
-Then(
   /^(?:le |l')(entête du JWE|entête du JWS|payload du JWT) n'a pas de propriété "([^"]+)"$/,
   function (jwtPart: string, property: string) {
     cy.get("@jwt")
       .its(jwtPartsMap[jwtPart])
       .should("not.have.property", property);
-  },
-);
-
-Then(
-  /^(?:le |l')(entête du JWE|entête du JWS|payload du JWT) a une propriété "([^"]+)" égale à "([^"]+)"$/,
-  function (jwtPart: string, property: string, value: string) {
-    cy.get("@jwt")
-      .its(jwtPartsMap[jwtPart])
-      .its(property)
-      .should("equal", value);
   },
 );
 

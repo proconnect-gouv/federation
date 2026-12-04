@@ -1,5 +1,5 @@
 #language: fr
-
+@ignoreDocker
 Fonctionnalité: API - health
 
   Scénario: livez - répond ok

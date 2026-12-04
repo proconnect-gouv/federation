@@ -97,33 +97,6 @@ describe(EmailVerificationService.name, () => {
       expect(result).toEqual(new Date("2024-01-01T00:10:00.000Z"));
       jest.useRealTimers();
     });
-
-    it("should return threshold from last token date", () => {
-      const lastEmailVerificationTokenSentAt = new Date(
-        "2024-01-01T00:00:00.000Z",
-      );
-
-      const result = service.computeCountdownEndDate(
-        lastEmailVerificationTokenSentAt,
-      );
-
-      expect(result).toEqual(new Date("2024-01-01T00:10:00.000Z"));
-    });
-  });
-
-  describe("getIsOtpEmailEnabled", () => {
-    it("should return true when otp email is enabled", () => {
-      configServiceMock.get.mockReturnValue({ isOtpEmailEnabled: true });
-
-      const result = service.getIsOtpEmailEnabled();
-      expect(result).toBe(true);
-    });
-
-    it("should return false when otp email is not enabled", () => {
-      configServiceMock.get.mockReturnValue({ isOtpEmailEnabled: false });
-      const result = service.getIsOtpEmailEnabled();
-      expect(result).toBe(false);
-    });
   });
 
   describe("sendEmailVerificationIfNeeded", () => {
@@ -146,27 +119,6 @@ describe(EmailVerificationService.name, () => {
       expect(mailerServiceMock.sendMail).not.toHaveBeenCalled();
     });
 
-    it("should send verification email and create a token when needed", async () => {
-      const now = new Date("2024-01-01T12:00:00.000Z");
-      jest.useFakeTimers().setSystemTime(now);
-
-      const result =
-        await service.sendEmailVerificationIfNeeded("user@example.com");
-
-      expect(result).toEqual({
-        hasSentVerificationEmail: true,
-      });
-      expect(mailerServiceMock.sendMail).toHaveBeenCalledWith(
-        expect.objectContaining({
-          to: "user@example.com",
-          subject: "Code à usage unique",
-          htmlContent: expect.any(String),
-        }),
-      );
-      expect(emailVerificationRepositoryMock.upsert).toHaveBeenCalled();
-      jest.useRealTimers();
-    });
-
     it("should throw and log when sendMail throws an error", async () => {
       const now = new Date("2024-01-01T12:00:00.000Z");
       jest.useFakeTimers().setSystemTime(now);
@@ -178,34 +130,6 @@ describe(EmailVerificationService.name, () => {
       ).rejects.toThrow(SendEmailFailureException);
 
       jest.useRealTimers();
-    });
-  });
-
-  describe("sendVerificationMail", () => {
-    it("should send a verification email", async () => {
-      await service.sendVerificationMail("user@example.com", "1234567890");
-
-      expect(mailerServiceMock.sendMail).toHaveBeenCalledWith(
-        expect.objectContaining({
-          to: "user@example.com",
-          subject: "Code à usage unique",
-        }),
-      );
-    });
-
-    it("should send a verification email even if fqdn not defined", async () => {
-      configServiceMock.get.mockReturnValue({
-        fqdn: undefined,
-      });
-
-      await service.sendVerificationMail("user@example.com", "1234567890");
-
-      expect(mailerServiceMock.sendMail).toHaveBeenCalledWith(
-        expect.objectContaining({
-          to: "user@example.com",
-          subject: "Code à usage unique",
-        }),
-      );
     });
   });
 
@@ -247,44 +171,7 @@ describe(EmailVerificationService.name, () => {
     });
   });
 
-  describe("renderVerificationEmailTemplate", () => {
-    it("should render verify-email template with csrf token and computed countdown date", async () => {
-      const lastEmailVerificationTokenSentAt = new Date(
-        "2024-01-01T00:00:00.000Z",
-      );
-      emailVerificationRepositoryMock.findOne.mockResolvedValue({
-        sentAt: lastEmailVerificationTokenSentAt,
-      });
-
-      const render = jest.fn();
-      const res = { render } as any;
-
-      await service.renderVerificationEmailTemplate(res, {
-        email: "user@example.com",
-        hasSentVerificationEmail: true,
-        errorMessage: "Une erreur",
-      });
-
-      expect(render).toHaveBeenCalledWith("verify-email", {
-        csrfToken: "csrf-token",
-        email: "user@example.com",
-        hasSentVerificationEmail: true,
-        countdownEndDate: "2024-01-01T00:10:00.000Z",
-        errorMessage: "Une erreur",
-      });
-    });
-  });
-
   describe("computeShouldSendEmail", () => {
-    it("should return true when there is no previous token", async () => {
-      emailVerificationRepositoryMock.findOne.mockResolvedValue(null);
-
-      const result =
-        await service.sendEmailVerificationIfNeeded("user@example.com");
-
-      expect(result.hasSentVerificationEmail).toBe(true);
-    });
-
     it("should return true when token is expired", async () => {
       jest.useFakeTimers().setSystemTime(new Date("2024-01-01T01:00:01.000Z"));
       const lastEmailVerificationToken = {

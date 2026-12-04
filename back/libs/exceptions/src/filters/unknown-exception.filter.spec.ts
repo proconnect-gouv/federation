@@ -57,10 +57,6 @@ describe("UnknownExceptionFilter", () => {
       .mockImplementation(() => {});
   });
 
-  it("should be defined", () => {
-    expect(filter).toBeDefined();
-  });
-
   describe("catch", () => {
     it("should call super.catch", () => {
       // Given

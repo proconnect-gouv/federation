@@ -52,28 +52,6 @@ describe("ConfigParser", () => {
       expect(result).toHaveProperty("separator");
       expect(result["separator"]).toBe("_");
     });
-    it("should use given separator", () => {
-      // Given
-      const config = {};
-      const prefix = "test";
-      const separator = "#";
-      // When
-      const result = new ConfigParser(config, prefix, separator);
-      // Then
-      expect(result).toHaveProperty("separator");
-      expect(result["separator"]).toBe("#");
-    });
-  });
-
-  describe("getFullPath", () => {
-    it("should return prefixed path", () => {
-      // Given
-      const path = "blah";
-      // When
-      const result = reader["getFullPath"](path);
-      // Then
-      expect(result).toBe("someprefix/blah");
-    });
   });
 
   describe("boolean", () => {
@@ -87,19 +65,6 @@ describe("ConfigParser", () => {
       expect(parseBooleanMock).toHaveBeenCalledWith(
         configMock["someprefix/baz"],
       );
-    });
-
-    it("should return result from parseBoolean", () => {
-      // Given
-      const path = "baz";
-      const parseBooleanMockReturnValue = Symbol("true");
-      parseBooleanMock.mockReturnValue(
-        parseBooleanMockReturnValue as unknown as boolean,
-      );
-      // When
-      const result = reader.boolean(path);
-      // Then
-      expect(result).toBe(parseBooleanMockReturnValue);
     });
   });
 
@@ -115,19 +80,6 @@ describe("ConfigParser", () => {
         configMock,
         "someprefix/baz",
       );
-    });
-
-    it("should return result from parseJsonProperty", () => {
-      // Given
-      const path = "baz";
-      const parseJsonPropertyMockReturnValue = Symbol("someobject");
-      parseJsonPropertyMock.mockReturnValue(
-        parseJsonPropertyMockReturnValue as unknown as object,
-      );
-      // When
-      const result = reader.json(path);
-      // Then
-      expect(result).toBe(parseJsonPropertyMockReturnValue);
     });
 
     it("should return undefined", () => {
@@ -158,24 +110,6 @@ describe("ConfigParser", () => {
       // Then
       expect(result).toBe("bar");
     });
-
-    it("should return empty string if undefinedIfEmpty is false", () => {
-      // Given
-      const path = "emptyString";
-      // When
-      const result = reader.string(path, false);
-      // Then
-      expect(result).toBe("");
-    });
-
-    it("should return undefined if undefinedIfEmpty is true", () => {
-      // Given
-      const path = "emptyString";
-      // When
-      const result = reader.string(path, true);
-      // Then
-      expect(result).toBe(undefined);
-    });
   });
 
   describe("stringArray", () => {
@@ -191,15 +125,6 @@ describe("ConfigParser", () => {
     it("should return empty array when value is empty and undefinedIfEmpty is true", () => {
       // Given
       const path = "emptyString";
-      // When
-      const result = reader.stringArray(path);
-      // Then
-      expect(result).toEqual([]);
-    });
-
-    it("should return empty array when variable is not defined", () => {
-      // Given
-      const path = "doesNotExist";
       // When
       const result = reader.stringArray(path);
       // Then

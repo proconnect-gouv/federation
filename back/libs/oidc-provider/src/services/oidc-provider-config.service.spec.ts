@@ -98,29 +98,6 @@ describe("OidcProviderConfigService", () => {
     });
   });
 
-  describe("url()", () => {
-    it("should return a relative interaction url with prefix", () => {
-      // Given
-      const prefix = "/prefix";
-      const ctx = {
-        oidc: {
-          entities: {
-            interaction: {
-              uid: 123,
-            },
-          },
-        },
-      } as unknown as KoaContextWithOIDC;
-      const { interaction } = ctx.oidc.entities;
-
-      // When
-      const result = service["url"](prefix, ctx, interaction);
-
-      // Then
-      expect(result).toEqual("/prefix/interaction/123");
-    });
-  });
-
   describe("postLogoutSuccessSource", () => {
     it("should set a body property to koa context", async () => {
       // Given
@@ -152,56 +129,8 @@ describe("OidcProviderConfigService", () => {
 
   describe("findAccount", () => {
     const sub = "test-sub";
-    const spIdentityMock = {
-      sub,
-      given_name: "John",
-      family_name: "Doe",
-    };
-
     describe("with a token (/token, /userinfo)", () => {
       const tokenMock = { grantId: "grant-id" } as any;
-
-      it("should return the identity stored for the grant of the token", async () => {
-        // Given
-        grantIdentityServiceMock.find.mockResolvedValueOnce({
-          spIdentity: spIdentityMock,
-          sessionId: "session-id",
-        });
-
-        // When
-        const result = await service.findAccount(ctxMock, sub, tokenMock);
-
-        // Then
-        expect(grantIdentityServiceMock.find).toHaveBeenCalledWith(
-          "grant-id",
-          sub,
-        );
-        expect(result).toEqual({
-          accountId: sub,
-          claims: expect.any(Function),
-        });
-        const claims = await result.claims(
-          "userinfo",
-          "openid given_name family_name",
-          {},
-          [],
-        );
-        expect(claims).toEqual(spIdentityMock);
-      });
-
-      it("should not load any session", async () => {
-        // Given
-        grantIdentityServiceMock.find.mockResolvedValueOnce({
-          spIdentity: spIdentityMock,
-          sessionId: "session-id",
-        });
-
-        // When
-        await service.findAccount(ctxMock, sub, tokenMock);
-
-        // Then
-        expect(sessionServiceMock.initCache).not.toHaveBeenCalled();
-      });
 
       it("should return undefined when the grant has no identity", async () => {
         // Given

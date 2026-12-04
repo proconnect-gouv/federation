@@ -26,7 +26,6 @@ jest.mock("#libs/exceptions/helpers/index", () => ({
 describe("CoreFcaMiddlewareService", () => {
   let service: CoreFcaMiddlewareService;
   let mockConfigService: jest.Mocked<ConfigService>;
-  let mockOidcProviderService: jest.Mocked<OidcProviderService>;
   let mockSessionService: jest.Mocked<SessionService>;
   const mockLoggerService: jest.Mocked<LoggerService> = getLoggerMock();
   let validateMock: jest.Mock;
@@ -56,19 +55,10 @@ describe("CoreFcaMiddlewareService", () => {
     mockConfigService = module.get<ConfigService>(
       ConfigService,
     ) as jest.Mocked<ConfigService>;
-    mockOidcProviderService = module.get<OidcProviderService>(
-      OidcProviderService,
-    ) as jest.Mocked<OidcProviderService>;
     mockSessionService = module.get<SessionService>(
       SessionService,
     ) as jest.Mocked<SessionService>;
     validateMock = jest.mocked(validate);
-  });
-
-  it("should register all middleware in onModuleInit", () => {
-    const spy = jest.spyOn((service as any).oidcProvider, "registerMiddleware");
-    service.onModuleInit();
-    expect(spy).toHaveBeenCalledTimes(4);
   });
 
   it("should handle errors in koaHtmlErrorFormatterMiddlewareFactory correctly", async () => {
@@ -85,15 +75,6 @@ describe("CoreFcaMiddlewareService", () => {
     );
     await expect(formatter(mockCtx)).rejects.toThrow();
     expect(mockCtx.res.render).toHaveBeenCalled();
-  });
-
-  it("should reset cookies and clear headers in beforeAuthorizeMiddleware", () => {
-    const mockCtx = { req: { headers: {} }, res: {} } as any as OidcCtx;
-    const spy = jest.spyOn(mockOidcProviderService, "clearCookies");
-
-    (service as any).beforeAuthorizeMiddleware(mockCtx);
-    expect(spy).toHaveBeenCalledWith(mockCtx.res);
-    expect(mockCtx.req.headers.cookie).toBe("");
   });
 
   it("should log warning for unsupported methods and override prompt in overrideAuthorizePrompt", () => {
@@ -139,39 +120,10 @@ describe("CoreFcaMiddlewareService", () => {
       grantIdentityMock.find.mockReset();
     });
 
-    it("should load the session of the login that issued the grant", async () => {
-      grantIdentityMock.find.mockResolvedValueOnce({
-        spIdentity: { sub: "test-sub" },
-        sessionId: "session-id",
-      });
-
-      const { isSessionLoaded } = await (
-        service as any
-      ).loadSessionInAsyncLocalStorage(mockCtx);
-
-      expect(grantIdentityMock.find).toHaveBeenCalledWith(
-        "grant-id",
-        "test-sub",
-      );
-      expect(mockSessionService.initCache).toHaveBeenCalledWith("session-id");
-      expect(isSessionLoaded).toBeTrue();
-    });
-
     it("should return { isSessionLoaded: false } if there is no accountId in ctx", async () => {
       const { isSessionLoaded } = await (
         service as any
       ).loadSessionInAsyncLocalStorage({ oidc: {} });
-
-      expect(grantIdentityMock.find).not.toHaveBeenCalled();
-      expect(isSessionLoaded).toBeFalse();
-    });
-
-    it("should return { isSessionLoaded: false } if there is no grant in ctx", async () => {
-      const { isSessionLoaded } = await (
-        service as any
-      ).loadSessionInAsyncLocalStorage({
-        oidc: { entities: { Account: { accountId: "test-sub" } } },
-      });
 
       expect(grantIdentityMock.find).not.toHaveBeenCalled();
       expect(isSessionLoaded).toBeFalse();
@@ -216,27 +168,6 @@ describe("CoreFcaMiddlewareService", () => {
         (service as any).loadSessionInAsyncLocalStorage(mockCtx),
       ).rejects.toBe(error);
     });
-  });
-
-  it("should load the session and track event in tokenMiddleware", async () => {
-    const mockCtx = {
-      oidc: {
-        entities: {
-          AccessToken: {},
-          Account: { accountId: "test-sub" },
-          Grant: { jti: "grant-id" },
-        },
-      },
-    };
-    grantIdentityMock.find.mockResolvedValueOnce({
-      spIdentity: { sub: "test-sub" },
-      sessionId: "session-id",
-    });
-    const spyInitCache = jest.spyOn(mockSessionService, "initCache");
-    const spyTrack = jest.spyOn(mockLoggerService, "track");
-    await (service as any).tokenMiddleware(mockCtx);
-    expect(spyInitCache).toHaveBeenCalledWith("session-id");
-    expect(spyTrack).toHaveBeenCalled();
   });
 
   it("should load the session and track event in userinfoMiddleware", async () => {

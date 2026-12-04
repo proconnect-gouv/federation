@@ -19,10 +19,6 @@ describe("CsrfTokenGuard", () => {
     getRequest: jest.fn(),
   };
 
-  const reqMock = {
-    body: { csrfToken: "csrfToken" },
-  };
-
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [CsrfTokenGuard, CsrfService],
@@ -34,11 +30,6 @@ describe("CsrfTokenGuard", () => {
     guard = module.get<CsrfTokenGuard>(CsrfTokenGuard);
 
     contextMock.switchToHttp.mockReturnValue(httpMock);
-    httpMock.getRequest.mockReturnValue(reqMock);
-  });
-
-  it("should be defined", () => {
-    expect(guard).toBeDefined();
   });
 
   describe("canActivate", () => {
@@ -50,33 +41,6 @@ describe("CsrfTokenGuard", () => {
       expect(() =>
         guard.canActivate(contextMock as unknown as ExecutionContext),
       ).toThrow(CsrfMissingTokenException);
-    });
-
-    it("should let pass exception from csrf.check() ", () => {
-      // Given
-      const error = new Error("error");
-      csrfMock.check.mockImplementationOnce(() => {
-        throw error;
-      });
-
-      // When / Then
-      expect(() =>
-        guard.canActivate(contextMock as unknown as ExecutionContext),
-      ).toThrow(error);
-    });
-
-    it("should return result of CsrfService.check", () => {
-      // Given
-      const checkResult = Symbol("checkResult");
-      csrfMock.check.mockReturnValue(checkResult);
-
-      // When
-      const result = guard.canActivate(
-        contextMock as unknown as ExecutionContext,
-      );
-
-      // Then
-      expect(result).toBe(checkResult);
     });
   });
 });

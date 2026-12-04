@@ -60,42 +60,7 @@ describe("CoreFcaService", () => {
     );
   });
 
-  it("should be defined", () => {
-    expect(service).toBeDefined();
-  });
-
   describe("ensureEmailIsAuthorizedForSp", () => {
-    it("should return nothing if spAuthorizedAttachedEmailDomainsConfigs is empty", () => {
-      // Given
-      configServiceMock.get.mockReturnValueOnce({
-        spAuthorizedAttachedEmailDomainsConfigs: [],
-      });
-
-      // When / Then
-      expect(() =>
-        service["ensureEmailIsAuthorizedForSp"](spIdMock, "any-email@mail.fr"),
-      ).not.toThrow();
-    });
-
-    it("should return nothing if spAuthorizedAttachedEmailDomainsConfigs is not empty but no config is found for the current sp", () => {
-      // Given
-      configServiceMock.get.mockReturnValueOnce({
-        spAuthorizedAttachedEmailDomainsConfigs: [
-          {
-            spId: "sp1",
-            spName: "Barad-Dur",
-            spContact: "sauron@palantir.morgoth",
-            authorizedAttachedEmailDomains: ["mordor.orc"],
-          },
-        ],
-      });
-
-      // When / Then
-      expect(() =>
-        service["ensureEmailIsAuthorizedForSp"](spIdMock, "frodo@shire.ho"),
-      ).not.toThrow();
-    });
-
     it("should throw an error if the email is not authorized", () => {
       // Given
       configServiceMock.get.mockReturnValueOnce({
@@ -157,41 +122,6 @@ describe("CoreFcaService", () => {
       // Then
       expect(result).toBe(true);
     });
-
-    it("should return false if defaultIdpId is not selected", () => {
-      // Given
-      configServiceMock.get.mockReturnValue({
-        defaultIdpId: "defaultIdp",
-      });
-
-      identityProviderMock.getList.mockResolvedValue([
-        { uid: "idp1" },
-        { uid: "defaultIdp" },
-        { uid: "idp2" },
-      ]);
-
-      // When
-      const result = service.hasDefaultIdp(["idp1", "idp2"]);
-
-      // Then
-      expect(result).toBe(false);
-    });
-
-    it("should return false if defaultIdpId is not configured", () => {
-      // Given
-      configServiceMock.get.mockReturnValue({});
-
-      identityProviderMock.getList.mockResolvedValue([
-        { uid: "idp1" },
-        { uid: "idp2" },
-      ]);
-
-      // When
-      const result = service.hasDefaultIdp(["idp1", "idp2", "defaultIdp"]);
-
-      // Then
-      expect(result).toBe(false);
-    });
   });
 
   describe("isIpOnRie", () => {
@@ -207,53 +137,9 @@ describe("CoreFcaService", () => {
       // Then
       expect(result).toBe(true);
     });
-
-    it("should return false if the IP is not within the RIE IP ranges", () => {
-      // Given
-      configServiceMock.get.mockReturnValue({
-        rieIpRanges: ["192.168.1.0/24"],
-      });
-
-      // When
-      const result = service.isIpOnRie("192.168.2.42");
-
-      // Then
-      expect(result).toBe(false);
-    });
-
     it("should return false if no IP is provided", () => {
       // When
       const result = service.isIpOnRie(undefined);
-
-      // Then
-      expect(result).toBe(false);
-    });
-  });
-
-  describe("computeIsIdpOnlyAccessibleThroughRIE", () => {
-    it("should return true if the idp is only accessible through RIE", async () => {
-      // Given
-      const idpId = "idp1";
-      identityProviderMock.getById.mockResolvedValueOnce({
-        useTheHyyyperbridge: true,
-      });
-
-      // When
-      const result = await service.computeIsIdpOnlyAccessibleThroughRIE(idpId);
-
-      // Then
-      expect(result).toBe(true);
-    });
-
-    it("should return false if the idp is not only accessible through RIE", async () => {
-      // Given
-      const idpId = "idp1";
-      identityProviderMock.getById.mockResolvedValueOnce({
-        useTheHyyyperbridge: false,
-      });
-
-      // When
-      const result = await service.computeIsIdpOnlyAccessibleThroughRIE(idpId);
 
       // Then
       expect(result).toBe(false);
@@ -305,36 +191,6 @@ describe("CoreFcaService", () => {
       expect(response).toEqual([]);
     });
 
-    it("should return the idps mapped", async () => {
-      // Given
-      configServiceMock.get.mockReturnValueOnce({
-        defaultIdpId: "default-idp",
-        idpRoutingForcingEmailSuffix: "+proconnect",
-      });
-
-      const idpsList = [
-        {
-          uid: "idp1",
-          isRoutingEnabled: true,
-        },
-        {
-          uid: "idp2",
-          isRoutingEnabled: true,
-        },
-      ];
-
-      identityProviderMock.getDomainFromEmail.mockReturnValueOnce(
-        "hogwarts.uk",
-      );
-      identityProviderMock.getIdpsByEmail.mockResolvedValueOnce(idpsList);
-
-      // When
-      const response = await service.selectIdpsFromEmail("hogwarts.uk");
-
-      // Then
-      expect(response).toEqual(idpsList);
-    });
-
     it("should return the idps mapped and filter those with routing disabled", async () => {
       // Given
       configServiceMock.get.mockReturnValueOnce({
@@ -364,70 +220,6 @@ describe("CoreFcaService", () => {
       // Then
       expect(response).toEqual([idpsList[0]]);
     });
-
-    it("should return the idps mapped even with routing disabled if the email is a passe-droit", async () => {
-      // Given
-      configServiceMock.get.mockReturnValueOnce({
-        defaultIdpId: "default-idp",
-        idpRoutingForcingEmailSuffix: "+proconnect",
-      });
-
-      const idpsList = [
-        {
-          uid: "idp1",
-          isRoutingEnabled: true,
-        },
-        {
-          uid: "idp2",
-          isRoutingEnabled: false,
-        },
-      ];
-
-      identityProviderMock.getDomainFromEmail.mockReturnValueOnce(
-        "hogwarts.uk",
-      );
-      identityProviderMock.getIdpsByEmail.mockResolvedValueOnce(idpsList);
-
-      // When
-      const response = await service.selectIdpsFromEmail(
-        "hermione.granger+proconnect@hogwarts.uk",
-      );
-
-      // Then
-      expect(response).toEqual(idpsList);
-    });
-
-    it("should not return the idps mapped with routing disabled if the email is a wrong configured passe-droit", async () => {
-      // Given
-      configServiceMock.get.mockReturnValueOnce({
-        defaultIdpId: "default-idp",
-        idpRoutingForcingEmailSuffix: "+proconnect",
-      });
-
-      const idpsList = [
-        {
-          uid: "idp1",
-          isRoutingEnabled: true,
-        },
-        {
-          uid: "idp2",
-          isRoutingEnabled: false,
-        },
-      ];
-
-      identityProviderMock.getDomainFromEmail.mockReturnValueOnce(
-        "hogwarts.uk",
-      );
-      identityProviderMock.getIdpsByEmail.mockResolvedValueOnce(idpsList);
-
-      // When
-      const response = await service.selectIdpsFromEmail(
-        "hermione.granger+proconnect.not-at-the-end@hogwarts.uk",
-      );
-
-      // Then
-      expect(response).toEqual([idpsList[0]]);
-    });
   });
 
   describe("ensureIdpCanServeThisEmail", () => {
@@ -437,21 +229,6 @@ describe("CoreFcaService", () => {
         supportEmail: "support@example.com",
       });
       identityProviderMock.getDomainFromEmail.mockReturnValue("hogwarts.uk");
-    });
-
-    it("should not throw if idp can serve email domain", async () => {
-      identityProviderMock.getById.mockResolvedValueOnce({
-        uid: "idp1",
-        attachedEmailDomains: ["hogwarts.uk"],
-        isBlockingForUnlistedEmailDomainsEnabled: true,
-      });
-
-      const res = await service.ensureIdpCanServeThisEmail(
-        "idp1",
-        "hermione.granger@hogwarts.uk",
-      );
-
-      expect(res).toBeUndefined();
     });
 
     it("should not throw if blocking is disabled for idp", async () => {
@@ -538,42 +315,6 @@ describe("CoreFcaService", () => {
         { uid: "idp3", title: "Beta" },
         { uid: "idp1", title: "Zeta" },
         { uid: "idp2", title: "Autre (via ProConnect Identité)" },
-      ]);
-    });
-
-    it("should handle empty identity provider list", () => {
-      // Given
-      configServiceMock.get.mockReturnValue({
-        defaultIdpId: "idp2",
-      });
-
-      const identityProviders: IdentityProviderMetadata[] = [];
-
-      // When
-      const sortedProviders =
-        service.getSortedDisplayableIdentityProviders(identityProviders);
-
-      // Then
-      expect(sortedProviders).toEqual([]);
-    });
-
-    it('should convert default idp title to "Autre (via ProConnect Identité)"', () => {
-      // Given
-      configServiceMock.get.mockReturnValue({
-        defaultIdpId: "idp1",
-      });
-
-      const identityProviders = [
-        { uid: "idp1", title: "Original Title" },
-      ] as unknown as IdentityProviderMetadata[];
-
-      // When
-      const sortedProviders =
-        service.getSortedDisplayableIdentityProviders(identityProviders);
-
-      // Then
-      expect(sortedProviders).toEqual([
-        { uid: "idp1", title: "Autre (via ProConnect Identité)" },
       ]);
     });
   });

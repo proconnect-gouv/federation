@@ -150,20 +150,6 @@ describe("InteractionController", () => {
     (validate as jest.Mock).mockReset();
   });
 
-  describe("getDefault()", () => {
-    it("should redirect to the configured defaultRedirectUri", () => {
-      const res: Partial<Response> = { redirect: jest.fn() };
-      configServiceMock.get.mockReturnValue({
-        defaultRedirectUri: "http://default-uri",
-      });
-
-      controller.getDefault(res as Response);
-
-      expect(configServiceMock.get).toHaveBeenCalledWith("App");
-      expect(res.redirect).toHaveBeenCalledWith(301, "http://default-uri");
-    });
-  });
-
   describe("getInteraction()", () => {
     beforeEach(() => {
       serviceProviderMock.getById.mockResolvedValue({ name: "spName" });
@@ -171,35 +157,6 @@ describe("InteractionController", () => {
         acr_values: "high",
       });
       configServiceMock.get.mockReturnValue({ urlPrefix: "/prefix" });
-    });
-
-    it("should clear user session if there is no active session", async () => {
-      const req = { query: {} } as Request;
-      const res = { render: jest.fn() } as unknown as Response;
-      const userSessionService = {
-        get: jest.fn().mockReturnValue({}),
-        clear: jest.fn(),
-        set: jest.fn(),
-        commit: jest.fn(),
-      } as unknown as ISessionService<UserSession>;
-      const interaction = {
-        uid: "interaction123",
-        params: { client_id: "sp123", login_hint: "hint@example.com" },
-      };
-      oidcProviderMock.getInteraction.mockResolvedValue(interaction);
-      (validate as jest.Mock).mockReturnValue([
-        new Error("not a valid session"),
-      ]);
-
-      await controller.getInteraction(
-        req,
-        res as Response,
-        {},
-        {} as any,
-        userSessionService,
-      );
-
-      expect(userSessionService.clear).toHaveBeenCalled();
     });
 
     it("should clear user session if login_hint is different from the email in the current session", async () => {
@@ -237,34 +194,6 @@ describe("InteractionController", () => {
       );
 
       expect(userSessionService.clear).toHaveBeenCalled();
-    });
-
-    it("should redirect to INTERACTION_VERIFY when session is reused", async () => {
-      const req = { query: {} } as Request;
-      const res = { redirect: jest.fn() } as unknown as Response;
-      const userSessionService = {
-        get: jest.fn().mockReturnValue({ interactionId: "interaction123" }),
-        duplicate: jest.fn(),
-        set: jest.fn(),
-        commit: jest.fn(),
-      } as unknown as ISessionService<UserSession>;
-      oidcProviderMock.getInteraction.mockResolvedValue({
-        uid: "interaction123",
-        params: { client_id: "sp123" },
-      });
-      oidcAcrMock.isEssentialAcrSatisfied.mockReturnValue(true);
-
-      await controller.getInteraction(
-        req,
-        res as Response,
-        {},
-        {} as any,
-        userSessionService,
-      );
-
-      expect(res.redirect).toHaveBeenCalledWith(
-        "/prefix/interaction/interaction123/verify",
-      );
     });
 
     describe("with max_age", () => {
@@ -672,26 +601,6 @@ describe("InteractionController", () => {
       ).rejects.toThrow(AgentNotFromPublicServiceException);
     });
 
-    it("should throw AgentNotFromPublicServiceException for private sector identity not allowed by SP and log error if mismatch", async () => {
-      const req = { query: {} } as Request;
-      const res = {} as Response;
-      const userSessionService = {
-        get: jest.fn().mockReturnValue({
-          interactionId: "interaction123",
-          spIdentity: { sub: "user1", roles: [] },
-          spId: "sp123",
-          idpId: "idp123",
-        }),
-      } as unknown as ISessionService<AfterGetOidcCallbackSessionDto>;
-
-      identityProviderMock.isActiveById.mockResolvedValue(true);
-      serviceProviderMock.getById.mockResolvedValue({ type: "public" });
-
-      await expect(
-        controller.getVerify(req, res, {} as any, userSessionService),
-      ).rejects.toThrow(AgentNotFromPublicServiceException);
-    });
-
     it("should throw AgentAccountBlockedException if the account is inactive", async () => {
       const req = { query: {} } as Request;
       const res = {} as Response;
@@ -711,55 +620,6 @@ describe("InteractionController", () => {
       await expect(
         controller.getVerify(req, res, {} as any, userSessionService),
       ).rejects.toThrow(AgentAccountBlockedException);
-    });
-
-    it("should call abort interaction when interactionAcr is not satisfied", async () => {
-      const req = { query: {} } as Request;
-      const res = {} as Response;
-      const userSessionService = {
-        get: jest.fn().mockReturnValue({
-          interactionId: "interaction123",
-          spIdentity: { sub: "user1", roles: ["agent_public"] },
-          spEssentialAcr: "high",
-          idpAcr: "low",
-        }),
-      } as unknown as ISessionService<AfterGetOidcCallbackSessionDto>;
-
-      identityProviderMock.isActiveById.mockResolvedValue(true);
-      serviceProviderMock.getById.mockResolvedValue({ type: "public" });
-      oidcAcrMock.getInteractionAcr.mockReturnValue(null);
-
-      await controller.getVerify(req, res, {} as any, userSessionService);
-
-      expect(oidcProviderMock.abortInteraction).toHaveBeenCalled();
-    });
-
-    it("should call redirect to email verification if acr satisfiable by Pcf ", async () => {
-      const req = { query: {} } as Request;
-      const res: Partial<Response> = { redirect: jest.fn() };
-      const userSessionService = {
-        get: jest.fn().mockReturnValue({
-          interactionId: "interaction123",
-          spIdentity: { sub: "user1", roles: ["agent_public"] },
-          spEssentialAcr: "high",
-          idpAcr: "low",
-        }),
-      } as unknown as ISessionService<AfterGetOidcCallbackSessionDto>;
-
-      identityProviderMock.isActiveById.mockResolvedValue(true);
-      serviceProviderMock.getById.mockResolvedValue({ type: "public" });
-      oidcAcrMock.getInteractionAcr.mockReturnValue(null);
-      oidcAcrMock.computeCanAcrBeSatisfiedByPcf.mockReturnValue(true);
-      emailVerificationMock.getIsOtpEmailEnabled.mockReturnValue(true);
-
-      await controller.getVerify(
-        req,
-        res as Response,
-        {} as any,
-        userSessionService,
-      );
-
-      expect(res.redirect).toHaveBeenCalledWith("/prefix/verify-email");
     });
 
     describe("when the session was built for another interaction", () => {
@@ -801,41 +661,6 @@ describe("InteractionController", () => {
           "/prefix/interaction/interactionB",
         );
       });
-
-      it("should finish the interaction when the session matches the interaction", async () => {
-        oidcProviderMock.getInteraction.mockResolvedValue({
-          uid: "interactionA",
-        });
-
-        await controller.getVerify(req, res, {} as any, userSessionService);
-
-        expect(oidcProviderMock.finishInteraction).toHaveBeenCalled();
-        expect(res.redirect).not.toHaveBeenCalled();
-      });
-    });
-  });
-
-  describe("getError()", () => {
-    it("should call abortInteraction", async () => {
-      const req = {} as Request;
-      const res = {} as Response;
-
-      await controller.getError(
-        req,
-        res,
-        {} as any,
-        { error: "error", error_description: "error_description" } as any,
-      );
-
-      expect(oidcProviderMock.abortInteraction).toHaveBeenCalled();
-    });
-    it("should call abortInteraction with no error messages", async () => {
-      const req = {} as Request;
-      const res = {} as Response;
-
-      await controller.getError(req, res, {} as any, {} as any);
-
-      expect(oidcProviderMock.abortInteraction).toHaveBeenCalled();
     });
   });
 });

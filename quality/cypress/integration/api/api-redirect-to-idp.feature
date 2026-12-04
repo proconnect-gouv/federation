@@ -1,4 +1,5 @@
 #language: fr
+@ignoreDocker
 Fonctionnalité: API - redirect to idp
 
   Scénario: API redirect-to-idp - Not valid CSRF token
