@@ -1,0 +1,30 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Renovate only bumps the Chrome version used by Cypress in CI (.chrome-version). Every other dependency is handled by Dependabot (.github/dependabot.yml).",
+  "extends": ["local>proconnect-gouv/renovate-config"],
+  "enabledManagers": ["custom.regex"],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Chrome for Testing version installed in the e2e CI jobs",
+      "managerFilePatterns": ["/^\\.chrome-version$/"],
+      "matchStrings": ["(?<currentValue>\\d+\\.\\d+\\.\\d+\\.\\d+)"],
+      "depNameTemplate": "chrome-for-testing",
+      "datasourceTemplate": "custom.chrome-for-testing",
+      "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)\\.(?<build>\\d+)$"
+    }
+  ],
+  "customDatasources": {
+    "chrome-for-testing": {
+      "defaultRegistryUrlTemplate": "https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions.json",
+      "transformTemplates": ["{ \"releases\": [{ \"version\": channels.Stable.version }] }"]
+    }
+  },
+  "packageRules": [
+    {
+      "description": "Chrome for Testing publishes no release date, so a minimum release age would block every update forever",
+      "matchDatasources": ["custom.chrome-for-testing"],
+      "minimumReleaseAge": null
+    }
+  ]
+}
