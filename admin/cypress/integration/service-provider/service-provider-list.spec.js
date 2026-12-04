@@ -20,6 +20,11 @@ const fs = {
 
 const fs2 = { ...fs, name: "CypressFS2" };
 const fs3 = { ...fs, name: "CypressFS3" };
+const serviceProviderRow = (name) =>
+  cy
+    .get('a[id^="provider-"]')
+    .filter((_, element) => element.textContent.trim() === name)
+    .closest("tr");
 
 describe("Service provider list", () => {
   before(() => {
@@ -41,13 +46,11 @@ describe("Service provider list", () => {
       cy.contains(`${fs.name}`).should("be.visible");
 
       cy.get('a[id="name-desc"]').click();
-      cy.get(".time-client-id")
-        .last()
-        .then((item) => {
-          const todayDate = getTodayDate();
-          const test = item[0].textContent;
-          expect(todayDate).to.equal(test);
-        });
+
+      serviceProviderRow(fs.name)
+        .find(".time-client-id")
+        .invoke("text")
+        .should("eq", getTodayDate());
     });
 
     it("I can see when my secret is generate", () => {
@@ -56,13 +59,11 @@ describe("Service provider list", () => {
       cy.contains(`${fs.name}`).should("be.visible");
 
       cy.get('a[id="name-desc"]').click();
-      cy.get(".time-secret")
-        .last()
-        .then((item) => {
-          const todayDate = getTodayDate();
-          const test = item[0].textContent;
-          expect(todayDate).to.equal(test);
-        });
+
+      serviceProviderRow(fs.name)
+        .find(".time-secret")
+        .invoke("text")
+        .should("eq", getTodayDate());
     });
 
     it('Query "sortField" and "sortDirection" are visible if I click on name-asc button', () => {
