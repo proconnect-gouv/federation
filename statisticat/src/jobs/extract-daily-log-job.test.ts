@@ -72,7 +72,7 @@ describe("extractDailyLog", () => {
 
     await extractDailyLog(config(), {
       runLogcli: runner,
-      s3Client: new S3Client({}),
+      s3Client: new S3Client({ region: "eu-west-1" }),
     });
 
     assert.deepEqual(calls[0], [
@@ -112,7 +112,7 @@ describe("extractDailyLog", () => {
 
     await extractDailyLog(
       config({ startDate: "2023-11-30", endDate: "2023-12-02" }),
-      { runLogcli: runner, s3Client: new S3Client({}) },
+      { runLogcli: runner, s3Client: new S3Client({ region: "eu-west-1" }) },
     );
 
     assert.deepEqual(
@@ -131,7 +131,7 @@ describe("extractDailyLog", () => {
 
     await extractDailyLog(config({ startDate: undefined }), {
       runLogcli: runner,
-      s3Client: new S3Client({}),
+      s3Client: new S3Client({ region: "eu-west-1" }),
       now: () => new Date("2023-11-15T02:00:00Z"),
     });
 
@@ -144,7 +144,7 @@ describe("extractDailyLog", () => {
     await assert.rejects(
       extractDailyLog(config(), {
         runLogcli: runner,
-        s3Client: new S3Client({}),
+        s3Client: new S3Client({ region: "eu-west-1" }),
       }),
       /Count mismatch! Expected 7, got 6/,
     );
@@ -159,7 +159,7 @@ describe("extractDailyLog", () => {
 
     await extractDailyLog(config({ countTolerancePermille: 1 }), {
       runLogcli: runner,
-      s3Client: new S3Client({}),
+      s3Client: new S3Client({ region: "eu-west-1" }),
     });
     assert.equal(s3Mock.commandCalls(PutObjectCommand).length, 1);
   });
@@ -170,7 +170,7 @@ describe("extractDailyLog", () => {
     await assert.rejects(
       extractDailyLog(config({ countTolerancePermille: 1000 }), {
         runLogcli: runner,
-        s3Client: new S3Client({}),
+        s3Client: new S3Client({ region: "eu-west-1" }),
       }),
       /Count mismatch! Expected 5, got 6/,
     );
@@ -181,7 +181,7 @@ describe("extractDailyLog", () => {
 
     await extractDailyLog(config(), {
       runLogcli: runner,
-      s3Client: new S3Client({}),
+      s3Client: new S3Client({ region: "eu-west-1" }),
     });
     assert.equal(s3Mock.commandCalls(PutObjectCommand).length, 0);
   });
@@ -192,7 +192,7 @@ describe("extractDailyLog", () => {
     await assert.rejects(
       extractDailyLog(config({ endDate: "2023-11-13" }), {
         runLogcli: runner,
-        s3Client: new S3Client({}),
+        s3Client: new S3Client({ region: "eu-west-1" }),
       }),
       /End date must be >= start date/,
     );
@@ -205,7 +205,7 @@ describe("extractDailyLog", () => {
     await assert.rejects(
       extractDailyLog(config({ startDate: "2023-02-30" }), {
         runLogcli: runner,
-        s3Client: new S3Client({}),
+        s3Client: new S3Client({ region: "eu-west-1" }),
       }),
       /START_DATE is not a valid date/,
     );
