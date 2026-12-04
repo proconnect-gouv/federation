@@ -25,14 +25,6 @@ export const setScope = (scope: string): void => {
   });
 };
 
-export const setAcrValues = (acrValues: string): void => {
-  updateCustomParams((customParams) => {
-    customParams["acr_values"] = acrValues;
-
-    return customParams;
-  });
-};
-
 export const setIdpHint = (idpHint: string): void => {
   updateCustomParams((customParams) => {
     customParams["idp_hint"] = idpHint;
@@ -44,14 +36,6 @@ export const setIdpHint = (idpHint: string): void => {
 export const setLoginHint = (loginHint: string): void => {
   updateCustomParams((customParams) => {
     customParams["login_hint"] = loginHint;
-
-    return customParams;
-  });
-};
-
-export const setSiretHint = (siretHint: string): void => {
-  updateCustomParams((customParams) => {
-    customParams["siret_hint"] = siretHint;
 
     return customParams;
   });

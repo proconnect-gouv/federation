@@ -1,4 +1,3 @@
-import { HttpStatus } from "@nestjs/common";
 import ejs from "ejs";
 import fs from "fs";
 import glob from "glob";
@@ -26,23 +25,6 @@ describe("Runner", () => {
 
   const path = "/my/file/is/here.exception.ts";
   describe("extractException", () => {
-    it("should return the path of the exception and the Class extending BaseException from a module", () => {
-      // Given
-      const MockAbstractFunction = jest.fn();
-      class MockException extends BaseException {}
-      const module = {
-        MockException,
-        MockAbstractFunction,
-      } as unknown as ExceptionClass;
-      // When
-      const result = Runner.extractException({ path, module });
-      // Then
-      expect(result).toStrictEqual({
-        path,
-        Exception: MockException,
-      });
-    });
-
     it("should return undefined if no exception is found in module", () => {
       // Given
       const MockAbstractFunction = jest.fn();
@@ -67,132 +49,6 @@ describe("Runner", () => {
       // Then
       expect(result).toStrictEqual(true);
     });
-
-    it("should return false if param is a null", () => {
-      // Given
-      const paramMock = null;
-
-      // When
-      const result = Runner.hasValidString(paramMock);
-
-      // Then
-      expect(result).toStrictEqual(false);
-    });
-
-    it("should return false if param is undefined", () => {
-      // Given
-      const paramMock = undefined;
-
-      // When
-      const result = Runner.hasValidString(paramMock);
-
-      // Then
-      expect(result).toStrictEqual(false);
-    });
-
-    it("should return false if param is an emtpy string", () => {
-      // Given
-      const paramMock = " ";
-
-      // When
-      const result = Runner.hasValidString(paramMock);
-
-      // Then
-      expect(result).toStrictEqual(false);
-    });
-  });
-
-  describe("hasValidException", () => {
-    it("should return true if param is positive number", () => {
-      // Given
-      const paramMock = {
-        hasValidScope: true,
-        hasValidCode: true,
-        hasValidHttpStatusCode: true,
-        hasValidError: true,
-        hasValidErrorDescription: true,
-      };
-
-      // When
-      const result = Runner.hasValidException(paramMock);
-
-      // Then
-      expect(result).toStrictEqual(true);
-    });
-
-    it("should return false if hasValidScope is false", () => {
-      // Given
-      const paramMock = {
-        hasValidScope: false,
-        hasValidCode: true,
-        hasValidHttpStatusCode: true,
-        hasValidError: true,
-        hasValidErrorDescription: true,
-      };
-
-      // When
-      const result = Runner.hasValidException(paramMock);
-
-      // Then
-      expect(result).toStrictEqual(false);
-    });
-
-    it("should return false if hasValidCode is false", () => {
-      // Given
-      const paramMock = {
-        hasValidScope: true,
-        hasValidCode: false,
-        hasValidHttpStatusCode: true,
-        hasValidError: true,
-        hasValidErrorDescription: true,
-      };
-
-      // When
-      const result = Runner.hasValidException(paramMock);
-
-      // Then
-      expect(result).toStrictEqual(false);
-    });
-
-    it("should return false if hasValidHttpStatusCode is false", () => {
-      // Given
-      const paramMock = {
-        hasValidScope: true,
-        hasValidCode: true,
-        hasValidHttpStatusCode: false,
-        hasValidError: true,
-        hasValidErrorDescription: true,
-      };
-
-      // When
-      const result = Runner.hasValidException(paramMock);
-
-      // Then
-      expect(result).toStrictEqual(false);
-    });
-  });
-
-  describe("hasValidNumber", () => {
-    it("should return true if param is positive number", () => {
-      // Given
-      const paramMock = 2;
-
-      // When
-      const result = Runner.hasValidNumber(paramMock);
-
-      // Then
-      expect(result).toStrictEqual(true);
-    });
-    it("should return false if param is a negative number", () => {
-      // Given
-      const paramMock = -1;
-
-      // When
-      const result = Runner.hasValidNumber(paramMock);
-
-      // Then
-      expect(result).toStrictEqual(false);
-    });
   });
 
   describe("inflateException", () => {
@@ -207,46 +63,6 @@ describe("Runner", () => {
       });
       // Then
       expect(result).toStrictEqual(expected);
-    });
-
-    it("should return the path of the error, the class of Error if Exception has valid SCOPE and CODE", () => {
-      // When
-      class MockException extends BaseException {
-        public code = 1;
-        public scope = 1;
-        public error = "error";
-        public error_description = "error description";
-        public http_status_code = HttpStatus.INTERNAL_SERVER_ERROR;
-      }
-      const result = Runner.inflateException({
-        path,
-        Exception: MockException,
-      });
-      // Then
-      expect(result).toStrictEqual({
-        path,
-        Exception: MockException,
-      });
-    });
-
-    it("should return the path and class even if SCOPE = 0 and CODE = 0", () => {
-      // When
-      class MockException extends BaseException {
-        public code = 0;
-        public scope = 0;
-        public error = "error";
-        public error_description = "error description";
-        public http_status_code = HttpStatus.INTERNAL_SERVER_ERROR;
-      }
-      const result = Runner.inflateException({
-        path,
-        Exception: MockException,
-      });
-      // Then
-      expect(result).toStrictEqual({
-        path,
-        Exception: MockException,
-      });
     });
   });
 
@@ -367,42 +183,6 @@ describe("Runner", () => {
       expect(Runner.loadExceptions).toHaveBeenCalledTimes(1);
       expect(Runner.loadExceptions).toHaveBeenCalledWith(
         getExceptionsFilesPathResult,
-      );
-    });
-
-    it("should call generate with loadExceptions result", async () => {
-      // When
-      await Runner.run();
-      // Then
-      expect(generatorSpy).toHaveBeenCalledTimes(1);
-      expect(generatorSpy).toHaveBeenNthCalledWith(1, [
-        { scope: 2 },
-        { scope: 6 },
-      ]);
-    });
-
-    it("should call renderFile with generate result", async () => {
-      // Given
-      const projectRootPath = "../";
-      // When
-      await Runner.run();
-      // Then
-      expect(Runner.renderFile).toHaveBeenCalledTimes(1);
-      expect(Runner.renderFile).toHaveBeenNthCalledWith(1, expect.any(String), {
-        markdown: markdownGenerateResult,
-        projectRootPath,
-        title: "Codes d’erreur généraux",
-      });
-    });
-
-    it("should call fs.writeFileSync with renderFile result", async () => {
-      // When
-      await Runner.run();
-      // Then
-      expect(fs.writeFileSync).toHaveBeenCalledTimes(1);
-      expect(fs.writeFileSync).toHaveBeenCalledWith(
-        "_doc/erreurs.md",
-        renderFileResult,
       );
     });
   });

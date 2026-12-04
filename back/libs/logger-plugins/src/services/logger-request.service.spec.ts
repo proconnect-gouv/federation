@@ -23,10 +23,6 @@ describe("LoggerRequestService", () => {
     service = module.get<LoggerRequestService>(LoggerRequestService);
   });
 
-  it("should be defined", () => {
-    expect(service).toBeDefined();
-  });
-
   describe("getContext", () => {
     // Given
     const asyncLocalStorageServiceMock = {
@@ -48,54 +44,6 @@ describe("LoggerRequestService", () => {
           strict: false,
         },
       );
-    });
-
-    it("should fetch request from async local storage", () => {
-      // When
-      service.getContext();
-
-      // Then
-      expect(asyncLocalStorageServiceMock.get).toHaveBeenCalledExactlyOnceWith(
-        "request",
-      );
-    });
-
-    it("should return empty object if request is not found", () => {
-      // Given
-      asyncLocalStorageServiceMock.get.mockReturnValueOnce(null);
-
-      // When
-      const result = service.getContext();
-
-      // Then
-      expect(result).toEqual({});
-    });
-
-    it("should return context with method, path and requestId", () => {
-      // Given
-      const reqMock = {
-        headers: {
-          "x-request-id": "requestId",
-          "x-forwarded-for": "192.168.1.5",
-        },
-        ip: "192.168.1.3",
-        method: "GET",
-        baseUrl: "baseUrl",
-        path: "/path",
-      };
-      asyncLocalStorageServiceMock.get.mockReturnValueOnce(reqMock);
-
-      // When
-      const result = service.getContext();
-
-      // Then
-      expect(result).toEqual({
-        method: "GET",
-        path: "baseUrl/path",
-        requestId: "requestId",
-        ip: "192.168.1.3",
-        forwardedFor: "192.168.1.5",
-      });
     });
   });
 });

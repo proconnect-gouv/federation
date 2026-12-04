@@ -15,7 +15,6 @@ import {
   removeCodeChallengeMethod,
   removeFromRequestedClaims,
   removePrompt,
-  setAcrValues,
   setAsRequestedClaims,
   setAsVoluntaryClaims,
   setCodeChallengeMethod,
@@ -25,7 +24,6 @@ import {
   setPrompt,
   setRedirectUri,
   setScope,
-  setSiretHint,
 } from "../../common/helpers";
 
 When("je navigue sur la page fournisseur de service", function () {
@@ -84,23 +82,9 @@ Given(
 );
 
 Given(
-  "le fournisseur de service envoie le siret_hint {string}",
-  function (siretHint: string) {
-    setSiretHint(siretHint);
-  },
-);
-
-Given(
   "le fournisseur de service envoie la redirect_uri {string}",
   function (redirectUri: string) {
     setRedirectUri(redirectUri);
-  },
-);
-
-Given(
-  "le fournisseur de service demande un niveau de sécurité {string} via acr_values",
-  function (acrValue: string) {
-    setAcrValues(acrValue);
   },
 );
 
@@ -338,11 +322,6 @@ When("je révoque le token ProConnect", function () {
   cy.get("#revoke-token").click();
 });
 
-Then("le token ProConnect est révoqué", function () {
-  // I am on the sp page
-  cy.contains("Se connecter");
-});
-
 When("je redemande les informations de l'usager", function () {
   cy.get("#fetch-userinfo").click();
 });
@@ -367,30 +346,6 @@ Then(
       .then((tokenText) => {
         const token = JSON.parse(tokenText)[0].response;
         cy.wrap(token).as("tokenIntrospection");
-      });
-  },
-);
-
-Given(
-  /je paramètre un intercepteur pour l'appel à la redirect_uri du fournisseur de service "([^"]+)"/,
-  function (description: string) {
-    const { url } = getServiceProviderByDescription(description);
-    cy.intercept(`${url}/oidc-callback*`, (req) => {
-      req.reply({
-        body: "<h1>Intercepted request</h1>",
-      });
-    }).as("FS:OidcCallback");
-  },
-);
-
-Given(
-  'je mets le code renvoyé par PC au FS dans la propriété "code" du corps de la requête',
-  function () {
-    cy.wait("@FS:OidcCallback")
-      .its("request.query.code")
-      .should("exist")
-      .then((value: string) => {
-        this.apiRequest.body["code"] = value;
       });
   },
 );

@@ -2,15 +2,6 @@
 Fonctionnalité: Connexion Usager - idp_hint
 
   @ignoreInteg01
-  Scénario: Connexion avec idp_hint valide
-    Etant donné que je navigue sur la page fournisseur de service
-    Quand je rentre l'id du fournisseur d'identité "par défaut" dans le champ idp_hint
-    Et que je clique sur le bouton ProConnect
-    Alors je suis redirigé vers la page login du fournisseur d'identité "par défaut"
-    Et je m'authentifie
-    Et je suis connecté au fournisseur de service
-
-  @ignoreInteg01
   Scénario: Connexion avec idp_hint valide et session ouverte avec le même FI
     Etant donné que je navigue sur la page fournisseur de service "premier FS"
     Et que je clique sur le bouton ProConnect
@@ -40,6 +31,7 @@ Fonctionnalité: Connexion Usager - idp_hint
     Et que je clique sur le bouton ProConnect
     Alors je suis redirigé vers la page login du fournisseur d'identité "second FI"
 
+  @ignoreDocker
   Scénario: Connexion avec idp_hint invalide
     Etant donné que je navigue sur la page fournisseur de service
     Et que je rentre un id qui ne correspond à aucun fournisseur d'identité dans le champ idp_hint

@@ -97,16 +97,6 @@ When(
   },
 );
 
-When(
-  "le fournisseur d'identité renvoie l'erreur {string} avec {string}",
-  function (error: string, error_description: string) {
-    cy.get('input[name="error"]').type(error, { force: true });
-    cy.get('input[name="error_description"]').type(error_description, {
-      force: true,
-    });
-  },
-);
-
 Then(
   /la page du FI affiche l'id du FS "([^"]*)"/,
   function (spDescription: string) {
@@ -120,13 +110,6 @@ Then(
   function (spDescription: string) {
     const { name } = getServiceProviderByDescription(spDescription);
     cy.contains(`"sp_name": "${name}"`);
-  },
-);
-
-Then(
-  /la page du FI affiche le siret_hint "([^"]*)"/,
-  function (expectedValue: string) {
-    cy.contains(`"siret_hint": "${expectedValue}"`);
   },
 );
 

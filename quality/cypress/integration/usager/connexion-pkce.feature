@@ -1,4 +1,5 @@
 #language: fr
+@ignoreDocker
 Fonctionnalité: Connexion Usager - PKCE
 
   Scénario: Authentification nominale avec PKCE

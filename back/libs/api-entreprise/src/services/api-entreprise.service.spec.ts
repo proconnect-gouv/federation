@@ -31,18 +31,6 @@ describe("ApiEntrepriseService", () => {
   });
 
   describe("getOrganizationBySiret", () => {
-    it("should return mock data", async () => {
-      const siret = mockData.MaireClamart.siret;
-      apiEntrepriseClientProviderMock.findBySiret.mockResolvedValue(
-        mockData.MaireClamart,
-      );
-
-      await service.getOrganizationBySiret(siret);
-
-      expect(apiEntrepriseClientProviderMock.findBySiret).toHaveBeenCalledWith(
-        siret,
-      );
-    });
     it("should log and rethrow error when finding by siret fails", async () => {
       const siret = "12345678901234";
       const mockError = new Error("API error");

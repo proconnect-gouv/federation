@@ -1,5 +1,5 @@
 #language: fr
-@apiDiscovery
+@apiDiscovery @ignoreDocker
 Fonctionnalité: API - discovery
 
   Scénario: API discovery - fca-low

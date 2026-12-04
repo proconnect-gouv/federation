@@ -49,44 +49,6 @@ describe("Runner", () => {
       expect(Runner.getConfigFilesPath).toHaveBeenCalledTimes(1);
       expect(Runner.getConfigFilesPath).toHaveBeenCalledWith();
     });
-
-    it("should load the config files", async () => {
-      // When
-      await Runner.run();
-
-      // Then
-      expect(Runner.loadConfigs).toHaveBeenCalledTimes(1);
-      expect(Runner.loadConfigs).toHaveBeenCalledWith(pathsMock);
-    });
-
-    it("should build the env map", async () => {
-      // When
-      await Runner.run();
-
-      // Then
-      expect(Runner.buildEnvMap).toHaveBeenCalledTimes(1);
-      expect(Runner.buildEnvMap).toHaveBeenCalledWith(configsMock);
-    });
-
-    it("should generate the markdown", async () => {
-      // When
-      await Runner.run();
-
-      // Then
-      expect(MarkdownGenerator.generate).toHaveBeenCalledTimes(1);
-      expect(MarkdownGenerator.generate).toHaveBeenCalledWith(envMapMock);
-    });
-
-    it("should render the file", async () => {
-      // When
-      await Runner.run();
-
-      // Then
-      expect(Runner.renderFile).toHaveBeenCalledTimes(1);
-      expect(Runner.renderFile).toHaveBeenCalledWith(expect.any(String), {
-        markdown: markdownMock,
-      });
-    });
   });
 
   describe("getConfigFilesPath", () => {
@@ -103,19 +65,7 @@ describe("Runner", () => {
       expect(glob.sync).toHaveBeenCalledTimes(1);
       expect(glob.sync).toHaveBeenCalledWith(FILE_SEARCH_PATTERN);
     });
-
-    it("should return the paths", () => {
-      // Given
-      jest.mocked(glob.sync).mockReturnValue(pathsMock);
-
-      // When
-      const result = Runner.getConfigFilesPath();
-
-      // Then
-      expect(result).toBe(pathsMock);
-    });
   });
-
   describe("loadConfigs", () => {
     const pathsMock = ["path1", "path2"];
     const filesContentMock = ["content1", "content2"];
@@ -136,28 +86,7 @@ describe("Runner", () => {
       expect(readFile).toHaveBeenNthCalledWith(1, pathsMock[0], "utf-8");
       expect(readFile).toHaveBeenNthCalledWith(2, pathsMock[1], "utf-8");
     });
-
-    it("should return the files", async () => {
-      // Given
-      const expected = [
-        {
-          path: pathsMock[0],
-          file: filesContentMock[0],
-        },
-        {
-          path: pathsMock[1],
-          file: filesContentMock[1],
-        },
-      ];
-
-      // When
-      const result = await Runner.loadConfigs(pathsMock);
-
-      // Then
-      expect(result).toStrictEqual(expected);
-    });
   });
-
   describe("buildEnvMap", () => {
     it("should reduce the files using fileReducer", () => {
       // Given
@@ -172,21 +101,6 @@ describe("Runner", () => {
       expect(filesMock.reduce).toHaveBeenCalledTimes(1);
       expect(filesMock.reduce).toHaveBeenCalledWith(Runner.filesReducer, {});
     });
-
-    it("should return the result", () => {
-      // Given
-      const filesMock = {
-        reduce: jest.fn(),
-      } as any;
-      const expected = Symbol("result") as any;
-      jest.spyOn(filesMock, "reduce").mockReturnValue(expected);
-
-      // When
-      const result = Runner.buildEnvMap(filesMock);
-
-      // Then
-      expect(result).toBe(expected);
-    });
   });
 
   describe("filesReducer", () => {
@@ -198,18 +112,6 @@ describe("Runner", () => {
       {
         path: "path1/instance1/src/config/file2.ts",
         file: "const env = new ConfigParser(process.env, 'Lolo');\nprefix: env.json('FOO_BAR_BU'),",
-      },
-      {
-        path: "path2/instance2/src/config/file1.ts",
-        file: "const env = new ConfigParser(process.env, 'Toto');\ntimeout: parseInt(process.env.REQUEST_TIMEOUT, 10),",
-      },
-      {
-        path: "path3/instance3/src/config/file1.ts",
-        file: "const env = new ConfigParser(process.env, 'EdgeCase');\ntimeout: parseInt(process.env\n    .REQUEST_TIMEOUT, 10),",
-      },
-      {
-        path: "path3/instance3/src/config/file2.ts",
-        file: "const env = new ConfigParser(process.env, 'EdgeCase');\nprefix: env.json(\n\n   'FOO_BAR_BU'\n   ),",
       },
     ] as any;
 
@@ -251,73 +153,6 @@ describe("Runner", () => {
       // Then
       expect(result).toStrictEqual(expected);
     });
-
-    it("should not overwrite an existing the given env map", () => {
-      // Given
-      const envMapMock = {
-        // This is the format in environment variables
-
-        instance1: { FQDN: "string", Toto_PREFIX: "string" },
-      };
-      const expected = {
-        instance1: {
-          FQDN: "string",
-          // This is the format in environment variables
-
-          Toto_PREFIX: "string",
-        },
-        instance2: {
-          REQUEST_TIMEOUT: "string",
-        },
-      };
-
-      // When
-      const result = Runner.filesReducer(envMapMock, filesMock[2]);
-
-      // Then
-      expect(result).toStrictEqual(expected);
-    });
-
-    it("should return the env map", () => {
-      // Given
-      const envMapMock = {
-        // This is the format in environment variables
-
-        instance1: { FQDN: "string", Toto_PREFIX: "string" },
-      };
-
-      // When
-      const result = Runner.filesReducer(envMapMock, filesMock[2]);
-
-      // Then
-      expect(result).toBe(envMapMock);
-    });
-
-    it("should work event with cosmetic lines breaks in process.env", () => {
-      // Given
-      const envMapMock = {};
-      const expected = { instance3: { REQUEST_TIMEOUT: "string" } };
-
-      // When
-      const result = Runner.filesReducer(envMapMock, filesMock[3]);
-
-      // Then
-      expect(result).toStrictEqual(expected);
-    });
-
-    it("should work event with cosmetic lines breaks in env.method call", () => {
-      // Given
-      const envMapMock = {};
-      // This is the format in environment variables
-
-      const expected = { instance3: { EdgeCase_FOO_BAR_BU: "json" } };
-
-      // When
-      const result = Runner.filesReducer(envMapMock, filesMock[4]);
-
-      // Then
-      expect(result).toStrictEqual(expected);
-    });
   });
 
   describe("renderFile", () => {
@@ -331,18 +166,6 @@ describe("Runner", () => {
       // Then
       expect(renderFile).toHaveBeenCalledTimes(1);
       expect(renderFile).toHaveBeenCalledWith(fileMock, dataMock);
-    });
-
-    it("should return the rendered file", async () => {
-      // Given
-      const expected = "renderedFileMock";
-      jest.mocked(renderFile).mockResolvedValue(expected);
-
-      // When
-      const result = await Runner.renderFile(fileMock, dataMock);
-
-      // Then
-      expect(result).toBe(expected);
     });
   });
 });

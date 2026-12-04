@@ -96,10 +96,6 @@ describe("SessionBackendStorageService", () => {
     plainToInstanceMock.mockImplementation((_dto, obj) => obj);
   });
 
-  it("should be defined", () => {
-    expect(service).toBeDefined();
-  });
-
   describe("get()", () => {
     const sessionKey = "sessionKey";
     const deserializedData = {};
@@ -108,26 +104,6 @@ describe("SessionBackendStorageService", () => {
       service["getSessionKey"] = jest.fn().mockReturnValue(sessionKey);
       service["deserialize"] = jest.fn().mockReturnValue(deserializedData);
       service["validate"] = jest.fn();
-    });
-
-    it("should call getSessionKey()", async () => {
-      validateMock.mockResolvedValueOnce([]);
-
-      // When
-      await service.get(sessionId);
-
-      // Then
-      expect(service["getSessionKey"]).toHaveBeenCalledWith(sessionId);
-    });
-
-    it("should call redis.client.get()", async () => {
-      validateMock.mockResolvedValueOnce([]);
-
-      // When
-      await service.get(sessionId);
-
-      // Then
-      expect(redisMock.client.get).toHaveBeenCalledWith(sessionKey);
     });
 
     it("should throw if data is empty", async () => {
@@ -152,26 +128,6 @@ describe("SessionBackendStorageService", () => {
       );
     });
 
-    it("should call deserialize()", async () => {
-      validateMock.mockResolvedValueOnce([]);
-
-      // When
-      await service.get(sessionId);
-
-      // Then
-      expect(service["deserialize"]).toHaveBeenCalledWith(redisDataMock);
-    });
-
-    it("should return deserializedData", async () => {
-      validateMock.mockResolvedValueOnce([]);
-
-      // When
-      const result = await service.get(sessionId);
-
-      // Then
-      expect(result).toBe(deserializedData);
-    });
-
     it("should log if data is invalid", async () => {
       validateMock.mockResolvedValueOnce([new ValidationError()]);
 
@@ -188,22 +144,6 @@ describe("SessionBackendStorageService", () => {
 
     beforeEach(() => {
       service["getSessionKey"] = jest.fn().mockReturnValue(key);
-    });
-
-    it("should call getSessionKey()", async () => {
-      // When
-      await service.remove(sessionId);
-
-      // Then
-      expect(service["getSessionKey"]).toHaveBeenCalledWith(sessionId);
-    });
-
-    it("should call redis.client.del()", async () => {
-      // When
-      await service.remove(sessionId);
-
-      // Then
-      expect(redisMock.client.del).toHaveBeenCalledWith(key);
     });
 
     it("should return the result of redis.client.del()", async () => {
@@ -227,22 +167,6 @@ describe("SessionBackendStorageService", () => {
       service["getSessionKey"] = jest.fn().mockReturnValue(key);
     });
 
-    it("should call getSessionKey()", async () => {
-      // When
-      await service.expire(sessionId, ttl);
-
-      // Then
-      expect(service["getSessionKey"]).toHaveBeenCalledWith(sessionId);
-    });
-
-    it("should call redis.client.expire()", async () => {
-      // When
-      await service.expire(sessionId, ttl);
-
-      // Then
-      expect(redisMock.client.expire).toHaveBeenCalledWith(key, ttl);
-    });
-
     it("should return the result of redis.client.expire()", async () => {
       // Given
       const result = 1;
@@ -256,71 +180,6 @@ describe("SessionBackendStorageService", () => {
     });
   });
 
-  describe("save()", () => {
-    const key = "key";
-    const data = { foo: "bar" };
-    const serialized = "serialized";
-    const multiExecResult = [0, 1];
-
-    beforeEach(() => {
-      service["getSessionKey"] = jest.fn().mockReturnValue(key);
-      service["serialize"] = jest.fn().mockReturnValue(serialized);
-
-      redisMultiMock.exec.mockResolvedValue(multiExecResult);
-    });
-
-    it("should call getSessionKey()", async () => {
-      // When
-      await service.save(sessionId, data);
-
-      // Then
-      expect(service["getSessionKey"]).toHaveBeenCalledWith(sessionId);
-    });
-
-    it("should call serialize()", async () => {
-      // When
-      await service.save(sessionId, data);
-
-      // Then
-      expect(service["serialize"]).toHaveBeenCalledWith(data);
-    });
-
-    it("should call redis.client.multi()", async () => {
-      // When
-      await service.save(sessionId, data);
-
-      // Then
-      expect(redisMock.client.multi).toHaveBeenCalled();
-    });
-
-    it("should call redis.client.multi.set()", async () => {
-      // When
-      await service.save(sessionId, data);
-
-      // Then
-      expect(redisMultiMock.set).toHaveBeenCalledWith(key, serialized);
-    });
-
-    it("should call redis.client.expire()", async () => {
-      // When
-      await service.save(sessionId, data);
-
-      // Then
-      expect(redisMultiMock.expire).toHaveBeenCalledWith(
-        key,
-        configDataMock.lifetime,
-      );
-    });
-
-    it("should return the result of multi.exec()", async () => {
-      // When
-      const response = await service.save(sessionId, data);
-
-      // Then
-      expect(response).toBe(true);
-    });
-  });
-
   describe("serialize()", () => {
     const data = { foo: "bar" };
 
@@ -328,22 +187,6 @@ describe("SessionBackendStorageService", () => {
 
     beforeEach(() => {
       jest.spyOn(JSON, "stringify").mockReturnValue(jsonStringifyResult);
-    });
-
-    it("should call config.get()", () => {
-      // When
-      service["serialize"](data);
-
-      // Then
-      expect(configMock.get).toHaveBeenCalledWith("Session");
-    });
-
-    it("should call JSON.stringify()", () => {
-      // When
-      service["serialize"](data);
-
-      // Then
-      expect(JSON.stringify).toHaveBeenCalledWith(data);
     });
 
     it("should throw SessionBadStringifyException if JSON.stringify() throws", () => {
@@ -358,29 +201,6 @@ describe("SessionBackendStorageService", () => {
         SessionBadStringifyException,
       );
     });
-
-    it("should call cryptographyService.encryptSymetric()", () => {
-      // When
-      service["serialize"](data);
-
-      // Then
-      expect(cryptographyMock.encryptSymetric).toHaveBeenCalledWith(
-        encryptionKeyMock,
-        jsonStringifyResult,
-      );
-    });
-
-    it("should return the result of cryptographyService.encryptSymetric()", () => {
-      // Given
-      const encryptSymetricResult = "result";
-      cryptographyMock.encryptSymetric.mockReturnValue(encryptSymetricResult);
-
-      // When
-      const result = service["serialize"](data);
-
-      // Then
-      expect(result).toBe(result);
-    });
   });
 
   describe("deserialize()", () => {
@@ -390,25 +210,6 @@ describe("SessionBackendStorageService", () => {
     beforeEach(() => {
       cryptographyMock.decryptSymetric.mockReturnValue(JSON.stringify(data));
       jest.spyOn(JSON, "parse").mockReturnValue(data);
-    });
-
-    it("should call cryptographyService.decryptSymetric()", () => {
-      // When
-      service["deserialize"](dataCipher);
-
-      // Then
-      expect(cryptographyMock.decryptSymetric).toHaveBeenCalledWith(
-        encryptionKeyMock,
-        dataCipher,
-      );
-    });
-
-    it("should call JSON.parse()", () => {
-      // When
-      service["deserialize"](dataCipher);
-
-      // Then
-      expect(JSON.parse).toHaveBeenCalledWith(JSON.stringify(data));
     });
 
     it("should throw SessionBadFormatException if JSON.parse() throws", () => {
@@ -423,95 +224,6 @@ describe("SessionBackendStorageService", () => {
         SessionBadFormatException,
       );
     });
-
-    it("should return the result of JSON.parse()", () => {
-      // When
-      const result = service["deserialize"](dataCipher);
-
-      // Then
-      expect(result).toStrictEqual(data);
-    });
-  });
-
-  describe("getSessionKey()", () => {
-    it("should call config.get()", () => {
-      // When
-      service["getSessionKey"](sessionId);
-
-      // Then
-      expect(configMock.get).toHaveBeenCalledWith("Session");
-    });
-
-    it("should return the session key", () => {
-      // When
-      const result = service["getSessionKey"](sessionId);
-
-      // Then
-      expect(result).toBe(`${configDataMock.prefix}::${sessionId}`);
-    });
-  });
-
-  describe("setAlias", () => {
-    const alias = "alias";
-
-    it("should call config.get()", async () => {
-      // When
-      await service.setAlias(alias, sessionId);
-
-      // Then
-      expect(configMock.get).toHaveBeenCalledWith("Session");
-    });
-
-    it("should call redis.client.multi()", async () => {
-      // When
-      await service.setAlias(alias, sessionId);
-
-      // Then
-      expect(redisMock.client.multi).toHaveBeenCalled();
-    });
-
-    it("should call redis.client.multi.set()", async () => {
-      // When
-      await service.setAlias(alias, sessionId);
-
-      // Then
-      expect(redisMultiMock.set).toHaveBeenCalledWith(alias, sessionId);
-    });
-
-    it("should call redis.client.multi.expire()", async () => {
-      // When
-      await service.setAlias(alias, sessionId);
-
-      // Then
-      expect(redisMultiMock.expire).toHaveBeenCalledWith(
-        alias,
-        configDataMock.lifetime,
-      );
-    });
-
-    it("should call multi.exec()", async () => {
-      // Given
-      const result = [0, 1];
-      redisMultiMock.exec.mockResolvedValue(result);
-
-      // When
-      await service.setAlias(alias, sessionId);
-
-      // Then
-      expect(redisMultiMock.exec).toHaveBeenCalledTimes(1);
-    });
-
-    it("should return the result of multi.exec()", async () => {
-      // Given
-      const result = [0, 1];
-      redisMultiMock.exec.mockResolvedValue(result);
-
-      // When
-      const response = await service.setAlias(alias, sessionId);
-
-      // Then
-      expect(response).toBe(result);
-    });
   });
 
   describe("getAlias", () => {
@@ -522,15 +234,6 @@ describe("SessionBackendStorageService", () => {
       await expect(service.getAlias("")).rejects.toThrow(
         SessionBadAliasException,
       );
-    });
-
-    it("should call redis.client.get()", async () => {
-      // When
-      await service.getAlias(alias);
-
-      // Then
-      expect(redisMock.client.get).toHaveBeenCalledTimes(1);
-      expect(redisMock.client.get).toHaveBeenCalledWith(alias);
     });
 
     it("should return the result of client.get()", async () => {

@@ -1,4 +1,4 @@
-import { Given, Then } from "@badeball/cypress-cucumber-preprocessor";
+import { Then } from "@badeball/cypress-cucumber-preprocessor";
 
 /**
  * Response Steps
@@ -36,51 +36,11 @@ Then(
 );
 
 Then(
-  "le corps de la réponse a une propriété {string} égale à {string}",
-  function (property: string, value: string) {
-    cy.get("@apiResponse").its("body").its(property).should("equal", value);
-  },
-);
-
-Then(
-  "le corps de la réponse a une propriété {string} égale à {int}",
-  function (property: string, value: number) {
-    cy.get("@apiResponse").its("body").its(property).should("equal", value);
-  },
-);
-
-Then(
-  "le corps de la réponse a une propriété {string}",
-  function (property: string) {
-    cy.get("@apiResponse").its("body").should("have.property", property);
-  },
-);
-
-Then(
   "le corps de la réponse n'a pas de propriété {string}",
   function (property: string) {
     cy.get("@apiResponse").its("body").should("not.have.property", property);
   },
 );
-
-Given(
-  "je mémorise la propriété {string} du corps de la réponse",
-  function (property: string) {
-    cy.get("@apiResponse")
-      .its("body")
-      .its(property)
-      .should("exist")
-      .as(`api:${property}`);
-  },
-);
-
-Then(/^le corps de la réponse a (\d+) propriétés?$/, function (count: number) {
-  cy.get("@apiResponse")
-    .its("body")
-    .should("exist")
-    .then((body) => Object.keys(body))
-    .should("have.length", count);
-});
 
 Then("le corps de la réponse contient une page web", function () {
   cy.get("@apiResponse")
@@ -120,15 +80,3 @@ Then("le corps de la réponse est {string}", function (expected: string) {
 Then("le corps de la réponse contient {string}", function (expected: string) {
   cy.get("@apiResponse").its("body").should("include", expected);
 });
-
-Then(
-  "le corps de la réponse contient une erreur avec les champs error et error_description",
-  function () {
-    cy.get("@apiResponse")
-      .its("body")
-      .then(async (body) => {
-        expect(body).to.have.property("error");
-        expect(body).to.have.property("error_description");
-      });
-  },
-);

@@ -43,7 +43,7 @@ const config: Config = {
     },
   },
   testEnvironment: "node",
-  roots: ["<rootDir>/apps/", "<rootDir>/libs/"],
+  roots: ["<rootDir>/apps/", "<rootDir>/libs/", "<rootDir>/test/"],
   preset: "ts-jest",
 };
 

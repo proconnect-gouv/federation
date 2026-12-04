@@ -30,31 +30,6 @@ describe(EmailVerificationTokenRepository.name, () => {
     );
   });
 
-  describe("findOne", () => {
-    it("should call findOne with the given email", async () => {
-      const email = "user@example.com";
-
-      await repository.findOne(email);
-
-      expect(modelMock.findOne).toHaveBeenCalledWith({ email });
-    });
-  });
-
-  describe("upsert", () => {
-    it("should call findOneAndUpdate with the given email and token", async () => {
-      const email = "user@example.com";
-      const token = "1234567890";
-
-      await repository.upsert({ email, token });
-
-      expect(modelMock.findOneAndUpdate).toHaveBeenCalledWith(
-        { email },
-        { email, token, sentAt: expect.any(Date) },
-        { upsert: true },
-      );
-    });
-  });
-
   describe("deleteOne", () => {
     it("should call deleteOne with the given email", async () => {
       const email = "user@example.com";

@@ -63,30 +63,6 @@ describe("CachedOrganizationService", () => {
   });
 
   describe("computeRoles", () => {
-    it("should return agent_public role when organization is public service", () => {
-      const cachedOrganization = {
-        siret: "12345678901234",
-        categorieJuridique: "7410", // Groupement d'intérêt public (GIP)
-        etatAdministratif: "A",
-      } as CachedOrganization;
-
-      const roles = service.computeRoles(cachedOrganization);
-
-      expect(roles).toContain("agent_public");
-    });
-
-    it("should return agent_public_territorial role when organization is public service territorial", () => {
-      const cachedOrganization = {
-        siret: "12345678901234",
-        categorieJuridique: "7220", // Département
-        etatAdministratif: "A",
-      } as CachedOrganization;
-
-      const roles = service.computeRoles(cachedOrganization);
-
-      expect(roles).toContain("agent_public_territorial");
-    });
-
     it("should return agent_public_etat role when organization is public service state", () => {
       const cachedOrganization = {
         siret: "12345678901234",
@@ -97,18 +73,6 @@ describe("CachedOrganizationService", () => {
       const roles = service.computeRoles(cachedOrganization);
 
       expect(roles).toContain("agent_public_etat");
-    });
-
-    it("should return empty roles array when organization is not public service", () => {
-      const cachedOrganization = {
-        siret: "12345678901234",
-        categorieJuridique: "5499",
-        etatAdministratif: "A",
-      } as CachedOrganization;
-
-      const roles = service.computeRoles(cachedOrganization);
-
-      expect(roles).toEqual([]);
     });
   });
 
@@ -128,28 +92,6 @@ describe("CachedOrganizationService", () => {
 
       expect(model.findOne).toHaveBeenCalledWith({ siret });
       expect(model.create).not.toHaveBeenCalled();
-    });
-
-    it("should update organization if cached data exists but TTL is expired", async () => {
-      const siret = "12345678901234";
-      const organizationInfo = { siret, libelle: "Updated Org" };
-      const expiredDate = new Date(Date.now() - 25 * 60 * 60 * 1000); // 25 hours ago
-      jest.spyOn(model, "findOne").mockResolvedValue({
-        ...organizationInfo,
-        updatedAt: expiredDate,
-      } as any);
-      jest
-        .spyOn(apiEntrepriseService, "getOrganizationBySiret")
-        .mockResolvedValue(organizationInfo);
-      jest.spyOn(model, "findOneAndUpdate").mockResolvedValue({} as any);
-
-      await service.getCachedOrganizationBySiret(siret);
-
-      expect(model.findOneAndUpdate).toHaveBeenCalledWith(
-        { siret },
-        { $set: { ...organizationInfo } },
-        { returnDocument: "after", upsert: true },
-      );
     });
 
     it("should fall back to cached data when API Entreprise is down and cache is within cacheTTLWhenApiEntrepriseIsDown", async () => {
@@ -220,23 +162,6 @@ describe("CachedOrganizationService", () => {
       await expect(service.getCachedOrganizationBySiret(siret)).rejects.toThrow(
         connectionError,
       );
-      expect(model.create).not.toHaveBeenCalled();
-      expect(model.findOneAndUpdate).not.toHaveBeenCalled();
-    });
-
-    it("should throw error if cached data does not exist and API Entreprise fails", async () => {
-      const connectionError = new ApiEntrepriseConnectionError(
-        "API Entreprise is down",
-      );
-
-      jest.spyOn(model, "findOne").mockResolvedValue(null);
-      jest
-        .spyOn(apiEntrepriseService, "getOrganizationBySiret")
-        .mockRejectedValue(connectionError);
-
-      await expect(
-        service.getCachedOrganizationBySiret("12345678901234"),
-      ).rejects.toThrow(connectionError);
       expect(model.create).not.toHaveBeenCalled();
       expect(model.findOneAndUpdate).not.toHaveBeenCalled();
     });

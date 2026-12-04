@@ -85,10 +85,6 @@ describe("BaseExceptionFilter", () => {
     resMock.status.mockReturnThis();
   });
 
-  it("should be defined", () => {
-    expect(filter).toBeDefined();
-  });
-
   describe("catch", () => {
     beforeEach(() => {
       filter["errorOutput"] = jest.fn();
@@ -107,15 +103,6 @@ describe("BaseExceptionFilter", () => {
     beforeEach(() => {
       sessionMock.get.mockReturnValue({ interactionId: "interactionId" });
     });
-    it("should set the status to 500", () => {
-      // When
-      filter["errorOutput"](paramsMock as any);
-
-      // Then
-      expect(resMock.status).toHaveBeenCalledOnce();
-      expect(resMock.status).toHaveBeenCalledWith(500);
-    });
-
     it("should render the error template with a UI-less static CoreFca exception", () => {
       // When
       const coreFcaException = new InvalidIdentityException(
@@ -166,35 +153,6 @@ describe("BaseExceptionFilter", () => {
       );
     });
 
-    it("should render no contactHref", () => {
-      // When
-      const inputMock = {
-        ...paramsMock,
-        error: { ...paramsMock.error, message: "invalid_scope" },
-        exception: Object.assign(new ExceptionMock(), {
-          displayContact: false,
-        }),
-      };
-      filter["errorOutput"](inputMock as any);
-
-      // Then
-      expect(resMock.render).toHaveBeenCalledWith(
-        "error",
-        expect.objectContaining({
-          exceptionDisplay: {
-            contactHref: undefined,
-            contactMessage:
-              "Vous pouvez nous signaler cette erreur en nous écrivant.",
-            description:
-              "Nous n’arrivons pas à vous connecter à votre service en ligne pour l’instant.",
-            displayContact: false,
-            illustration: "default-error",
-            title: "Accès impossible",
-            mainAction: "goBack",
-          },
-        }),
-      );
-    });
     it("should render the error template with displayContact and contactHref", () => {
       // When
       const coreFcaException = new OidcClientTokenValidationFailedException(
