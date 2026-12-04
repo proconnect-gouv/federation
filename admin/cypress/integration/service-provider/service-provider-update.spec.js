@@ -439,6 +439,36 @@ describe("update a service-provider", () => {
       cy.formControl(resourceServerData);
     });
 
+    it("Should keep XDA enabled after saving and reloading a sp", () => {
+      // Arrange
+      const mockConfig = {
+        ...configuration,
+        totp: true,
+      };
+
+      const sp = { name: "MyFirstFSCypressModificate" };
+
+      // Action
+      cy.visit(`/service-provider?page=1&limit=9000`);
+
+      cy.contains(`MyFirstFSCypressModificate`).should("be.visible").click();
+
+      cy.get("#open-custom-configuration").click();
+      cy.get("#isXdaEnabledTrue").check();
+
+      cy.formFill(sp, mockConfig);
+      cy.get('form[name="fs-form"] button[type="submit"]').click();
+
+      cy.contains(
+        `Le fournisseur de service MyFirstFSCypressModificate a été modifié avec succès !`,
+      );
+      cy.reload();
+
+      // Assert
+      cy.get("#isXdaEnabledTrue").should("be.checked");
+      cy.get("#isXdaEnabledFalse").should("not.be.checked");
+    });
+
     it("Should not be able to update a sp if TOTP is empty", () => {
       // Arrange
       const mockConfig = {
