@@ -1,3 +1,4 @@
+<% const isXdaEnabled = locals.messages.values && `${messages.values[0].isXdaEnabled}` === 'true'; %>
 <details>
   <summary id="open-custom-configuration">Configuration avancée</summary>
   <section class="mb-3 row">
@@ -8,10 +9,11 @@
       <div class="form-check form-check-inline">
         <input
           type="radio"
-          class="form-check-input is-consent-required <%= locals.messages.errors && messages.errors[0].type && 'is-invalid' %>"
+          class="form-check-input <%= locals.messages.errors && messages.errors[0].isXdaEnabled && 'is-invalid' %>"
           id="isXdaEnabledTrue"
           name="isXdaEnabled"
           value="true"
+          <% if (isXdaEnabled) { %>checked<% } %>
           required
         />
         <label class="form-check-label" for="isXdaEnabledTrue">oui</label>
@@ -19,11 +21,11 @@
       <div class="form-check form-check-inline">
         <input
           type="radio"
-          class="form-check-input is-consent-required <%= locals.messages.errors && messages.errors[0].type && 'is-invalid' %>"
+          class="form-check-input <%= locals.messages.errors && messages.errors[0].isXdaEnabled && 'is-invalid' %>"
           id="isXdaEnabledFalse"
           name="isXdaEnabled"
           value="false"
-          checked
+          <% if (!isXdaEnabled) { %>checked<% } %>
           required
         />
         <label class="form-check-label" for="isXdaEnabledFalse">non</label>
