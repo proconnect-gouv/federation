@@ -2,10 +2,7 @@
 
 import { MongoClient } from "mongodb";
 
-import { accountsFca } from "./data/account-fca.ts";
-import { identityProviders } from "./data/identity-providers.ts";
-import { resourceServers } from "./data/resource-servers.ts";
-import { serviceProviders } from "./data/service-providers.ts";
+import { collections } from "./data/collections.ts";
 
 //
 
@@ -32,12 +29,6 @@ const ownProperty = (value: unknown, key: string): unknown =>
     ? Object.getOwnPropertyDescriptor(value, key)?.value
     : undefined;
 
-const seeds = {
-  accountFca: { entries: accountsFca, id: "sub" },
-  client: { entries: { ...resourceServers, ...serviceProviders }, id: "key" },
-  provider: { entries: identityProviders, id: "uid" },
-};
-
 //
 
 async function main() {
@@ -53,7 +44,7 @@ async function main() {
   );
 
   const result = await client.bulkWrite(
-    Object.entries(seeds).flatMap(([collection, { entries, id }]) =>
+    Object.entries(collections).flatMap(([collection, { entries, id }]) =>
       Object.entries<Record<string, unknown>>(entries).flatMap(
         ([name, entry]) => {
           const override =

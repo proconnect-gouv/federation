@@ -17,7 +17,7 @@ const TEST_CONFIG: CoreFcaConfig = {
     urlPrefix: "/api/v2",
     httpsOptions: {},
     fqdn: "core-fca-low.docker.dev-franceconnect.fr",
-    viewsPaths: ["../../../apps/core-fca-low/src"],
+    viewsPaths: ["../apps/core-fca-low/src"],
     defaultIdpId: "71144ab3-ee1a-4401-b7b3-79b44f7daeeb",
     spAuthorizedAttachedEmailDomainsConfigs: [
       {
@@ -140,6 +140,20 @@ const TEST_CONFIG: CoreFcaConfig = {
           kid: "pkcs11:ES256:hsm",
           use: "sig",
         },
+        {
+          alg: "RS256",
+          d: "IH8g5j42WjiU4T7vZx9UxaM7yzXdxLXUdb2yuiGMdgztBiZeXD_gjpeY-3bUCK4Z1DBVLYYhDGCnn50Skw-NdNV1y1HZnvCOEd-PGdtp_wR56RE8r-GRmjFRmcvmfgKmZjC3EuPFLlSieIYtlYiQ61SERkY05PYnpMOi8uOi4H6w_W9uzcCGR_NqGvg_HxIiMH35X4Ik-l8TSPirU-e1aGu4S-HHSQ_t1nbus-x_ybZ2kPi4y8-X_jlt5w8ekf0o0ffwJG3m8ln9X2I-OfX4PmUyQ9Lt3RqrKy8Dxv1Q60tCccPYlkjr7hgZltOvJHP3y0Spg_ntN0fK2HnwUF1YAQ",
+          dp: "GWouW9uVUPKDj-OtR7gOOCOFY42YvUYxHjRvrW320txumcDm-CHB5Jpxh-ic2Vfn9bYmh5zZUUCx40N3dG88wXtNzNAUu1yYGU64ay0h2E_Wz0XNx4MhpSN78IXLJAdg1gWb08aVeCBjGbQpFPxTwM1-6235G49TssJKQiBJtVk",
+          dq: "NIFBEP9NrPS6MyC8aj8W4BJPaPFH7r7OUKLaTSeaVeGyOzuNZ9XpmoofGehED1KKXQmSGraNvMny4fGEYP4rY-u8szMZsoR7ySottKStguMdOrFTyQM0zDmHLKHrBKpVIjLO2JcJjqh-GkplM1tOrpvVE9dKNC_KFQnHuvbIHxk",
+          e: "AQAB",
+          kid: "rs256-test",
+          kty: "RSA",
+          n: "k-XbHiKkRj0juvKkhD6BOeJxdzY0PcnVif5xoezGZJNlmfHboz1iGyrNI41cJrju-VqerpDBwFCRo-xpiACT_TUYeeDMh5OS0QZGbNg_DDQ2SQQVoz13ZC0m4c3xYpSO8sHxReG1OnxRBCLPkXXf7VLELI9GLAA5XhE0K1pFelhNtK3IPr6tU13VHHchRSB6s5WsA2lo8ElA-GHB89KFeO-tBxai1o2jLAtZMtu0obEipuQTlpwy_4cMXthQmoGN7ltrCUOp0zrPkLusrUX84NcnEfQ_zAwN-aLcbwL2216y_QXIkvQkA9q8hS-vN1WYmEAeWlnfGYYTNZ7j_VSqXQ",
+          p: "yywl6TPPrU4lbDWfTUwxOFNclzuHLZ7lWCvm06VzAQnZ2KNnJO7jaD8lO9Xt8wh41ki0TEy5Dh1zmf32IQ9WpYFx-4_hYUheHZECnq6nbCkxP6j4u-QOf3EjaWoZadBP3DpD3lmZKPcreJN6oizdf4IVY2SBc_26fbhVk0jBCOU",
+          q: "ulpxd44TDYXmvNdw9tQ4Df3NYsNpjCl--SdKNuZ_NaP4zbZHnQBIiwZqAUtg4-fmX5P1lAIO4YIxYd861RIR-BXbvp1COS2MM9LJmE1V_iagfN4UzQIB9feI2rwTOUNyJnVG2dSinwyc7KOIkkz5TXAdRsDgpWXyOwgCneQe3Bk",
+          qi: "pm2_8f93DcbOEbb9hb2BeacZ3udK797iW78tj0IgzI2iOS98ubW_6v1SQxIoJ-0DzLyDZQkxOfPy7BEhe0kpXOF-nFftwyXPIQJU-JmXuxAygTP1XDZnrtFxXpFHhC5QDFHCbsjbZeAfSTgjh6oCKc39qTa6thiDu20uO9Ah7f0",
+          use: "sig",
+        },
       ],
     },
   },
@@ -153,10 +167,8 @@ const TEST_CONFIG: CoreFcaConfig = {
     enableHyyyperbridge: false,
   },
   Mailer: {
-    transport: "smtp",
     fromEmail: "no-reply@example.com",
     fromName: "NE PAS RÉPONDRE",
-    smtpUrl: "smtp://maildev:1025",
     emailSubjectPrefix: "Test - ",
   },
   Mongoose: {
@@ -201,7 +213,7 @@ const TEST_CONFIG: CoreFcaConfig = {
       signed: true,
       sameSite: "lax",
       httpOnly: true,
-      secure: true,
+      secure: false,
     },
     cookieSecrets: [
       "CeciEstUnSecret1",
