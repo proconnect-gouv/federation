@@ -39,14 +39,14 @@ document.addEventListener(
         if (!result) {
           showRefreshNotice(
             container,
-            "La liste des demandes de connexion n'a pas pu être mise à jour.",
+            "La liste des appareils à vérifier n'a pas pu être mise à jour.",
           );
           return false;
         }
         if (toSortedKey(result.notReviewedRequestIds) !== displayedRequestIds) {
           showRefreshNotice(
             container,
-            "La liste des demandes de connexion a changé.",
+            "La liste des appareils à vérifier a changé.",
           );
           return false;
         }

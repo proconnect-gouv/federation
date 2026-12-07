@@ -4,7 +4,7 @@
     <%- include('includes/head.ejs') %>
     <link rel="stylesheet" href="/css/pages/interaction.css" />
     <link rel="stylesheet" href="/css/pages/dsfr.pc.css" />
-    <title>Demandes de connexion - ProConnect</title>
+    <title>Appareils à vérifier - ProConnect</title>
   </head>
 
   <body>
@@ -18,7 +18,7 @@
             data-not-reviewed-requests-url="/api/v2/cross-device-authentication-not-reviewed-requests"
           >
             <h1 class="fr-my-2w fr-h4">
-              Vérifiez une session sur un nouvel appareil
+              Vérifiez un nouvel appareil
             </h1>
 
             <div class="fr-mb-2w">
@@ -44,7 +44,7 @@
               <p>Une connexion a été demandée sur un nouvel appareil.</p>
               <%- include('includes/xda-not-reviewed-request', { notReviewedRequest: notReviewedRequests[0] }) %>
             <% } else { %>
-              <p>Aucune demande de connexion en cours.<br />Pour initier une connexion, cliquez sur "Vérifier depuis l'ordinateur RIE" sur l'autre appareil.</p>
+              <p>Aucune demande de connexion en cours.<br />Pour initier une connexion, cliquez sur "Vérifier depuis le poste sécurisé" sur le nouvel appareil.</p>
             <% } %>
           </div>
         </div>

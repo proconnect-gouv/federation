@@ -11,5 +11,5 @@ export class XdaInvalidSession extends XdaBaseException {
     "an active session is required to review cross device authentication requests";
 
   public title = "Session ProConnect introuvable";
-  public description = `Pour consulter vos demandes de connexion par un appareil vérifié, connectez-vous en cliquant sur le lien suivant : <a href="https://proconnect.gouv.fr/xda" rel="noopener">https://proconnect.gouv.fr/xda</a>.`;
+  public description = `Pour consulter vos appareils en attente de vérification, connectez-vous en cliquant sur le lien suivant : <a href="https://proconnect.gouv.fr/xda" rel="noopener">https://proconnect.gouv.fr/xda</a>.`;
 }

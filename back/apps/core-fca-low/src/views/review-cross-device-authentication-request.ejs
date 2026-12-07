@@ -16,13 +16,13 @@
           <div class="fr-col-12 fr-col-md-8 fr-col-lg-4 fr-grid-row fr-grid-row--center">
             <% if (status === "approved" || status === "consumed") { %>
             <h1 class="fr-my-4w fr-h4">
-              Session vérifiée
+              Appareil vérifié
             </h1>
             <p>Vous pouvez à présent utiliser ProConnect sur votre autre appareil et fermer cette fenêtre.</p>
             <% } else if (status === "rejected") { %>
             <div>
               <h1 class="fr-my-4w fr-h4">
-                Connexion refusée
+                Appareil refusé
               </h1>
               <p>
                 Le nouvel appareil n'a pas été autorisé à se connecter avec
@@ -37,7 +37,7 @@
                 class="fr-link"
                 href="/api/v2/cross-device-authentication-requests"
               >
-                Voir les demandes de connexion en cours
+                Voir les appareils en attente de vérification
               </a>
             </div>
             <% } else { %>
@@ -49,7 +49,7 @@
               <p role="status" class="fr-sr-only" data-xda-status-message></p>
 
               <h1 class="fr-mb-4w fr-h4">
-                Vérifiez votre session
+                Vérifiez votre nouvel appareil
               </h1>
 
               <ul
@@ -73,7 +73,10 @@
                 class="fr-hidden"
               >
                 <p class="fr-mb-2w">
-                  Voyez-vous la même série d'emojis sur votre nouvel appareil ?
+                  Voyez-vous la même série d’emojis sur votre nouvel appareil ?
+                </p>
+                <p class="fr-mb-2w">
+                  <i>Si vous êtes au téléphone avec un opérateur ou si vous ne voyez pas les emojis, cliquez sur "Non".</i>
                 </p>
                 <div class="fr-col-12">
                   <form

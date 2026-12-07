@@ -86,7 +86,7 @@ document.addEventListener(
         if (areEmojisNewlyDisplayed) {
           announce(
             container,
-            "Les emojis sont affichés. Comparez-les avec ceux de votre ordinateur RIE.",
+            "Les emojis sont affichés. Comparez-les avec ceux de votre poste sécurisé.",
           );
         }
         return true;
