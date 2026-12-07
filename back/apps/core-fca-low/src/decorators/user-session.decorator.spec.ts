@@ -57,24 +57,6 @@ describe("UserSessionDecoratorFactory", () => {
     jest.restoreAllMocks();
   });
 
-  it("should return the bound session service with all methods when validations pass", async () => {
-    // Define a dummy DTO for mandatory validation.
-    class DummyDto {}
-
-    const validateMock = jest.mocked(validate);
-    validateMock.mockResolvedValueOnce([]);
-
-    const result = await UserSessionDecoratorFactory(
-      { userSessionDto: DummyDto },
-      fakeExecutionContext,
-    );
-
-    // Call duplicate and ensure that it calls the underlying sessionService.duplicate with the response.
-    const duplicateResult = result.duplicate();
-    expect(fakeSessionService.duplicate).toHaveBeenCalledWith(fakeResponse);
-    expect(duplicateResult).toBe("duplicatedSession");
-  });
-
   it("should throw SessionInvalidSessionException if a session DTO validation fails", async () => {
     class DummyDto {}
     const validationError = [

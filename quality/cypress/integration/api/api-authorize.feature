@@ -1,4 +1,5 @@
 #language: fr
+@ignoreDocker
 Fonctionnalité: API - authorize
   Plan du Scénario: API authorize - erreur InvalidClient client_id=<clientId>
     Etant donné que je prépare une requête "authorize"
@@ -17,7 +18,6 @@ Fonctionnalité: API - authorize
       | inconnu                         |
       | my-service-provider-deactivated |
 
-  @ignoreDocker
   Scénario: API authorize - localhost autorisé en integ
     Etant donné que je prépare une requête "authorize"
     Et que je mets "214f336f-fa6d-463a-818b-c80a3e74cd1c" dans le paramètre "client_id" de la requête

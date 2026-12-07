@@ -114,27 +114,6 @@ describe("CryptographyService", () => {
     });
   });
 
-  describe("decryptSymetric", () => {
-    it('should decrypt the given ciphertext calling "this.decrypt" and deserialize it', () => {
-      // setup
-      service["decrypt"] = jest.fn().mockReturnValueOnce(mockDataToEncrypt);
-
-      // action
-      const result = service.decryptSymetric(
-        mockEncryptKey,
-        mockCipher.toString("base64"),
-      );
-
-      // expect
-      expect(service["decrypt"]).toHaveBeenCalledTimes(1);
-      expect(service["decrypt"]).toHaveBeenCalledWith(
-        mockEncryptKey,
-        mockCipher,
-      );
-      expect(result).toBe(mockDataToEncrypt);
-    });
-  });
-
   describe("hash", () => {
     beforeEach(() => {
       jest

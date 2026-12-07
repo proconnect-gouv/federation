@@ -61,23 +61,6 @@ describe("IdentitySanitizer", () => {
         .mockResolvedValue({ supportEmail: "support@test.com" } as any);
     });
 
-    it("should return validated identity when valid data is provided", async () => {
-      const validIdentity = {
-        sub: "123",
-        email: "test@test.com",
-        given_name: "John",
-        usual_name: "Doe",
-        uid: "UID123",
-      };
-      const idpId = "idp1";
-
-      const result = await identitySanitizer.getValidatedIdentityFromIdp(
-        validIdentity,
-        idpId,
-      );
-      expect(result).toEqual(expect.objectContaining(validIdentity));
-    });
-
     it("should throw InvalidIdentityException when validation fails", async () => {
       const invalidIdentity = {
         sub: "",

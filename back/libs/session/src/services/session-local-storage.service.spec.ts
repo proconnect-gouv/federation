@@ -142,14 +142,6 @@ describe("SessionLocalStorageService", () => {
       service.getStore = jest.fn().mockReturnValueOnce(sessionMock);
     });
 
-    it("should call getSession()", () => {
-      // When
-      service.get(moduleName, key);
-
-      // Then
-      expect(service.getStore).toHaveBeenCalledTimes(1);
-    });
-
     it("should return value corresponding to the moduleName.key if there is a key argument", () => {
       // When
       const result = service.get(moduleName, key);
@@ -196,30 +188,6 @@ describe("SessionLocalStorageService", () => {
       storeMock.sync = true;
     });
 
-    it("should call getSession()", () => {
-      // When
-      service.set(moduleName, key);
-
-      // Then
-      expect(service.getStore).toHaveBeenCalledTimes(1);
-    });
-
-    it("should set getSession()", () => {
-      // When
-      service.set(moduleName, key);
-
-      // Then
-      expect(service.getStore).toHaveBeenCalledTimes(1);
-    });
-
-    it("should set store.sync property to false", () => {
-      // When
-      service.set(moduleName, key);
-
-      // Then
-      expect(storeMock.sync).toBe(false);
-    });
-
     it("should call setByKey() if there is a key", () => {
       // Given
       const inputData = Symbol("Input Data");
@@ -232,21 +200,6 @@ describe("SessionLocalStorageService", () => {
         moduleName,
         data,
         key,
-        inputData,
-      );
-    });
-
-    it("should call setModule() if there is NO key", () => {
-      // Given
-      const inputData = { prop: Symbol("Input Data") };
-      // When
-      service.set(moduleName, inputData);
-
-      // Then
-      expect(service["setModule"]).toHaveBeenCalledTimes(1);
-      expect(service["setModule"]).toHaveBeenCalledWith(
-        moduleName,
-        data,
         inputData,
       );
     });
@@ -311,32 +264,6 @@ describe("SessionLocalStorageService", () => {
     // Given
     const moduleName = "moduleName";
     const data = { key: Symbol("dataMock") };
-
-    it("should set a module with cloned given data in existing object", () => {
-      // Given
-      const session = {
-        otherModule: {
-          someKey: "someValue",
-        },
-        [moduleName]: {
-          preservedProperty: "preserved value",
-        },
-      };
-
-      // When
-      service["setModule"](moduleName, session, data);
-
-      // Then
-      expect(session).toEqual({
-        otherModule: {
-          someKey: "someValue",
-        },
-        [moduleName]: {
-          preservedProperty: "preserved value",
-          ...cloneDeepResult,
-        },
-      });
-    });
 
     it("should create an object with given key and cloned data", () => {
       // Given

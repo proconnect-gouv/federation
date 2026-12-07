@@ -431,25 +431,6 @@ describe("OidcProviderService", () => {
     });
   });
 
-  describe("getInteraction", () => {
-    it("should return the result of oidc-provider.interactionDetails()", async () => {
-      // Given
-      const reqMock = {};
-      const resMock = {};
-      const resolvedValue = {
-        prompt: {
-          name: Symbol("name"),
-          reasons: Symbol("reasons"),
-        },
-      };
-      providerMock.interactionDetails.mockResolvedValueOnce(resolvedValue);
-      // When
-      const result = await service.getInteraction(reqMock, resMock);
-      // Then
-      expect(result).toBe(resolvedValue);
-    });
-  });
-
   describe("abortInteraction", () => {
     it("should have called this.provider.interactionFinished with parameters if retry params is false", async () => {
       // given

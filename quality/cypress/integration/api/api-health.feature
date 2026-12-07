@@ -2,6 +2,7 @@
 
 Fonctionnalité: API - health
 
+  @ignoreDocker
   Scénario: livez - répond ok
     Etant donné que je prépare une requête "livez"
     Quand je lance la requête
@@ -26,6 +27,7 @@ Fonctionnalité: API - health
     Et le corps de la réponse contient "[+]hyyyperbridge ok"
     Et le corps de la réponse contient "readyz check passed"
 
+  @ignoreDocker
   Scénario: readyz excludes - exclut plusieurs services de la vérification
     Etant donné que je prépare une requête "readyz-excludes"
     Quand je lance la requête

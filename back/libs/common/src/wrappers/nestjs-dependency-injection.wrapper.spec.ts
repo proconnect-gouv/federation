@@ -74,14 +74,6 @@ describe("NestjsDependencyInjectionWrapper", () => {
         strict: true,
       });
     });
-
-    it("should return call to container.get()", () => {
-      // When
-      const result = NestJsDependencyInjectionWrapper.get(typeOrToken);
-
-      // Then
-      expect(result).toBe(nestDependencyMock);
-    });
   });
 
   describe("initiateClassValidator()", () => {

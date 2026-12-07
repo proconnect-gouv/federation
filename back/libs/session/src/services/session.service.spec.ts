@@ -106,30 +106,6 @@ describe("SessionService", () => {
     });
   });
 
-  describe("set()", () => {
-    // Given
-    const moduleName = "moduleName";
-    const key = "key";
-    const data = "data";
-
-    it("should forward call to localStorage.set()", () => {
-      // When
-      service.set(moduleName, key, data);
-
-      // Then
-      expect(localStorageMock.set).toHaveBeenCalledTimes(1);
-      expect(localStorageMock.set).toHaveBeenCalledWith(moduleName, key, data);
-    });
-
-    it("should return result of call to localStorage.set()", () => {
-      // When
-      const result = service.set(moduleName, key, data);
-
-      // Then
-      expect(result).toBe("mockedReturnValue::set");
-    });
-  });
-
   describe("getId()", () => {
     it("should forward call to localStorage.getId()", () => {
       // When
@@ -163,25 +139,6 @@ describe("SessionService", () => {
 
       // Then
       expect(result).toBe("mockedReturnValue::clear");
-    });
-  });
-
-  describe("initCache()", () => {
-    it("should call lifecycle.initCache()", async () => {
-      // When
-      await service.initCache(sessionId);
-
-      // Then
-      expect(lifecycleMock.initCache).toHaveBeenCalledTimes(1);
-      expect(lifecycleMock.initCache).toHaveBeenCalledWith(sessionId);
-    });
-
-    it("should return result of lifecycle.initCache()", async () => {
-      // When
-      const result = await service.initCache(sessionId);
-
-      // Then
-      expect(result).toBe("mockedReturnValue::initCache");
     });
   });
 

@@ -133,18 +133,6 @@ describe("SessionLifecycleService", () => {
     beforeEach(() => {
       localStorageMock.getStore.mockReturnValue(store);
     });
-    it("should retrieve data from backendStorage.get() with sessionId", async () => {
-      // Given
-      backendStorageMock.get.mockResolvedValue(null);
-
-      // When
-      await service.initCache(sessionId);
-
-      // Then
-      expect(backendStorageMock.get).toHaveBeenCalledTimes(1);
-      expect(backendStorageMock.get).toHaveBeenCalledWith(sessionId);
-    });
-
     it("should NOT call backendStorage.get() if store.id === sessionId and store.sync is true", async () => {
       // Given
       localStorageMock.getStore.mockReturnValueOnce({

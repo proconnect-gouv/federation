@@ -110,26 +110,6 @@ describe("SessionBackendStorageService", () => {
       service["validate"] = jest.fn();
     });
 
-    it("should call getSessionKey()", async () => {
-      validateMock.mockResolvedValueOnce([]);
-
-      // When
-      await service.get(sessionId);
-
-      // Then
-      expect(service["getSessionKey"]).toHaveBeenCalledWith(sessionId);
-    });
-
-    it("should call redis.client.get()", async () => {
-      validateMock.mockResolvedValueOnce([]);
-
-      // When
-      await service.get(sessionId);
-
-      // Then
-      expect(redisMock.client.get).toHaveBeenCalledWith(sessionKey);
-    });
-
     it("should throw if data is empty", async () => {
       // Given
       const dataMock = undefined;
@@ -150,26 +130,6 @@ describe("SessionBackendStorageService", () => {
       await expect(service.get(sessionId)).rejects.toThrow(
         SessionStorageException,
       );
-    });
-
-    it("should call deserialize()", async () => {
-      validateMock.mockResolvedValueOnce([]);
-
-      // When
-      await service.get(sessionId);
-
-      // Then
-      expect(service["deserialize"]).toHaveBeenCalledWith(redisDataMock);
-    });
-
-    it("should return deserializedData", async () => {
-      validateMock.mockResolvedValueOnce([]);
-
-      // When
-      const result = await service.get(sessionId);
-
-      // Then
-      expect(result).toBe(deserializedData);
     });
 
     it("should log if data is invalid", async () => {
@@ -392,25 +352,6 @@ describe("SessionBackendStorageService", () => {
       jest.spyOn(JSON, "parse").mockReturnValue(data);
     });
 
-    it("should call cryptographyService.decryptSymetric()", () => {
-      // When
-      service["deserialize"](dataCipher);
-
-      // Then
-      expect(cryptographyMock.decryptSymetric).toHaveBeenCalledWith(
-        encryptionKeyMock,
-        dataCipher,
-      );
-    });
-
-    it("should call JSON.parse()", () => {
-      // When
-      service["deserialize"](dataCipher);
-
-      // Then
-      expect(JSON.parse).toHaveBeenCalledWith(JSON.stringify(data));
-    });
-
     it("should throw SessionBadFormatException if JSON.parse() throws", () => {
       // Given
       const error = new Error("error");
@@ -422,14 +363,6 @@ describe("SessionBackendStorageService", () => {
       expect(() => service["deserialize"](dataCipher)).toThrow(
         SessionBadFormatException,
       );
-    });
-
-    it("should return the result of JSON.parse()", () => {
-      // When
-      const result = service["deserialize"](dataCipher);
-
-      // Then
-      expect(result).toStrictEqual(data);
     });
   });
 

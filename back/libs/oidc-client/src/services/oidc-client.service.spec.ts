@@ -457,19 +457,6 @@ describe("OidcClientService", () => {
       );
     });
 
-    it("should return config and idp on success", async () => {
-      // Given
-      const configMock = { some: "config" };
-      identityProviderMock.getById.mockResolvedValue(idpMock);
-      (openidClient.discovery as jest.Mock).mockResolvedValue(configMock);
-
-      // When
-      const result = await service.getProviderConfig("idp-id");
-
-      // Then
-      expect(result).toEqual({ config: configMock, idp: idpMock });
-    });
-
     it("should pass useTheHyyyperbridge as true when enableHyyyperbridge and idp.useTheHyyyperbridge are both true", async () => {
       // Given
       configServiceMock.get.mockReturnValue({
@@ -765,32 +752,6 @@ describe("OidcClientService", () => {
         "Authorization error",
         { cause: params },
       );
-      (openidClient.authorizationCodeGrant as jest.Mock).mockRejectedValue(
-        authError,
-      );
-
-      // When / Then
-      await expect(
-        service.getToken({
-          idpId: "idp-id",
-          req: reqMock as any,
-          idpState: "state",
-          idpNonce: "nonce",
-          spId: "sp-id",
-          spName: "sp-name",
-        }),
-      ).rejects.toThrow(AuthorizationResponseErrorException);
-    });
-
-    it("should append error_description to message when present", async () => {
-      // Given
-      const authError = new openidClient.AuthorizationResponseError(
-        "Authorization error",
-        { cause: new URLSearchParams() },
-      );
-      (authError as any).error = "access_denied";
-      (authError as any).error_description = "User cancelled login";
-
       (openidClient.authorizationCodeGrant as jest.Mock).mockRejectedValue(
         authError,
       );

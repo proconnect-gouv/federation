@@ -372,30 +372,6 @@ Then(
 );
 
 Given(
-  /je paramètre un intercepteur pour l'appel à la redirect_uri du fournisseur de service "([^"]+)"/,
-  function (description: string) {
-    const { url } = getServiceProviderByDescription(description);
-    cy.intercept(`${url}/oidc-callback*`, (req) => {
-      req.reply({
-        body: "<h1>Intercepted request</h1>",
-      });
-    }).as("FS:OidcCallback");
-  },
-);
-
-Given(
-  'je mets le code renvoyé par PC au FS dans la propriété "code" du corps de la requête',
-  function () {
-    cy.wait("@FS:OidcCallback")
-      .its("request.query.code")
-      .should("exist")
-      .then((value: string) => {
-        this.apiRequest.body["code"] = value;
-      });
-  },
-);
-
-Given(
   "le fournisseur de service ne fournit pas le paramètre code_challenge_method",
   function () {
     removeCodeChallengeMethod();

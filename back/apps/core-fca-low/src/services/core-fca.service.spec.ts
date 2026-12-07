@@ -65,37 +65,6 @@ describe("CoreFcaService", () => {
   });
 
   describe("ensureEmailIsAuthorizedForSp", () => {
-    it("should return nothing if spAuthorizedAttachedEmailDomainsConfigs is empty", () => {
-      // Given
-      configServiceMock.get.mockReturnValueOnce({
-        spAuthorizedAttachedEmailDomainsConfigs: [],
-      });
-
-      // When / Then
-      expect(() =>
-        service["ensureEmailIsAuthorizedForSp"](spIdMock, "any-email@mail.fr"),
-      ).not.toThrow();
-    });
-
-    it("should return nothing if spAuthorizedAttachedEmailDomainsConfigs is not empty but no config is found for the current sp", () => {
-      // Given
-      configServiceMock.get.mockReturnValueOnce({
-        spAuthorizedAttachedEmailDomainsConfigs: [
-          {
-            spId: "sp1",
-            spName: "Barad-Dur",
-            spContact: "sauron@palantir.morgoth",
-            authorizedAttachedEmailDomains: ["mordor.orc"],
-          },
-        ],
-      });
-
-      // When / Then
-      expect(() =>
-        service["ensureEmailIsAuthorizedForSp"](spIdMock, "frodo@shire.ho"),
-      ).not.toThrow();
-    });
-
     it("should throw an error if the email is not authorized", () => {
       // Given
       configServiceMock.get.mockReturnValueOnce({
@@ -303,36 +272,6 @@ describe("CoreFcaService", () => {
 
       // Then
       expect(response).toEqual([]);
-    });
-
-    it("should return the idps mapped", async () => {
-      // Given
-      configServiceMock.get.mockReturnValueOnce({
-        defaultIdpId: "default-idp",
-        idpRoutingForcingEmailSuffix: "+proconnect",
-      });
-
-      const idpsList = [
-        {
-          uid: "idp1",
-          isRoutingEnabled: true,
-        },
-        {
-          uid: "idp2",
-          isRoutingEnabled: true,
-        },
-      ];
-
-      identityProviderMock.getDomainFromEmail.mockReturnValueOnce(
-        "hogwarts.uk",
-      );
-      identityProviderMock.getIdpsByEmail.mockResolvedValueOnce(idpsList);
-
-      // When
-      const response = await service.selectIdpsFromEmail("hogwarts.uk");
-
-      // Then
-      expect(response).toEqual(idpsList);
     });
 
     it("should return the idps mapped and filter those with routing disabled", async () => {

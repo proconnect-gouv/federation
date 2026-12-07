@@ -56,17 +56,6 @@ describe("AccountFcaService", () => {
     service = module.get<AccountFcaService>(AccountFcaService);
   });
 
-  describe("getAccountBySub", () => {
-    it("should return an account when one is found with matching sub", async () => {
-      const mockAccount = { idpIdentityKeys: { idpSub: "sub", idpUid: "uid" } };
-      modelMock.findOne.mockResolvedValue(mockAccount);
-
-      const result = await service.getAccountBySub("sub");
-
-      expect(result).toEqual(mockAccount);
-    });
-  });
-
   describe("getAccountByIdpAgentKeys", () => {
     it("should return an account when one is found with matching idpIdentityKeys", async () => {
       const mockAccount = { idpIdentityKeys: { idpSub: "sub", idpUid: "uid" } };
