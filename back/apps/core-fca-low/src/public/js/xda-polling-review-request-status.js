@@ -12,7 +12,8 @@ document.addEventListener(
     const status = container.getAttribute("data-status");
     showSections(container, { status });
 
-    // The approval buttons are shown once the new device displays the emojis
+    // The series to select from are shown once the new device displays the
+    // emojis
     if (status !== "verification_started") return;
 
     startPolling({
@@ -26,7 +27,7 @@ document.addEventListener(
           showSections(container, { status: result.status });
           announce(
             container,
-            "Les emojis sont affichés sur votre nouvel appareil. Vous pouvez valider ou refuser la demande.",
+            "Parmi les deux séries d'emojis proposées, sélectionnez la même série que celle affichée sur votre nouvel appareil.",
           );
           return false;
         }

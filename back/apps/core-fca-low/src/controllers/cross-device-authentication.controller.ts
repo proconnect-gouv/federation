@@ -13,6 +13,7 @@ import { CsrfService, CsrfTokenGuard } from "#libs/csrf";
 import { ServiceProviderAdapterMongoService } from "#libs/service-provider-adapter-mongo";
 import { type ISessionService, SessionService } from "#libs/session";
 import {
+  Body,
   Controller,
   Get,
   Header,
@@ -23,6 +24,8 @@ import {
   Req,
   Res,
   UseGuards,
+  UsePipes,
+  ValidationPipe,
 } from "@nestjs/common";
 import { plainToInstance } from "class-transformer";
 import { validate } from "class-validator";
@@ -33,6 +36,7 @@ import {
   ActiveUserSessionDto,
   AfterGetInteractionSessionDto,
   CoreFcaSession,
+  SelectEmojisDto,
 } from "../dto";
 import { AfterRedirectToRieWarningSessionDto } from "../dto/user-session/after-redirect-to-rie-warning-session.dto";
 import { PollingRoutes, Routes } from "../enums";
@@ -251,7 +255,7 @@ export class CrossDeviceAuthenticationController {
       csrfToken,
       requestId,
       status: result.status,
-      emojis: result.emojis,
+      emojiChoices: result.emojiChoices,
     });
   }
 
@@ -263,7 +267,10 @@ export class CrossDeviceAuthenticationController {
     @UserSessionDecorator(ActiveUserSessionDto, XdaInvalidSession)
     userSession: ISessionService<ActiveUserSessionDto>,
   ): Promise<void> {
-    const { status } = await this.getRequestForReviewer(requestId, userSession);
+    const { status, rejectionReason } = await this.getRequestForReviewer(
+      requestId,
+      userSession,
+    );
     const reviewedStatuses = [
       RequestStatus.APPROVED,
       RequestStatus.CONSUMED,
@@ -273,7 +280,10 @@ export class CrossDeviceAuthenticationController {
       throw new XdaRequestNotFound();
     }
 
-    res.render("review-cross-device-authentication-request", { status });
+    res.render("review-cross-device-authentication-request", {
+      status,
+      rejectionReason,
+    });
   }
 
   @Get(PollingRoutes.REVIEW_CROSS_DEVICE_AUTHENTICATION_REQUEST_STATUS)
@@ -287,21 +297,27 @@ export class CrossDeviceAuthenticationController {
     return { status };
   }
 
-  @Post(Routes.APPROVE_CROSS_DEVICE_AUTHENTICATION_REQUEST)
+  @Post(Routes.SELECT_CROSS_DEVICE_AUTHENTICATION_REQUEST_EMOJIS)
+  @UsePipes(new ValidationPipe({ whitelist: true, transform: true }))
   @Header("cache-control", "no-store")
   @UseGuards(CsrfTokenGuard)
-  async approveCrossDeviceAuthenticationRequest(
+  async selectCrossDeviceAuthenticationRequestEmojis(
     @Res() res: Response,
     @Param("requestId") requestId: string,
+    @Body() { choiceIndex }: SelectEmojisDto,
     @UserSessionDecorator(ActiveUserSessionDto, XdaInvalidSession)
     userSession: ISessionService<ActiveUserSessionDto>,
   ): Promise<void> {
-    return this.reviewRequest(
-      res,
-      requestId,
-      userSession,
-      RequestStatus.APPROVED,
+    const { idpIdentity } = this.getReviewer(userSession);
+    const isReviewed = await this.crossDeviceAuthenticationService.selectEmojis(
+      {
+        requestId,
+        email: idpIdentity.email,
+        choiceIndex,
+        reviewerSessionId: this.sessionService.getId(),
+      },
     );
+    this.redirectToReviewedRequest(res, requestId, isReviewed);
   }
 
   @Post(Routes.REJECT_CROSS_DEVICE_AUTHENTICATION_REQUEST)
@@ -313,12 +329,12 @@ export class CrossDeviceAuthenticationController {
     @UserSessionDecorator(ActiveUserSessionDto, XdaInvalidSession)
     userSession: ISessionService<ActiveUserSessionDto>,
   ): Promise<void> {
-    return this.reviewRequest(
-      res,
+    const { idpIdentity } = this.getReviewer(userSession);
+    const isReviewed = await this.crossDeviceAuthenticationService.reject({
       requestId,
-      userSession,
-      RequestStatus.REJECTED,
-    );
+      email: idpIdentity.email,
+    });
+    this.redirectToReviewedRequest(res, requestId, isReviewed);
   }
 
   private getRequestUrl(route: Routes, requestId: string): string {
@@ -411,19 +427,11 @@ export class CrossDeviceAuthenticationController {
     return reviewerUserSession;
   }
 
-  private async reviewRequest(
+  private redirectToReviewedRequest(
     res: Response,
     requestId: string,
-    userSession: ISessionService<ActiveUserSessionDto>,
-    status: RequestStatus.APPROVED | RequestStatus.REJECTED,
-  ): Promise<void> {
-    const { idpIdentity } = this.getReviewer(userSession);
-    const isReviewed = await this.crossDeviceAuthenticationService.review({
-      requestId,
-      email: idpIdentity.email,
-      status,
-      reviewerSessionId: this.sessionService.getId(),
-    });
+    isReviewed: boolean,
+  ): void {
     if (!isReviewed) {
       throw new XdaRequestNotFound();
     }

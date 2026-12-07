@@ -5,9 +5,10 @@ import { Injectable } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
 import { VerifiedDeviceLink } from "@proconnect-gouv/proconnect.email";
 import { randomInt } from "crypto";
+import { isEqual } from "lodash";
 import { isValidObjectId, Model, Types } from "mongoose";
 import { CrossDeviceAuthenticationConfig, Emoji } from "./dto";
-import { NOT_REVIEWED_STATUSES, RequestStatus } from "./enums";
+import { NOT_REVIEWED_STATUSES, RejectionReason, RequestStatus } from "./enums";
 import { formatUserAgent } from "./helpers";
 import { CrossDeviceAuthenticationRequest } from "./schemas";
 
@@ -96,7 +97,10 @@ export class CrossDeviceAuthenticationService {
     if (!request) {
       return null;
     }
-    return { status: request.status };
+    return {
+      status: request.status,
+      rejectionReason: request.rejectionReason,
+    };
   }
 
   async markAsVerificationStarted(params: {
@@ -113,6 +117,7 @@ export class CrossDeviceAuthenticationService {
         _id: params.requestId,
         status: { $in: NOT_REVIEWED_STATUSES },
         email: params.email.toLowerCase(),
+        ...this.getHasEmojiChoicesFilter(),
         ...this.getNotExpiredFilter(),
       },
       [
@@ -138,14 +143,18 @@ export class CrossDeviceAuthenticationService {
       return null;
     }
 
-    const emojis = this.addLabels(request.emojis);
+    // Never the series of the new device alone: the reviewer has to find it
+    // among the decoys
+    const emojiChoices = request.emojiChoices.map((emojis) =>
+      this.addLabels(emojis),
+    );
     if (request.status === RequestStatus.EMOJIS_DISPLAYED) {
-      return { status: RequestStatus.EMOJIS_DISPLAYED, emojis };
+      return { status: RequestStatus.EMOJIS_DISPLAYED, emojiChoices };
     }
     if (request.status === RequestStatus.CREATED) {
       this.trackStatus(params.requestId, RequestStatus.VERIFICATION_STARTED);
     }
-    return { status: RequestStatus.VERIFICATION_STARTED, emojis };
+    return { status: RequestStatus.VERIFICATION_STARTED, emojiChoices };
   }
 
   async markAsEmojisDisplayed(params: {
@@ -169,35 +178,76 @@ export class CrossDeviceAuthenticationService {
     }
   }
 
-  async review(params: {
+  // Approves the request when the reviewer selects the series of the new
+  // device, and rejects it when they select a decoy: there is no second try,
+  // which would make guessing trivial
+  async selectEmojis(params: {
     requestId: string;
     email: string;
-    status: RequestStatus.APPROVED | RequestStatus.REJECTED;
+    choiceIndex: number;
     reviewerSessionId: string;
   }): Promise<boolean> {
     if (!isValidObjectId(params.requestId)) {
       return false;
     }
+    const filter = this.getReviewableFilter(params);
+    const request = await this.model.findOne(
+      { ...filter, ...this.getHasEmojiChoicesFilter() },
+      { emojis: true, emojiChoices: true },
+    );
+    if (!request) {
+      return false;
+    }
+
+    const isRightChoice = isEqual(
+      request.emojiChoices[params.choiceIndex],
+      request.emojis,
+    );
+    // The status is checked again, in case the request was reviewed meanwhile
+    const reviewedRequest = await this.model.findOneAndUpdate(
+      filter,
+      isRightChoice
+        ? {
+            status: RequestStatus.APPROVED,
+            updatedAt: new Date(),
+            reviewerSessionId: params.reviewerSessionId,
+          }
+        : {
+            status: RequestStatus.REJECTED,
+            updatedAt: new Date(),
+            rejectionReason: RejectionReason.WRONG_EMOJIS_SELECTED,
+          },
+    );
+    if (!reviewedRequest) {
+      return false;
+    }
+    if (isRightChoice) {
+      this.trackStatus(params.requestId, RequestStatus.APPROVED);
+    } else {
+      this.track(
+        params.requestId,
+        TrackedEvent.FC_CROSS_DEVICE_AUTHENTICATION_WRONG_EMOJIS_SELECTED,
+      );
+    }
+    return true;
+  }
+
+  async reject(params: { requestId: string; email: string }): Promise<boolean> {
+    if (!isValidObjectId(params.requestId)) {
+      return false;
+    }
     const request = await this.model.findOneAndUpdate(
+      this.getReviewableFilter(params),
       {
-        _id: params.requestId,
-        status: RequestStatus.EMOJIS_DISPLAYED,
-        email: params.email.toLowerCase(),
-        ...this.getNotExpiredFilter(),
-      },
-      {
-        status: params.status,
+        status: RequestStatus.REJECTED,
         updatedAt: new Date(),
-        // Only an approved request needs the session of its reviewer
-        ...(params.status === RequestStatus.APPROVED && {
-          reviewerSessionId: params.reviewerSessionId,
-        }),
+        rejectionReason: RejectionReason.REJECTED_BY_REVIEWER,
       },
     );
     if (!request) {
       return false;
     }
-    this.trackStatus(params.requestId, params.status);
+    this.trackStatus(params.requestId, RequestStatus.REJECTED);
     return true;
   }
 
@@ -256,7 +306,7 @@ export class CrossDeviceAuthenticationService {
   }) {
     const { _id } = await this.model.insertOne({
       status: RequestStatus.CREATED,
-      emojis: this.generateEmojis(),
+      ...this.generateEmojiChoices(),
       userAgent: params.userAgent,
       spName: params.spName,
       email: params.email.toLowerCase(),
@@ -317,8 +367,28 @@ export class CrossDeviceAuthenticationService {
     };
   }
 
+  // The request can only be reviewed once the new device displays the emojis
+  private getReviewableFilter(params: { requestId: string; email: string }) {
+    return {
+      _id: params.requestId,
+      status: RequestStatus.EMOJIS_DISPLAYED,
+      email: params.email.toLowerCase(),
+      ...this.getNotExpiredFilter(),
+    };
+  }
+
+  // A request created before the decoys existed cannot be reviewed: it is
+  // handled as not found, and the requester creates a new one
+  private getHasEmojiChoicesFilter() {
+    return { "emojiChoices.0": { $exists: true } };
+  }
+
   private trackStatus(requestId: string, status: RequestStatus): void {
-    this.logger.track(TRACKED_EVENTS[status], {
+    this.track(requestId, TRACKED_EVENTS[status]);
+  }
+
+  private track(requestId: string, event: TrackedEvent): void {
+    this.logger.track(event, {
       crossDeviceAuthenticationRequestId: requestId,
     });
   }
@@ -332,6 +402,23 @@ export class CrossDeviceAuthenticationService {
     );
 
     return symbols.map((symbol) => ({ symbol, label: labels.get(symbol) }));
+  }
+
+  // The series of the new device, and the choices of the reviewer: that
+  // series and a decoy, in a random order
+  private generateEmojiChoices(): {
+    emojis: string[];
+    emojiChoices: string[][];
+  } {
+    const emojis = this.generateEmojis();
+    let decoy: string[];
+    do {
+      decoy = this.generateEmojis();
+    } while (isEqual(decoy, emojis));
+
+    const emojiChoices =
+      randomInt(0, 2) === 0 ? [emojis, decoy] : [decoy, emojis];
+    return { emojis, emojiChoices };
   }
 
   private generateEmojis(): string[] {

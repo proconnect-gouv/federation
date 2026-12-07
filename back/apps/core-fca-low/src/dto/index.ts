@@ -9,6 +9,7 @@ export * from "./interaction.dto";
 export * from "./logout-params.dto";
 export * from "./redirect-to-idp.dto";
 export * from "./revocation-token-params.dto";
+export * from "./select-emojis.dto";
 export * from "./user-session/active-user-session.dto";
 export * from "./user-session/after-get-interaction-session.dto";
 export * from "./user-session/after-get-oidc-callback-session.dto";

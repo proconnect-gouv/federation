@@ -7,7 +7,6 @@ import { getMailerServiceMock } from "#mocks/mailer";
 import { getModelToken } from "@nestjs/mongoose";
 import { Test, TestingModule } from "@nestjs/testing";
 import { CrossDeviceAuthenticationService } from "./cross-device-authentication.service";
-import { RequestStatus } from "./enums";
 
 const notExpiredFilter = {
   $or: [
@@ -46,6 +45,17 @@ describe(CrossDeviceAuthenticationService.name, () => {
   const emojis = [
     { symbol: "🐱", label: "Chat" },
     { symbol: "🐶", label: "Chien" },
+  ];
+  const storedEmojiChoices = [
+    ["🦊", "🐼"],
+    ["🐱", "🐶"],
+  ];
+  const emojiChoices = [
+    [
+      { symbol: "🦊", label: "Renard" },
+      { symbol: "🐼", label: "Panda" },
+    ],
+    emojis,
   ];
 
   beforeEach(async () => {
@@ -138,6 +148,7 @@ describe(CrossDeviceAuthenticationService.name, () => {
       expect(modelMock.insertOne).toHaveBeenCalledWith({
         status: "created",
         emojis: expect.any(Array),
+        emojiChoices: expect.any(Array),
         userAgent: "Mozilla/5.0",
         spName: "My SP",
         email: "user@example.com",
@@ -206,6 +217,47 @@ describe(CrossDeviceAuthenticationService.name, () => {
       expect(new Set(emojis).size).toBe(5);
       const symbols = emojiAlphabet.map(({ symbol }) => symbol);
       emojis.forEach((emoji: string) => expect(symbols).toContain(emoji));
+    });
+
+    it("should generate a decoy distinct from the emojis, among which the emojis appear once", async () => {
+      // A tiny alphabet, so that the decoy would often be the emojis
+      configServiceMock.get.mockReturnValue({
+        emojiAlphabet: emojiAlphabet.slice(0, 2),
+        emojiCodeLength: 1,
+        xdaLink: "https://proconnect.gouv.fr/xda",
+      });
+      modelMock.findOne.mockResolvedValue(null);
+      modelMock.insertOne.mockResolvedValue({ _id: "request-id" });
+
+      for (let i = 0; i < 20; i++) {
+        await service.findOrCreateRequest(params);
+        const { emojis, emojiChoices } = modelMock.insertOne.mock.calls[i][0];
+        expect(emojiChoices).toHaveLength(2);
+        expect(emojiChoices[0]).not.toEqual(emojiChoices[1]);
+        expect(emojiChoices).toContainEqual(emojis);
+        emojiChoices.forEach((choice: string[]) => {
+          expect(choice).toHaveLength(1);
+          expect(["🐶", "🐱"]).toContain(choice[0]);
+        });
+      }
+    });
+
+    it("should put the emojis at a random position among the choices", async () => {
+      modelMock.findOne.mockResolvedValue(null);
+      modelMock.insertOne.mockResolvedValue({ _id: "request-id" });
+
+      const positions = new Set<number>();
+      for (let i = 0; i < 50; i++) {
+        await service.findOrCreateRequest(params);
+        const { emojis, emojiChoices } = modelMock.insertOne.mock.calls[i][0];
+        positions.add(
+          emojiChoices.findIndex(
+            (choice: string[]) => choice.join() === emojis.join(),
+          ),
+        );
+      }
+
+      expect(positions).toEqual(new Set([0, 1]));
     });
   });
 
@@ -341,8 +393,11 @@ describe(CrossDeviceAuthenticationService.name, () => {
       jest.useRealTimers();
     });
 
-    it("should return the status of the reviewer's non-expired request", async () => {
-      modelMock.findOne.mockResolvedValue({ status: "approved" });
+    it("should return the status and the rejection reason of the reviewer's non-expired request", async () => {
+      modelMock.findOne.mockResolvedValue({
+        status: "rejected",
+        rejectionReason: "wrong_emojis_selected",
+      });
 
       const result = await service.getRequestForReviewer({
         requestId,
@@ -354,7 +409,10 @@ describe(CrossDeviceAuthenticationService.name, () => {
         email: "user@example.com",
         ...notExpiredFilter,
       });
-      expect(result).toEqual({ status: "approved" });
+      expect(result).toEqual({
+        status: "rejected",
+        rejectionReason: "wrong_emojis_selected",
+      });
     });
 
     it("should return null when no request matches", async () => {
@@ -396,6 +454,7 @@ describe(CrossDeviceAuthenticationService.name, () => {
         status: "created",
         spName: "My SP",
         emojis: ["🐱", "🐶"],
+        emojiChoices: storedEmojiChoices,
       });
 
       const result = await service.markAsVerificationStarted({
@@ -411,6 +470,7 @@ describe(CrossDeviceAuthenticationService.name, () => {
             $in: ["created", "verification_started", "emojis_displayed"],
           },
           email: "user@example.com",
+          "emojiChoices.0": { $exists: true },
           ...notExpiredFilter,
         },
         [
@@ -436,7 +496,7 @@ describe(CrossDeviceAuthenticationService.name, () => {
       );
       expect(result).toEqual({
         status: "verification_started",
-        emojis,
+        emojiChoices,
       });
     });
 
@@ -447,6 +507,7 @@ describe(CrossDeviceAuthenticationService.name, () => {
           id: requestId,
           status,
           emojis: ["🐱", "🐶"],
+          emojiChoices: storedEmojiChoices,
         });
 
         const result = await service.markAsVerificationStarted({
@@ -455,7 +516,7 @@ describe(CrossDeviceAuthenticationService.name, () => {
         });
 
         expect(loggerMock.track).not.toHaveBeenCalled();
-        expect(result).toEqual({ status, emojis });
+        expect(result).toEqual({ status, emojiChoices });
       },
     );
 
@@ -542,7 +603,7 @@ describe(CrossDeviceAuthenticationService.name, () => {
     );
   });
 
-  describe("review", () => {
+  describe("selectEmojis", () => {
     const requestId = "65a1b2c3d4e5f60718293a4b";
     const filter = {
       _id: requestId,
@@ -550,25 +611,33 @@ describe(CrossDeviceAuthenticationService.name, () => {
       email: "user@example.com",
       ...notExpiredFilter,
     };
+    const params = {
+      requestId,
+      email: "User@Example.com",
+      reviewerSessionId: "reviewer-session-id",
+    };
 
     beforeEach(() => {
       jest.useFakeTimers({ now: new Date("2026-01-01T10:00:00.000Z") });
+      modelMock.findOne.mockResolvedValue({
+        emojis: ["🐱", "🐶"],
+        emojiChoices: storedEmojiChoices,
+      });
     });
 
     afterEach(() => {
       jest.useRealTimers();
     });
 
-    it("should approve the reviewer's unexpired request with displayed emojis, and store the session of the reviewer", async () => {
+    it("should approve the reviewer's unexpired request with displayed emojis when they select its emojis, and store the session of the reviewer", async () => {
       modelMock.findOneAndUpdate.mockResolvedValue({ id: requestId });
 
-      const result = await service.review({
-        requestId,
-        email: "User@Example.com",
-        status: RequestStatus.APPROVED,
-        reviewerSessionId: "reviewer-session-id",
-      });
+      const result = await service.selectEmojis({ ...params, choiceIndex: 1 });
 
+      expect(modelMock.findOne).toHaveBeenCalledWith(
+        { ...filter, "emojiChoices.0": { $exists: true } },
+        { emojis: true, emojiChoices: true },
+      );
       expect(modelMock.findOneAndUpdate).toHaveBeenCalledWith(filter, {
         status: "approved",
         updatedAt: new Date("2026-01-01T10:00:00.000Z"),
@@ -578,20 +647,90 @@ describe(CrossDeviceAuthenticationService.name, () => {
       expect(result).toBe(true);
     });
 
-    it("should reject the reviewer's unexpired request with displayed emojis, without storing the session of the reviewer", async () => {
+    it.each([0, 2])(
+      "should reject the request, without storing the session of the reviewer, when they select the choice %i that is not its emojis",
+      async (choiceIndex) => {
+        modelMock.findOneAndUpdate.mockResolvedValue({ id: requestId });
+
+        const result = await service.selectEmojis({ ...params, choiceIndex });
+
+        expect(modelMock.findOneAndUpdate).toHaveBeenCalledWith(filter, {
+          status: "rejected",
+          updatedAt: new Date("2026-01-01T10:00:00.000Z"),
+          rejectionReason: "wrong_emojis_selected",
+        });
+        expectTrackedOnce(
+          "FC_CROSS_DEVICE_AUTHENTICATION_WRONG_EMOJIS_SELECTED",
+          requestId,
+        );
+        expect(result).toBe(true);
+      },
+    );
+
+    it("should return false without updating when no unexpired request with displayed emojis and choices matches", async () => {
+      modelMock.findOne.mockResolvedValue(null);
+
+      const result = await service.selectEmojis({ ...params, choiceIndex: 1 });
+
+      expect(result).toBe(false);
+      expect(modelMock.findOneAndUpdate).not.toHaveBeenCalled();
+      expect(loggerMock.track).not.toHaveBeenCalled();
+    });
+
+    it("should return false when the request was reviewed meanwhile", async () => {
+      modelMock.findOneAndUpdate.mockResolvedValue(null);
+
+      const result = await service.selectEmojis({ ...params, choiceIndex: 1 });
+
+      expect(result).toBe(false);
+      expect(loggerMock.track).not.toHaveBeenCalled();
+    });
+
+    it("should return false without querying when the id is not a valid ObjectId", async () => {
+      const result = await service.selectEmojis({
+        ...params,
+        requestId: "not-an-object-id",
+        choiceIndex: 1,
+      });
+
+      expect(result).toBe(false);
+      expect(modelMock.findOne).not.toHaveBeenCalled();
+      expect(modelMock.findOneAndUpdate).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("reject", () => {
+    const requestId = "65a1b2c3d4e5f60718293a4b";
+
+    beforeEach(() => {
+      jest.useFakeTimers({ now: new Date("2026-01-01T10:00:00.000Z") });
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it("should reject the reviewer's unexpired request with displayed emojis", async () => {
       modelMock.findOneAndUpdate.mockResolvedValue({ id: requestId });
 
-      const result = await service.review({
+      const result = await service.reject({
         requestId,
         email: "User@Example.com",
-        status: RequestStatus.REJECTED,
-        reviewerSessionId: "reviewer-session-id",
       });
 
-      expect(modelMock.findOneAndUpdate).toHaveBeenCalledWith(filter, {
-        status: "rejected",
-        updatedAt: new Date("2026-01-01T10:00:00.000Z"),
-      });
+      expect(modelMock.findOneAndUpdate).toHaveBeenCalledWith(
+        {
+          _id: requestId,
+          status: "emojis_displayed",
+          email: "user@example.com",
+          ...notExpiredFilter,
+        },
+        {
+          status: "rejected",
+          updatedAt: new Date("2026-01-01T10:00:00.000Z"),
+          rejectionReason: "rejected_by_reviewer",
+        },
+      );
       expectTrackedOnce("FC_CROSS_DEVICE_AUTHENTICATION_REJECTED", requestId);
       expect(result).toBe(true);
     });
@@ -599,11 +738,9 @@ describe(CrossDeviceAuthenticationService.name, () => {
     it("should return false when no unexpired request with displayed emojis matches", async () => {
       modelMock.findOneAndUpdate.mockResolvedValue(null);
 
-      const result = await service.review({
+      const result = await service.reject({
         requestId,
         email: "user@example.com",
-        status: RequestStatus.APPROVED,
-        reviewerSessionId: "reviewer-session-id",
       });
 
       expect(result).toBe(false);
@@ -611,11 +748,9 @@ describe(CrossDeviceAuthenticationService.name, () => {
     });
 
     it("should return false without querying when the id is not a valid ObjectId", async () => {
-      const result = await service.review({
+      const result = await service.reject({
         requestId: "not-an-object-id",
         email: "user@example.com",
-        status: RequestStatus.APPROVED,
-        reviewerSessionId: "reviewer-session-id",
       });
 
       expect(result).toBe(false);

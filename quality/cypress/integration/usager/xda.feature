@@ -33,16 +33,15 @@ Fonctionnalité: Authentification cross-device (XDA)
     Et que je me connecte au FI RIE avec l'email "xda@fi-rie.fr"
     Alors je vois une seule demande d'authentification cross-device
     Quand je clique sur le bouton "Vérifier"
-    Alors je vois les emojis de la demande d'authentification cross-device
-    Et je ne peux pas encore approuver la demande d'authentification cross-device
+    Alors je ne peux pas encore sélectionner la série d'emojis de la demande d'authentification cross-device
     Quand j'utilise le navigateur "internet"
     Et je suis sur l'URL mémorisée de la page du parcours d'authentification cross-device
     Et que j'affiche les emojis de la XDA
+    Et que je mémorise les emojis de la XDA
     Et que depuis le navigateur RIE, j'accède au lien copié
     Et que je clique sur le bouton "Vérifier"
-    Alors je vois les emojis de la demande d'authentification cross-device
-    Et je peux approuver la demande d'authentification cross-device
-    Quand je clique sur le bouton "Oui"
+    Alors je peux sélectionner la série d'emojis de la demande d'authentification cross-device
+    Quand je sélectionne la série d'emojis affichée sur le nouvel appareil
     Alors je vois que la demande d'authentification cross-device est approuvée sur l'ordinateur RIE
     Quand j'accède au lien copié
     Alors je ne vois aucune demande d'authentification cross-device
@@ -66,6 +65,33 @@ Fonctionnalité: Authentification cross-device (XDA)
     Et que je navigue sur la page fournisseur de service
     Et que je redemande les informations de l'usager
     Alors le sub transmis au fournisseur de service est identique au sub mémorisé
+
+  Scénario: Refus d'une demande d'authentification cross-device quand la série d'emojis sélectionnée n'est pas celle du nouvel appareil
+    Etant donné que les navigateurs sont réinitialisés
+    Quand j'utilise le navigateur "internet"
+    Et que je navigue sur la page fournisseur de service
+    Et que je clique sur le bouton ProConnect
+    Et que j'entre l'email "xda@fi-rie.fr"
+    Et que je clique sur le bouton de connexion
+    Et que la page d'avertissement d'utilisation du hybridge s'affiche
+    Et que je clique sur le bouton "Vérifier depuis l'ordinateur RIE"
+    Et que je suis redirigé vers la page du parcours d'authentification cross-device
+    Et que je mémorise l'URL de la page du parcours d'authentification cross-device
+    Et que je copie le lien contenu dans l'e-mail
+    Et que depuis le navigateur RIE, j'accède au lien copié
+    Et que je me connecte au FI RIE avec l'email "xda@fi-rie.fr"
+    Et que je clique sur le bouton "Vérifier"
+    Et que j'utilise le navigateur "internet"
+    Et que je suis sur l'URL mémorisée de la page du parcours d'authentification cross-device
+    Et que j'affiche les emojis de la XDA
+    Et que je mémorise les emojis de la XDA
+    Et que depuis le navigateur RIE, j'accède au lien copié
+    Et que je clique sur le bouton "Vérifier"
+    Quand je sélectionne une série d'emojis différente de celle du nouvel appareil
+    Alors je vois que la demande d'authentification cross-device est refusée car la série d'emojis sélectionnée ne correspond pas
+    Quand j'utilise le navigateur "internet"
+    Et je suis sur l'URL mémorisée de la page du parcours d'authentification cross-device
+    Alors je vois que l'authentification cross-device est refusée
 
   Scénario: Accès aux demandes d'authentification cross-device depuis le bouton du fournisseur de service
     Etant donné que les navigateurs sont réinitialisés

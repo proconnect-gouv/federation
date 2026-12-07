@@ -1,6 +1,7 @@
 import { ConfigService } from "#libs/config";
 import {
   CrossDeviceAuthenticationService,
+  RejectionReason,
   RequestStatus,
   XdaInvalidSession,
   XdaNotEnabled,
@@ -38,7 +39,8 @@ describe("CrossDeviceAuthenticationController", () => {
       getRequestForReviewer: jest.fn(),
       markAsEmojisDisplayed: jest.fn(),
       markAsVerificationStarted: jest.fn(),
-      review: jest.fn(),
+      selectEmojis: jest.fn(),
+      reject: jest.fn(),
       consume: jest.fn(),
     };
     serviceProviderMock = { getById: jest.fn() };
@@ -565,11 +567,16 @@ describe("CrossDeviceAuthenticationController", () => {
         .mockReturnValue({ idpIdentity: { email: "user@example.com" } }),
     } as unknown as ISessionService<ActiveUserSessionDto>;
 
-    it("should start the verification of the request and render its emojis", async () => {
+    const emojiChoices = [
+      [{ symbol: "😀", label: "Sourire" }],
+      [{ symbol: "🤖", label: "Robot" }],
+    ];
+
+    it("should start the verification of the request and render the series to select from", async () => {
       crossDeviceAuthenticationServiceMock.markAsVerificationStarted.mockResolvedValue(
         {
           status: RequestStatus.VERIFICATION_STARTED,
-          emojis: ["😀", "😎", "🤖", "👾"],
+          emojiChoices,
         },
       );
 
@@ -591,7 +598,7 @@ describe("CrossDeviceAuthenticationController", () => {
           csrfToken: "csrf-token",
           requestId: "request-id",
           status: RequestStatus.VERIFICATION_STARTED,
-          emojis: ["😀", "😎", "🤖", "👾"],
+          emojiChoices,
         },
       );
     });
@@ -620,12 +627,19 @@ describe("CrossDeviceAuthenticationController", () => {
     } as unknown as ISessionService<ActiveUserSessionDto>;
 
     it.each([
-      RequestStatus.APPROVED,
-      RequestStatus.CONSUMED,
-      RequestStatus.REJECTED,
-    ])("should render the request page with the %s status", async (status) => {
+      { status: RequestStatus.APPROVED },
+      { status: RequestStatus.CONSUMED },
+      {
+        status: RequestStatus.REJECTED,
+        rejectionReason: RejectionReason.REJECTED_BY_REVIEWER,
+      },
+      {
+        status: RequestStatus.REJECTED,
+        rejectionReason: RejectionReason.WRONG_EMOJIS_SELECTED,
+      },
+    ])("should render the request page with %o", async (request) => {
       crossDeviceAuthenticationServiceMock.getRequestForReviewer.mockResolvedValue(
-        { status },
+        request,
       );
 
       await controller.getReviewedCrossDeviceAuthenticationRequest(
@@ -642,7 +656,7 @@ describe("CrossDeviceAuthenticationController", () => {
       });
       expect(res.render).toHaveBeenCalledWith(
         "review-cross-device-authentication-request",
-        { status },
+        { status: request.status, rejectionReason: request.rejectionReason },
       );
     });
 
@@ -721,32 +735,31 @@ describe("CrossDeviceAuthenticationController", () => {
     });
   });
 
-  describe.each([
-    {
-      method: "approveCrossDeviceAuthenticationRequest",
-      status: RequestStatus.APPROVED,
-    },
-    {
-      method: "rejectCrossDeviceAuthenticationRequest",
-      status: RequestStatus.REJECTED,
-    },
-  ] as const)("$method()", ({ method, status }) => {
+  describe("selectCrossDeviceAuthenticationRequestEmojis()", () => {
     const userSession = {
       get: jest
         .fn()
         .mockReturnValue({ idpIdentity: { email: "user@example.com" } }),
     } as unknown as ISessionService<ActiveUserSessionDto>;
+    const body = { choiceIndex: 1, csrfToken: "csrf-token" };
 
-    it(`should set the request status to ${status} and redirect to the request page`, async () => {
-      crossDeviceAuthenticationServiceMock.review.mockResolvedValue(true);
+    it("should submit the selected series and redirect to the request page", async () => {
+      crossDeviceAuthenticationServiceMock.selectEmojis.mockResolvedValue(true);
       sessionServiceMock.getId.mockReturnValue("reviewer-session-id");
 
-      await controller[method](res, "request-id", userSession);
+      await controller.selectCrossDeviceAuthenticationRequestEmojis(
+        res,
+        "request-id",
+        body,
+        userSession,
+      );
 
-      expect(crossDeviceAuthenticationServiceMock.review).toHaveBeenCalledWith({
+      expect(
+        crossDeviceAuthenticationServiceMock.selectEmojis,
+      ).toHaveBeenCalledWith({
         requestId: "request-id",
         email: "user@example.com",
-        status,
+        choiceIndex: 1,
         reviewerSessionId: "reviewer-session-id",
       });
       expect(res.redirect).toHaveBeenCalledWith(
@@ -755,10 +768,56 @@ describe("CrossDeviceAuthenticationController", () => {
     });
 
     it("should throw when the emojis of the request are not displayed, or the request is expired or not owned by the reviewer", async () => {
-      crossDeviceAuthenticationServiceMock.review.mockResolvedValue(false);
+      crossDeviceAuthenticationServiceMock.selectEmojis.mockResolvedValue(
+        false,
+      );
 
       await expect(
-        controller[method](res, "request-id", userSession),
+        controller.selectCrossDeviceAuthenticationRequestEmojis(
+          res,
+          "request-id",
+          body,
+          userSession,
+        ),
+      ).rejects.toThrow(XdaRequestNotFound);
+      expect(res.redirect).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("rejectCrossDeviceAuthenticationRequest()", () => {
+    const userSession = {
+      get: jest
+        .fn()
+        .mockReturnValue({ idpIdentity: { email: "user@example.com" } }),
+    } as unknown as ISessionService<ActiveUserSessionDto>;
+
+    it("should reject the request and redirect to the request page", async () => {
+      crossDeviceAuthenticationServiceMock.reject.mockResolvedValue(true);
+
+      await controller.rejectCrossDeviceAuthenticationRequest(
+        res,
+        "request-id",
+        userSession,
+      );
+
+      expect(crossDeviceAuthenticationServiceMock.reject).toHaveBeenCalledWith({
+        requestId: "request-id",
+        email: "user@example.com",
+      });
+      expect(res.redirect).toHaveBeenCalledWith(
+        "/api/v2/cross-device-authentication-requests/request-id",
+      );
+    });
+
+    it("should throw when the emojis of the request are not displayed, or the request is expired or not owned by the reviewer", async () => {
+      crossDeviceAuthenticationServiceMock.reject.mockResolvedValue(false);
+
+      await expect(
+        controller.rejectCrossDeviceAuthenticationRequest(
+          res,
+          "request-id",
+          userSession,
+        ),
       ).rejects.toThrow(XdaRequestNotFound);
       expect(res.redirect).not.toHaveBeenCalled();
     });
@@ -800,9 +859,10 @@ describe("CrossDeviceAuthenticationController", () => {
           crossDeviceAuthenticatedSession,
         ),
       () =>
-        controller.approveCrossDeviceAuthenticationRequest(
+        controller.selectCrossDeviceAuthenticationRequestEmojis(
           res,
           "request-id",
+          { choiceIndex: 0, csrfToken: "csrf-token" },
           crossDeviceAuthenticatedSession,
         ),
       () =>
@@ -825,7 +885,10 @@ describe("CrossDeviceAuthenticationController", () => {
           crossDeviceAuthenticationServiceMock.getRequestForReviewer,
         ).not.toHaveBeenCalled();
         expect(
-          crossDeviceAuthenticationServiceMock.review,
+          crossDeviceAuthenticationServiceMock.selectEmojis,
+        ).not.toHaveBeenCalled();
+        expect(
+          crossDeviceAuthenticationServiceMock.reject,
         ).not.toHaveBeenCalled();
       },
     );

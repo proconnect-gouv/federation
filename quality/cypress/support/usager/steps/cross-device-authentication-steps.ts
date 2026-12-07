@@ -91,22 +91,100 @@ Then("je vois une seule demande d'authentification cross-device", function () {
 });
 
 Then(
-  "je ne peux pas encore approuver la demande d'authentification cross-device",
+  "je ne peux pas encore sélectionner la série d'emojis de la demande d'authentification cross-device",
   function () {
+    cy.contains("h1", "Vérifiez votre session").should("be.visible");
     cy.contains("En attente de votre nouvel appareil").should("be.visible");
-    cy.contains("button", "Oui").should("not.be.visible");
-    cy.contains("button", "Non").should("not.be.visible");
+    cy.get(".xda-emoji-choice").should("not.be.visible");
+    cy.contains("button", "Valider").should("not.be.visible");
   },
 );
 
 Then(
-  "je peux approuver la demande d'authentification cross-device",
+  "je peux sélectionner la série d'emojis de la demande d'authentification cross-device",
   function () {
+    cy.contains("h1", "Vérifiez votre session").should("be.visible");
     cy.contains("En attente de votre nouvel appareil").should("not.be.visible");
-    cy.contains("button", "Oui").should("be.visible");
-    cy.contains("button", "Non").should("be.visible");
+    cy.contains(
+      "Sélectionnez la série d'emojis affichée sur votre nouvel appareil",
+    ).should("be.visible");
+    cy.get(".xda-emoji-choice")
+      .should("have.length", 2)
+      .each((choice) => {
+        cy.wrap(choice).should("be.visible");
+        cy.wrap(choice).find(".xda-emoji").should("have.length", 5);
+      });
+    cy.contains("button", "Valider").should("be.visible");
+    cy.contains("button", "Aucune de ces séries ne correspond").should(
+      "be.visible",
+    );
   },
 );
+
+const getEmojiSymbols = (container: JQuery<HTMLElement>): string =>
+  container
+    .find(".xda-emoji [aria-hidden]")
+    .toArray()
+    .map((symbol) => symbol.textContent.trim())
+    .join("");
+
+When("je mémorise les emojis de la XDA", function () {
+  cy.get(".xda-emojis").should("be.visible");
+  cy.get(".xda-emojis").then((emojis) =>
+    cy.wrap(getEmojiSymbols(emojis)).as("xdaEmojis"),
+  );
+});
+
+const selectEmojiChoice = (isDisplayedOnNewDevice: boolean): void => {
+  cy.get<string>("@xdaEmojis").then((xdaEmojis) => {
+    cy.get(".xda-emoji-choice").then((choices) => {
+      const choice = choices
+        .toArray()
+        .find(
+          (element) =>
+            (getEmojiSymbols(Cypress.$(element)) === xdaEmojis) ===
+            isDisplayedOnNewDevice,
+        );
+      cy.wrap(choice).find("label").click();
+    });
+  });
+  cy.contains("button", "Valider").click();
+};
+
+When(
+  "je sélectionne la série d'emojis affichée sur le nouvel appareil",
+  function () {
+    selectEmojiChoice(true);
+  },
+);
+
+When(
+  "je sélectionne une série d'emojis différente de celle du nouvel appareil",
+  function () {
+    selectEmojiChoice(false);
+  },
+);
+
+Then(
+  "je vois que la demande d'authentification cross-device est refusée car la série d'emojis sélectionnée ne correspond pas",
+  function () {
+    cy.location("pathname").should(
+      "match",
+      /^\/api\/v2\/cross-device-authentication-requests\/[0-9a-f]{24}$/,
+    );
+    cy.contains("h1", "Connexion refusée").should("be.visible");
+    cy.contains(
+      "La série choisie ne correspond pas à celle du nouvel appareil.",
+    ).should("be.visible");
+  },
+);
+
+Then("je vois que l'authentification cross-device est refusée", function () {
+  cy.contains("h1", "Connexion refusée").should("be.visible");
+  cy.contains(
+    "La demande de connexion a été refusée depuis l'ordinateur RIE.",
+  ).should("be.visible");
+});
 
 When("j'affiche les emojis de la XDA", function () {
   cy.intercept("POST", "**/cross-device-authentication-emojis-displayed/*").as(
@@ -115,14 +193,6 @@ When("j'affiche les emojis de la XDA", function () {
   cy.contains("button", "Afficher les emojis").click();
   cy.wait("@emojisDisplayed").its("response.statusCode").should("eq", 204);
 });
-
-Then(
-  "je vois les emojis de la demande d'authentification cross-device",
-  function () {
-    cy.contains("h1", "Vérifiez votre session").should("be.visible");
-    cy.get(".xda-emojis li").should("have.length", 5);
-  },
-);
 
 Then("je vois uniquement les instructions de la XDA", function () {
   cy.contains("h1", XDA_PAGE_TITLE).should("be.visible");

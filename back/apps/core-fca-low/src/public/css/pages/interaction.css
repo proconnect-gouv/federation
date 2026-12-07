@@ -75,6 +75,63 @@
   align-items: center;
 }
 
+/* The series take the whole width, instead of the width of their emojis */
+.fr-radio-group.xda-emoji-choice {
+  display: flex;
+  align-items: center;
+  max-width: none;
+}
+
+.fr-radio-group.xda-emoji-choice input[type="radio"] ~ label {
+  flex: 1;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+  padding-left: 0;
+  background-image: none;
+}
+
+/* The DSFR draws the radio button in the background of the label, at its top:
+it is drawn in its ::before instead, a flex item centered vertically */
+.fr-radio-group.xda-emoji-choice input[type="radio"] ~ label::before {
+  position: static;
+  flex-shrink: 0;
+  margin-left: 0;
+  background-image: radial-gradient(
+    transparent 10px,
+    var(--border-action-high-blue-france) 11px,
+    transparent 12px
+  );
+}
+
+.fr-radio-group.xda-emoji-choice input[type="radio"]:checked ~ label::before {
+  background-image:
+    radial-gradient(
+      transparent 10px,
+      var(--border-active-blue-france) 11px,
+      transparent 12px
+    ),
+    radial-gradient(var(--background-active-blue-france) 5px, transparent 6px);
+}
+
+.xda-emoji-choice .xda-emojis {
+  flex: 1;
+  flex-wrap: nowrap;
+  gap: 0;
+  font-size: 2rem;
+  line-height: 2.5rem;
+}
+
+/* The emojis take the same width, so that the series are aligned as in a
+table, and long labels are hyphenated rather than overlapping their neighbors */
+.xda-emoji-choice .xda-emoji {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+
 .xda-request-item {
   border: 1px solid var(--border-default-grey);
   padding: 16px;

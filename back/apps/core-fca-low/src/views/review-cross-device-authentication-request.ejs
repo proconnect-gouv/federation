@@ -24,6 +24,21 @@
               <h1 class="fr-my-4w fr-h4">
                 Connexion refusée
               </h1>
+              <% switch (locals.rejectionReason) { case "wrong_emojis_selected": %>
+              <div class="fr-alert fr-alert--error fr-mb-2w">
+                <p>
+                  La série choisie ne correspond pas à celle du nouvel appareil.
+                  La demande a été refusée par sécurité.
+                </p>
+              </div>
+              <p>
+                Si vous êtes à l'origine de cette demande, relancez la connexion
+                sur votre nouvel appareil.
+              </p>
+              <p>
+                Sinon, signalez-le à votre service informatique.
+              </p>
+              <% break; case "rejected_by_reviewer": %>
               <p>
                 Le nouvel appareil n'a pas été autorisé à se connecter avec
                 votre compte.
@@ -32,6 +47,9 @@
                 Si vous n'êtes pas à l'origine de cette demande, signalez-le à
                 votre service informatique.
               </p>
+              <% break; default: %>
+              <p>La demande de connexion a été refusée.</p>
+              <% } %>
               <p>Vous pouvez fermer cette fenêtre.</p>
               <a
                 class="fr-link"
@@ -52,14 +70,6 @@
                 Vérifiez votre session
               </h1>
 
-              <ul
-                data-xda-status-section="verification_started emojis_displayed"
-                class="fr-raw-list fr-h2 fr-container xda-emojis fr-mb-4w"
-                aria-label="Série d'emojis"
-              >
-                <%- include('includes/xda-emojis.ejs') %>
-              </ul>
-
               <p
                 data-xda-status-section="verification_started"
                 class="fr-mb-2w fr-hidden"
@@ -72,45 +82,73 @@
                 data-xda-status-section="emojis_displayed"
                 class="fr-hidden"
               >
-                <p class="fr-mb-2w">
-                  Voyez-vous la même série d'emojis sur votre nouvel appareil ?
-                </p>
-                <div class="fr-col-12">
-                  <form
-                    class="fr-mb-2w"
-                    action="/api/v2/cross-device-authentication-requests/<%= requestId %>/approve"
-                    method="POST"
+                <form
+                  class="fr-mb-2w"
+                  action="/api/v2/cross-device-authentication-requests/<%= requestId %>/select-emojis"
+                  method="POST"
+                >
+                  <input
+                    type="hidden"
+                    name="csrfToken"
+                    value="<%= locals.csrfToken %>"
+                  />
+                  <fieldset
+                    class="fr-fieldset"
+                    id="xda-emoji-choices"
+                    aria-labelledby="xda-emoji-choices-legend"
                   >
-                    <input
-                      type="hidden"
-                      name="csrfToken"
-                      value="<%= locals.csrfToken %>"
-                    />
-                    <button
-                      class="fr-btn fr-btn--secondary btn--fullwidth"
-                      type="submit"
+                    <legend
+                      class="fr-fieldset__legend fr-text--regular"
+                      id="xda-emoji-choices-legend"
                     >
-                      Oui<span class="fr-sr-only">, les emojis sont identiques</span>
-                    </button>
-                  </form>
+                      Sélectionnez la série d'emojis affichée sur votre nouvel
+                      appareil
+                    </legend>
+                    <% emojiChoices.forEach((emojis, index) => { %>
+                    <div class="fr-fieldset__element">
+                      <div class="fr-radio-group xda-emoji-choice">
+                        <input
+                          type="radio"
+                          id="xda-emoji-choice-<%= index %>"
+                          name="choiceIndex"
+                          value="<%= index %>"
+                          required
+                        />
+                        <label class="fr-label" for="xda-emoji-choice-<%= index %>">
+                          <span class="xda-emojis">
+                            <% emojis.forEach(({ symbol, label }) => { %>
+                            <span class="xda-emoji">
+                              <span aria-hidden="true"><%= symbol %></span>
+                              <span class="fr-text--xs fr-text--regular fr-mb-0"><%= label %></span>
+                            </span>
+                            <% }) %>
+                          </span>
+                        </label>
+                      </div>
+                    </div>
+                    <% }) %>
+                  </fieldset>
+                  <button class="fr-btn btn--fullwidth" type="submit">
+                    Valider
+                  </button>
+                </form>
 
-                  <form
-                    action="/api/v2/cross-device-authentication-requests/<%= requestId %>/reject"
-                    method="POST"
+                <form
+                  action="/api/v2/cross-device-authentication-requests/<%= requestId %>/reject"
+                  method="POST"
+                >
+                  <input
+                    type="hidden"
+                    name="csrfToken"
+                    value="<%= locals.csrfToken %>"
+                  />
+                  <button
+                    class="fr-btn fr-btn--secondary btn--fullwidth"
+                    type="submit"
                   >
-                    <input
-                      type="hidden"
-                      name="csrfToken"
-                      value="<%= locals.csrfToken %>"
-                    />
-                    <button
-                      class="fr-btn fr-btn--secondary btn--fullwidth"
-                      type="submit"
-                    >
-                      Non<span class="fr-sr-only">, les emojis sont différents</span>
-                    </button>
-                  </form>
-                </div>
+                    Aucune de ces séries ne correspond
+                  </button>
+                </form>
               </div>
 
               <div data-xda-status-section="changed" class="fr-hidden">
