@@ -14,7 +14,7 @@ Fonctionnalité: Authentification cross-device (XDA)
     Et que j'entre l'email "xda@fi-rie.fr"
     Et que je clique sur le bouton de connexion
     Et que la page d'avertissement d'utilisation du hybridge s'affiche
-    Et que je clique sur le bouton "Vérifier depuis l'ordinateur RIE"
+    Et que je clique sur le bouton "Vérifier depuis le poste sécurisé"
     Et que je suis redirigé vers la page du parcours d'authentification cross-device
     Et que je mémorise l'URL de la page du parcours d'authentification cross-device
     Et un e-mail de vérification d'appareil a été envoyé à "xda@fi-rie.fr"
@@ -25,7 +25,7 @@ Fonctionnalité: Authentification cross-device (XDA)
     Et je vois les emojis de la XDA
     Et que je reviens en arrière
     Et que la page d'avertissement d'utilisation du hybridge s'affiche
-    Et que je clique sur le bouton "Vérifier depuis l'ordinateur RIE"
+    Et que je clique sur le bouton "Vérifier depuis le poste sécurisé"
     Et je suis sur l'URL mémorisée de la page du parcours d'authentification cross-device
     Et la boîte de réception contient 1 e-mail
     Et que je copie le lien contenu dans l'e-mail
@@ -75,18 +75,18 @@ Fonctionnalité: Authentification cross-device (XDA)
     Et que j'entre l'email "xda@fi-rie.fr"
     Et que je clique sur le bouton de connexion
     Et que la page d'avertissement d'utilisation du hybridge s'affiche
-    Et que je clique sur le bouton "Vérifier depuis l'ordinateur RIE"
+    Et que je clique sur le bouton "Vérifier depuis le poste sécurisé"
     Et que je suis redirigé vers la page du parcours d'authentification cross-device
     Et que j'utilise le navigateur "RIE"
     Et que je navigue sur la page fournisseur de service
-    Et que je clique sur le bouton "Vérifier les demandes de connexion depuis un autre appareil"
+    Et que je clique sur le bouton "Voir les appareils en attente de vérification"
     Et que je me connecte au FI RIE avec l'email "xda@fi-rie.fr"
     Alors je vois une seule demande d'authentification cross-device
 
-  Scénario: Le bouton Vérifier depuis l'ordinateur RIE n'est pas affiché si le FS n'a pas activé l'authentification cross-device
+  Scénario: Le bouton Vérifier depuis le poste sécurisé n'est pas affiché si le FS n'a pas activé l'authentification cross-device
     Etant donné que je navigue sur la page fournisseur de service "second FS"
     Et que je clique sur le bouton ProConnect
     Et que j'entre l'email "xda@fi-rie.fr"
     Quand je clique sur le bouton de connexion
     Alors la page d'avertissement d'utilisation du hybridge s'affiche
-    Et le bouton "Vérifier depuis l'ordinateur RIE" n'est pas affiché
+    Et le bouton "Vérifier depuis le poste sécurisé" n'est pas affiché

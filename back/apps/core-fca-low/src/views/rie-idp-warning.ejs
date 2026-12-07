@@ -18,19 +18,19 @@
               Authentification hors RIE
             </h1>
             <p>
-              Vous semblez être sur <strong>le réseau Internet.</strong><br />
+              Vous ne semblez pas être sur <strong>le Réseau Interministériel de l’État (RIE)</strong>.<br />
               Votre portail d'authentification habituel pourrait ne pas être disponible.
             </p>
-            
+
             <% if (locals.isXdaEnabled) { %>
             <p>
               Pour vous connecter, vous pouvez :
             </p>
             <ul>
               <li><strong>activer votre VPN</strong> sur cet appareil et continuer.</li>
-              <li><strong>vérifier ce nouvel appareil depuis une session ProConnect sur votre ordinateur RIE</strong> (celui de votre bureau)</li>
+              <li><strong>vérifier ce nouvel appareil depuis votre poste sécurisé (ordinateur RIE ou smartphone Néo)</strong></li>
             </ul>
-            
+
             <% } else { %>
             <p>
               Pour vous connecter, il vous faut <strong>activer votre VPN</strong> sur cet appareil et continuer.
@@ -70,7 +70,7 @@
                   />
 
                   <button class="fr-btn btn--fullwidth fr-btn--tertiary-no-outline" type="submit">
-                    Vérifier depuis l'ordinateur RIE
+                    Vérifier depuis le poste sécurisé
                   </button>
                 </form>
               <% } %>

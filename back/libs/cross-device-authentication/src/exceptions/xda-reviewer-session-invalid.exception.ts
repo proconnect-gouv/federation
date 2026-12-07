@@ -10,7 +10,7 @@ export class XdaReviewerSessionInvalid extends XdaBaseException {
   public error_description =
     "the session that approved the cross device authentication request cannot be shared";
 
-  public title = "Session de l’ordinateur RIE indisponible";
+  public title = "Session du poste sécurisé indisponible";
   public description =
-    "La session ProConnect qui a validé cette demande sur votre ordinateur RIE n’est plus active ou ne correspond pas à votre connexion. Recommencez la vérification de connexion en initiant une connexion depuis le service.";
+    "L’ordinateur sécurisé qui a validé cette demande n’est plus actif ou ne correspond pas à votre connexion. Veuillez recommencer en revenant sur le service.";
 }

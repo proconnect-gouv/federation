@@ -3,7 +3,7 @@
   data-request-id="<%= notReviewedRequest.id %>"
 >
   <div class="fr-col-10">
-    <h2 class="fr-h5">Demande de connexion</h2>
+    <h2 class="fr-h5">Appareil à vérifier</h2>
     <p class="xda-details fr-mb-2w">
       Navigateur : <strong><%= notReviewedRequest.device %></strong><br />
       Date : <strong>le <time
@@ -21,8 +21,8 @@
       <input type="hidden" name="csrfToken" value="<%= locals.csrfToken %>" />
       <button type="submit" class="fr-btn fr-btn--secondary btn--fullwidth">
         Vérifier<span class="fr-sr-only">
-          la demande de connexion à <%= notReviewedRequest.spName %> depuis
-          <%= notReviewedRequest.device %></span>
+          l’appareil <%= notReviewedRequest.device %> pour se connecter à <%= notReviewedRequest.spName %>
+          </span>
       </button>
     </form>
   </div>
