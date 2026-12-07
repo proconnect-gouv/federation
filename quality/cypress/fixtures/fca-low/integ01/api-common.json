@@ -18,10 +18,6 @@
     "method": "GET",
     "url": "https://fca.integ01.dev-agentconnect.fr/api/v2/.well-known/openid-configuration"
   },
-  "livez": {
-    "method": "GET",
-    "url": "https://fca.integ01.dev-agentconnect.fr/api/v2/livez"
-  },
   "readyz": {
     "method": "GET",
     "url": "https://fca.integ01.dev-agentconnect.fr/api/v2/readyz"
@@ -30,14 +26,6 @@
     "method": "GET",
     "url": "https://fca.integ01.dev-agentconnect.fr/api/v2/readyz",
     "qs": {
-      "verbose": ""
-    }
-  },
-  "readyz-excludes": {
-    "method": "GET",
-    "url": "https://fca.integ01.dev-agentconnect.fr/api/v2/readyz",
-    "qs": {
-      "exclude": ["api-entreprise", "hyyyperbridge"],
       "verbose": ""
     }
   },

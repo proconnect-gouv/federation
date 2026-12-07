@@ -86,10 +86,6 @@
     "method": "POST",
     "url": "https://core-fca-low.docker.dev-franceconnect.fr/api/v2/token"
   },
-  "livez": {
-    "method": "GET",
-    "url": "https://core-fca-low.docker.dev-franceconnect.fr/api/v2/livez"
-  },
   "readyz": {
     "method": "GET",
     "url": "https://core-fca-low.docker.dev-franceconnect.fr/api/v2/readyz"
@@ -98,14 +94,6 @@
     "method": "GET",
     "url": "https://core-fca-low.docker.dev-franceconnect.fr/api/v2/readyz",
     "qs": {
-      "verbose": ""
-    }
-  },
-  "readyz-excludes": {
-    "method": "GET",
-    "url": "https://core-fca-low.docker.dev-franceconnect.fr/api/v2/readyz",
-    "qs": {
-      "exclude": ["api-entreprise", "hyyyperbridge"],
       "verbose": ""
     }
   },
