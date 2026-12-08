@@ -20,7 +20,7 @@
   "devDependencies": {
     "@tsconfig/strictest": "2.0.9",
     "@types/amqplib": "0.10.8",
-    "@types/node": "24.19.2",
+    "@types/node": "24.19.4",
     "prettier": "3.10.1",
     "typescript": "7.0.2"
   },
