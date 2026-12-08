@@ -6,14 +6,28 @@ const RIE_IDP_WARNING_PAGE_TITLE = "Authentification hors RIE";
 const XDA_PAGE_TITLE =
   "Vérifier votre nouvel appareil depuis le poste sécurisé";
 
+const loginToRieIdp = (email: string, acr?: string) => {
+  cy.get("#email-input").clearThenType(email);
+  cy.get('[data-testid="interaction-connection-button"]').click();
+  cy.contains("h1", RIE_IDP_WARNING_PAGE_TITLE).should("be.visible");
+  cy.contains("button", "Continuer").click();
+  if (acr) {
+    cy.get('input[name="acr"]').type(`{selectAll}${acr}`, { force: true });
+  }
+  cy.get("button[type='submit']").click();
+};
+
 When(
   "je me connecte au FI RIE avec l'email {string}",
   function (email: string) {
-    cy.get("#email-input").clearThenType(email);
-    cy.get('[data-testid="interaction-connection-button"]').click();
-    cy.contains("h1", RIE_IDP_WARNING_PAGE_TITLE).should("be.visible");
-    cy.contains("button", "Continuer").click();
-    cy.get("button[type='submit']").click();
+    loginToRieIdp(email);
+  },
+);
+
+When(
+  "je me connecte au FI RIE avec l'email {string} et le niveau de sécurité {string}",
+  function (email: string, acr: string) {
+    loginToRieIdp(email, acr);
   },
 );
 

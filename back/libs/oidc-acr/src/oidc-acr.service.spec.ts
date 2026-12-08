@@ -6,6 +6,13 @@ import { Test, TestingModule } from "@nestjs/testing";
 import { OidcAcrService } from "./oidc-acr.service";
 import { ExtendedInteraction } from "./oidc-acr.type";
 
+type GetInteractionAcrParams = Parameters<
+  OidcAcrService["getInteractionAcr"]
+>[0];
+type IsEssentialAcrSatisfiedUserSession = Parameters<
+  OidcAcrService["isEssentialAcrSatisfied"]
+>[1];
+
 describe("OidcAcrService", () => {
   let service: OidcAcrService;
 
@@ -41,6 +48,7 @@ describe("OidcAcrService", () => {
         "eidas3",
         "eidas0-mfa",
         "eidas1-mfa",
+        "https://proconnect.gouv.fr/assurance/certification-dirigeant",
       ],
       acrValuesThatRequireNewSession: ["eidas2", "eidas3"],
       defaultIdpId: "defaultIdpId",
@@ -50,7 +58,8 @@ describe("OidcAcrService", () => {
   describe("getInteractionAcr()", () => {
     it("should return undefined if essential ACR requirement is not satisfied", () => {
       // Given
-      const sessionDataMock: UserSession = {
+      const sessionDataMock: GetInteractionAcrParams = {
+        isCrossDeviceAuthenticated: false,
         spEssentialAcr: "eidas1",
         idpAcr: "eidas0",
       };
@@ -64,7 +73,8 @@ describe("OidcAcrService", () => {
 
     it("should return the IdP ACR if essential ACR is satisfied", () => {
       // Given
-      const sessionDataMock: UserSession = {
+      const sessionDataMock: GetInteractionAcrParams = {
+        isCrossDeviceAuthenticated: false,
         spEssentialAcr: "eidas0 eidas1",
         idpAcr: "eidas0",
       };
@@ -78,7 +88,8 @@ describe("OidcAcrService", () => {
 
     it("should return 'eidas1' if IdP ACR is unsupported", () => {
       // Given
-      const sessionDataMock: UserSession = {
+      const sessionDataMock: GetInteractionAcrParams = {
+        isCrossDeviceAuthenticated: false,
         spEssentialAcr: undefined,
         idpAcr: "unknown",
       };
@@ -92,7 +103,8 @@ describe("OidcAcrService", () => {
 
     it("should return 'eidas1-mfa' if essential ACR is 'eidas1-mfa' and ACR is unsupported and email is verified by PCF", () => {
       // Given
-      const sessionDataMock: UserSession = {
+      const sessionDataMock: GetInteractionAcrParams = {
+        isCrossDeviceAuthenticated: false,
         spEssentialAcr: "eidas1-mfa",
         idpAcr: "unknown",
         isEmailVerifiedByPcf: true,
@@ -107,7 +119,8 @@ describe("OidcAcrService", () => {
 
     it("should return 'eidas0-mfa' if essential ACR is 'eidas0-mfa' and email is verified by PCF", () => {
       // Given
-      const sessionDataMock: UserSession = {
+      const sessionDataMock: GetInteractionAcrParams = {
+        isCrossDeviceAuthenticated: false,
         spEssentialAcr: "eidas0-mfa",
         idpAcr: "eidas0",
         isEmailVerifiedByPcf: true,
@@ -122,7 +135,8 @@ describe("OidcAcrService", () => {
 
     it("should return undefined if essential ACR is 'eidas2' and email is verified by PCF", () => {
       // Given
-      const sessionDataMock: UserSession = {
+      const sessionDataMock: GetInteractionAcrParams = {
+        isCrossDeviceAuthenticated: false,
         spEssentialAcr: "eidas2",
         idpAcr: "eidas1",
         isEmailVerifiedByPcf: true,
@@ -133,6 +147,83 @@ describe("OidcAcrService", () => {
 
       // Then
       expect(result).toBeUndefined();
+    });
+
+    describe("with a cross-device authenticated session", () => {
+      it.each([
+        ["eidas2", "eidas1-mfa"],
+        ["eidas3", "eidas1-mfa"],
+        ["eidas1-mfa", "eidas1-mfa"],
+        ["eidas1", "eidas1"],
+        ["eidas0", "eidas0"],
+        ["unknown", "eidas1"],
+        [
+          "https://proconnect.gouv.fr/assurance/certification-dirigeant",
+          "https://proconnect.gouv.fr/assurance/certification-dirigeant",
+        ],
+      ])(
+        "should cap the IdP ACR '%s' of the reviewer to '%s'",
+        (idpAcr, expectedAcr) => {
+          // Given
+          const sessionDataMock: GetInteractionAcrParams = {
+            spEssentialAcr: undefined,
+            idpAcr,
+            isCrossDeviceAuthenticated: true,
+          };
+
+          // When
+          const result = service.getInteractionAcr(sessionDataMock);
+
+          // Then
+          expect(result).toBe(expectedAcr);
+        },
+      );
+
+      it("should satisfy an essential 'eidas1-mfa' ACR with a capped 'eidas3' IdP ACR", () => {
+        // Given
+        const sessionDataMock: GetInteractionAcrParams = {
+          spEssentialAcr: "eidas1-mfa",
+          idpAcr: "eidas3",
+          isCrossDeviceAuthenticated: true,
+        };
+
+        // When
+        const result = service.getInteractionAcr(sessionDataMock);
+
+        // Then
+        expect(result).toBe("eidas1-mfa");
+      });
+
+      it("should return undefined if essential ACR is 'eidas2' and IdP ACR is 'eidas2'", () => {
+        // Given
+        const sessionDataMock: GetInteractionAcrParams = {
+          spEssentialAcr: "eidas2",
+          idpAcr: "eidas2",
+          isCrossDeviceAuthenticated: true,
+        };
+
+        // When
+        const result = service.getInteractionAcr(sessionDataMock);
+
+        // Then
+        expect(result).toBeUndefined();
+      });
+
+      it("should return 'eidas1-mfa' if essential ACR is 'eidas1-mfa', IdP ACR is 'eidas1' and email is verified by PCF", () => {
+        // Given
+        const sessionDataMock: GetInteractionAcrParams = {
+          spEssentialAcr: "eidas1-mfa",
+          idpAcr: "eidas1",
+          isEmailVerifiedByPcf: true,
+          isCrossDeviceAuthenticated: true,
+        };
+
+        // When
+        const result = service.getInteractionAcr(sessionDataMock);
+
+        // Then
+        expect(result).toBe("eidas1-mfa");
+      });
     });
   });
 
@@ -383,7 +474,8 @@ describe("OidcAcrService", () => {
         idpAcr: "eidas1",
         isEmailVerifiedByPcf: false,
         idpAmr: ["pwd"],
-      } as Pick<UserSession, "idpAcr" | "isEmailVerifiedByPcf" | "idpAmr">;
+        isCrossDeviceAuthenticated: false,
+      } as IsEssentialAcrSatisfiedUserSession;
 
       // When
       const result = service.isEssentialAcrSatisfied(
@@ -416,7 +508,8 @@ describe("OidcAcrService", () => {
         idpAcr: "eidas1",
         isEmailVerifiedByPcf: true,
         idpAmr: ["pwd"],
-      } as Pick<UserSession, "idpAcr" | "isEmailVerifiedByPcf" | "idpAmr">;
+        isCrossDeviceAuthenticated: false,
+      } as IsEssentialAcrSatisfiedUserSession;
 
       // When
       const result = service.isEssentialAcrSatisfied(
@@ -449,7 +542,8 @@ describe("OidcAcrService", () => {
         idpAcr: "eidas2",
         isEmailVerifiedByPcf: true,
         idpAmr: ["pwd"],
-      } as Pick<UserSession, "idpAcr" | "isEmailVerifiedByPcf" | "idpAmr">;
+        isCrossDeviceAuthenticated: false,
+      } as IsEssentialAcrSatisfiedUserSession;
 
       // When
       const result = service.isEssentialAcrSatisfied(
@@ -482,7 +576,41 @@ describe("OidcAcrService", () => {
         idpAcr: "eidas1",
         isEmailVerifiedByPcf: true,
         idpAmr: ["pwd"],
-      } as Pick<UserSession, "idpAcr" | "isEmailVerifiedByPcf" | "idpAmr">;
+        isCrossDeviceAuthenticated: false,
+      } as IsEssentialAcrSatisfiedUserSession;
+
+      // When
+      const result = service.isEssentialAcrSatisfied(
+        interactionMock,
+        userSessionMock,
+      );
+
+      // Then
+      expect(result).toBe(true);
+    });
+    it("should take the cross-device authentication ACR cap into account", () => {
+      // Given
+      const interactionMock = {
+        uid: "123",
+        params: {},
+        prompt: {
+          name: "login",
+          reasons: ["essential_acr"],
+          details: {
+            acr: {
+              essential: true,
+              value: "eidas1-mfa",
+            },
+          },
+        },
+      } as unknown as ExtendedInteraction;
+
+      const userSessionMock = {
+        idpAcr: "eidas2",
+        isEmailVerifiedByPcf: false,
+        idpAmr: ["pwd"],
+        isCrossDeviceAuthenticated: true,
+      } as IsEssentialAcrSatisfiedUserSession;
 
       // When
       const result = service.isEssentialAcrSatisfied(

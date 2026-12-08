@@ -15,6 +15,10 @@ export class OidcAcrService {
     eidas1: "eidas1-mfa",
     eidas0: "eidas0-mfa",
   };
+  // A cross-device authenticated requester did not authenticate on its own
+  // device: the reviewer's ACR is capped for the requester
+  crossDeviceAuthenticationMaxAcr = "eidas1-mfa";
+  acrValuesAboveXdaMaxAcr = ["eidas2", "eidas3"];
   constructor(
     private readonly config: ConfigService,
     private readonly logger: LoggerService,
@@ -28,9 +32,14 @@ export class OidcAcrService {
     spEssentialAcr,
     isEmailVerifiedByPcf,
     idpAmr,
+    isCrossDeviceAuthenticated,
   }: Pick<
     UserSession,
-    "idpAcr" | "spEssentialAcr" | "isEmailVerifiedByPcf" | "idpAmr"
+    | "idpAcr"
+    | "spEssentialAcr"
+    | "isEmailVerifiedByPcf"
+    | "idpAmr"
+    | "isCrossDeviceAuthenticated"
   >): string | undefined {
     const spEssentialAcrValues = spEssentialAcr?.split(" ") || [];
     const { supportedAcrValues } =
@@ -41,6 +50,13 @@ export class OidcAcrService {
       // If the IdP's ACR value is not supported, fallback to 'eidas1'
       // Note: Some IdPs, especially from Fonction Publique Territoriale, may use lower ACRs
       supportedIdpAcr = "eidas1";
+    }
+
+    if (
+      isCrossDeviceAuthenticated &&
+      this.acrValuesAboveXdaMaxAcr.includes(supportedIdpAcr)
+    ) {
+      supportedIdpAcr = this.crossDeviceAuthenticationMaxAcr;
     }
 
     if (
@@ -138,7 +154,10 @@ export class OidcAcrService {
     interaction: ExtendedInteraction,
     userSession: Pick<
       UserSession,
-      "idpAcr" | "isEmailVerifiedByPcf" | "idpAmr"
+      | "idpAcr"
+      | "isEmailVerifiedByPcf"
+      | "idpAmr"
+      | "isCrossDeviceAuthenticated"
     >,
   ) {
     const areThereEssentialAcrRequested =
@@ -157,6 +176,7 @@ export class OidcAcrService {
       spEssentialAcr,
       isEmailVerifiedByPcf: userSession.isEmailVerifiedByPcf,
       idpAmr: userSession.idpAmr,
+      isCrossDeviceAuthenticated: userSession.isCrossDeviceAuthenticated,
     });
 
     if (!interactionAcr) {

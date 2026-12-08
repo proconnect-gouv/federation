@@ -379,6 +379,10 @@ describe("InteractionController", () => {
         userSessionService,
       );
 
+      expect(oidcAcrMock.isEssentialAcrSatisfied).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ isCrossDeviceAuthenticated: true }),
+      );
       expect(userSessionService.clear).toHaveBeenCalled();
       expect(res.redirect).not.toHaveBeenCalledWith(
         "/prefix/interaction/interaction123/verify",
@@ -577,7 +581,7 @@ describe("InteractionController", () => {
       );
     });
 
-    it("should compute the amr of a cross-device authenticated session", async () => {
+    it("should compute the acr and the amr of a cross-device authenticated session", async () => {
       const req = {} as Request;
       const res: Partial<Response> = { redirect: jest.fn() };
       const userSessionService = {
@@ -604,6 +608,12 @@ describe("InteractionController", () => {
         userSessionService,
       );
 
+      expect(oidcAcrMock.getInteractionAcr).toHaveBeenCalledWith({
+        idpAcr: "eidas1",
+        idpAmr: ["pwd"],
+        isEmailVerifiedByPcf: true,
+        isCrossDeviceAuthenticated: true,
+      });
       expect(oidcAcrMock.getInteractionAmr).toHaveBeenCalledWith({
         idpAmr: ["pwd"],
         isEmailVerifiedByPcf: true,

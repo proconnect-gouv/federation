@@ -311,6 +311,7 @@ export class InteractionController {
       spEssentialAcr,
       isEmailVerifiedByPcf,
       idpAmr,
+      isCrossDeviceAuthenticated,
     });
 
     if (!interactionAcr) {
