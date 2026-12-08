@@ -5,13 +5,16 @@ import {
 } from "#libs/ip-geolocation";
 import { LoggerService } from "#libs/logger";
 import { MailerService } from "#libs/mailer";
+import { RateLimiterService } from "#libs/rate-limiter";
 import { getConfigMock } from "#mocks/config";
 import { getLoggerMock } from "#mocks/logger";
 import { getMailerServiceMock } from "#mocks/mailer";
 import { getModelToken } from "@nestjs/mongoose";
 import { Test, TestingModule } from "@nestjs/testing";
+import { RateLimiterRes } from "rate-limiter-flexible";
 import { CrossDeviceAuthenticationService } from "./cross-device-authentication.service";
 import { RequestStatus } from "./enums";
+import { XdaTooManyRequests } from "./exceptions";
 
 const notExpiredFilter = {
   $or: [
@@ -40,6 +43,10 @@ describe(CrossDeviceAuthenticationService.name, () => {
   const loggerMock = getLoggerMock();
   const mailerMock = getMailerServiceMock();
   const ipGeolocationMock = { getLocation: jest.fn() };
+  const rateLimiterMock = {
+    consume: jest.fn(),
+    reward: jest.fn(),
+  };
   const emojiAlphabet = [
     { symbol: "🐶", label: "Chien" },
     { symbol: "🐱", label: "Chat" },
@@ -79,6 +86,7 @@ describe(CrossDeviceAuthenticationService.name, () => {
         { provide: LoggerService, useValue: loggerMock },
         { provide: MailerService, useValue: mailerMock },
         { provide: IpGeolocationService, useValue: ipGeolocationMock },
+        { provide: RateLimiterService, useValue: rateLimiterMock },
       ],
     })
       .overrideProvider(ConfigService)
@@ -108,6 +116,7 @@ describe(CrossDeviceAuthenticationService.name, () => {
 
     beforeEach(() => {
       jest.useFakeTimers({ now: new Date("2026-01-01T10:00:00.000Z") });
+      rateLimiterMock.consume.mockResolvedValue({});
     });
 
     afterEach(() => {
@@ -138,6 +147,85 @@ describe(CrossDeviceAuthenticationService.name, () => {
       expect(modelMock.updateOne).not.toHaveBeenCalled();
       expect(ipGeolocationMock.getLocation).not.toHaveBeenCalled();
       expect(result).toEqual({ _id: "existing-request-id" });
+    });
+
+    it("should not count against the rate limits when an existing request is returned", async () => {
+      modelMock.findOne.mockResolvedValue({ _id: "existing-request-id" });
+
+      await service.findOrCreateRequest(params);
+
+      expect(rateLimiterMock.consume).not.toHaveBeenCalled();
+    });
+
+    it("should consume the not reviewed requests limit, then the created requests limit, for the lowercased email before creating a request", async () => {
+      modelMock.findOne.mockResolvedValue(null);
+      modelMock.insertOne.mockResolvedValue({ _id: "request-id" });
+
+      await service.findOrCreateRequest(params);
+
+      expect(rateLimiterMock.consume).toHaveBeenNthCalledWith(
+        1,
+        "rate-limiter-xda-not-reviewed-requests",
+        "user@example.com",
+      );
+      expect(rateLimiterMock.consume).toHaveBeenNthCalledWith(
+        2,
+        "rate-limiter-xda-create-request",
+        "user@example.com",
+      );
+      expect(rateLimiterMock.consume.mock.invocationCallOrder[1]).toBeLessThan(
+        modelMock.insertOne.mock.invocationCallOrder[0],
+      );
+      expect(rateLimiterMock.reward).not.toHaveBeenCalled();
+      expect(modelMock.insertOne).toHaveBeenCalledTimes(1);
+    });
+
+    it("should throw without consuming the created requests limit when the user has too many not reviewed requests", async () => {
+      modelMock.findOne.mockResolvedValue(null);
+      rateLimiterMock.consume.mockRejectedValueOnce(new RateLimiterRes());
+
+      await expect(service.findOrCreateRequest(params)).rejects.toThrow(
+        XdaTooManyRequests,
+      );
+
+      expect(loggerMock.warn).toHaveBeenCalledWith({
+        code: "xda-too-many-not-reviewed-requests",
+      });
+      expect(rateLimiterMock.consume).toHaveBeenCalledTimes(1);
+      expect(rateLimiterMock.reward).not.toHaveBeenCalled();
+      expect(modelMock.insertOne).not.toHaveBeenCalled();
+      expect(mailerMock.sendMail).not.toHaveBeenCalled();
+    });
+
+    it("should throw when the user created too many requests recently", async () => {
+      modelMock.findOne.mockResolvedValue(null);
+      rateLimiterMock.consume
+        .mockResolvedValueOnce({})
+        .mockRejectedValueOnce(new RateLimiterRes());
+
+      await expect(service.findOrCreateRequest(params)).rejects.toThrow(
+        XdaTooManyRequests,
+      );
+
+      expect(loggerMock.warn).toHaveBeenCalledWith({
+        code: "xda-too-many-requests-created",
+      });
+      expect(rateLimiterMock.reward).not.toHaveBeenCalled();
+      expect(modelMock.insertOne).not.toHaveBeenCalled();
+      expect(mailerMock.sendMail).not.toHaveBeenCalled();
+    });
+
+    it("should not create the request when the rate limiter fails", async () => {
+      const error = new Error("Redis down");
+      modelMock.findOne.mockResolvedValue(null);
+      rateLimiterMock.consume.mockRejectedValue(error);
+
+      await expect(service.findOrCreateRequest(params)).rejects.toThrow(
+        XdaTooManyRequests,
+      );
+
+      expect(modelMock.insertOne).not.toHaveBeenCalled();
+      expect(mailerMock.sendMail).not.toHaveBeenCalled();
     });
 
     it("should store a created request when there is no recent request", async () => {
@@ -601,6 +689,10 @@ describe(CrossDeviceAuthenticationService.name, () => {
         reviewerSessionId: "reviewer-session-id",
       });
       expectTrackedOnce("FC_CROSS_DEVICE_AUTHENTICATION_APPROVED", requestId);
+      expect(rateLimiterMock.reward).toHaveBeenCalledWith(
+        "rate-limiter-xda-not-reviewed-requests",
+        "user@example.com",
+      );
       expect(result).toBe(true);
     });
 
@@ -619,6 +711,10 @@ describe(CrossDeviceAuthenticationService.name, () => {
         updatedAt: new Date("2026-01-01T10:00:00.000Z"),
       });
       expectTrackedOnce("FC_CROSS_DEVICE_AUTHENTICATION_REJECTED", requestId);
+      expect(rateLimiterMock.reward).toHaveBeenCalledWith(
+        "rate-limiter-xda-not-reviewed-requests",
+        "user@example.com",
+      );
       expect(result).toBe(true);
     });
 
@@ -634,6 +730,7 @@ describe(CrossDeviceAuthenticationService.name, () => {
 
       expect(result).toBe(false);
       expect(loggerMock.track).not.toHaveBeenCalled();
+      expect(rateLimiterMock.reward).not.toHaveBeenCalled();
     });
 
     it("should return false without querying when the id is not a valid ObjectId", async () => {

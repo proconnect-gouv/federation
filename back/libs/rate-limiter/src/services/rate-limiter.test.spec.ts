@@ -100,4 +100,24 @@ describe("RateLimiterService", () => {
       ).toThrow("Rate limiter not found for key prefix: UNKNOWN_PREFIX");
     });
   });
+
+  describe("reward", () => {
+    it("should give one point back to the key", async () => {
+      // Given
+      await service.consume(
+        RateLimiterKeyPrefix.VERIFY_EMAIL_TOKEN,
+        "user-key",
+      );
+
+      // When
+      await service.reward(RateLimiterKeyPrefix.VERIFY_EMAIL_TOKEN, "user-key");
+
+      // Then
+      const result = await service.consume(
+        RateLimiterKeyPrefix.VERIFY_EMAIL_TOKEN,
+        "user-key",
+      );
+      expect(result).toMatchObject({ consumedPoints: 1, remainingPoints: 0 });
+    });
+  });
 });
