@@ -1,5 +1,6 @@
 import { LoggerModule } from "#libs/logger";
 import { MailerModule } from "#libs/mailer";
+import { RateLimiterModule } from "#libs/rate-limiter";
 import { Module } from "@nestjs/common";
 import { MongooseModule } from "@nestjs/mongoose";
 import { CrossDeviceAuthenticationService } from "./cross-device-authentication.service";
@@ -15,6 +16,7 @@ import { CrossDeviceAuthenticationRequestSchema } from "./schemas";
         schema: CrossDeviceAuthenticationRequestSchema,
       },
     ]),
+    RateLimiterModule,
   ],
   providers: [CrossDeviceAuthenticationService],
   exports: [CrossDeviceAuthenticationService],

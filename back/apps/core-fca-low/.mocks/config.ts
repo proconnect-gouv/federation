@@ -180,6 +180,16 @@ const TEST_CONFIG: CoreFcaConfig = {
         points: 10,
         duration: 5 * 60,
       },
+      {
+        keyPrefix: RateLimiterKeyPrefix.XDA_CREATE_REQUEST,
+        points: 5,
+        duration: 15 * 60,
+      },
+      {
+        keyPrefix: RateLimiterKeyPrefix.XDA_NOT_REVIEWED_REQUESTS,
+        points: 5,
+        duration: 60 * 60,
+      },
     ],
   },
   Redis: {

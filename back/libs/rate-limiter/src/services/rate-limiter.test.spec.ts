@@ -9,6 +9,7 @@ import { RateLimiterService } from "./rate-limiter.service";
 jest.mock("rate-limiter-flexible", () => ({
   RateLimiterRedis: jest.fn().mockImplementation(() => ({
     consume: jest.fn(),
+    reward: jest.fn(),
     delete: jest.fn(),
   })),
 }));
@@ -88,6 +89,21 @@ describe("RateLimiterService", () => {
       expect(() =>
         service.consume("UNKNOWN_PREFIX" as RateLimiterKeyPrefix, "user-key"),
       ).toThrow("Rate limiter not found for key prefix: UNKNOWN_PREFIX");
+    });
+  });
+
+  describe("reward", () => {
+    it("should give one point back on the matching rate limiter", async () => {
+      // Given
+      service.onModuleInit();
+      const rateLimiterInstance = (RateLimiterRedis as jest.Mock).mock
+        .results[0].value;
+
+      // When
+      await service.reward(keyPrefix, "user-key");
+
+      // Then
+      expect(rateLimiterInstance.reward).toHaveBeenCalledWith("user-key", 1);
     });
   });
 
