@@ -1,4 +1,3 @@
-<% const isXdaEnabled = locals.messages.values && `${messages.values[0].isXdaEnabled}` === 'true'; %>
 <details>
   <summary id="open-custom-configuration">Configuration avancée</summary>
   <section class="mb-3 row">
@@ -13,7 +12,7 @@
           id="isXdaEnabledTrue"
           name="isXdaEnabled"
           value="true"
-          <% if (isXdaEnabled) { %>checked<% } %>
+          <% if (locals.messages.values && `${messages.values[0].isXdaEnabled}` === 'true') { %>checked<% } %>
           required
         />
         <label class="form-check-label" for="isXdaEnabledTrue">oui</label>
@@ -25,7 +24,7 @@
           id="isXdaEnabledFalse"
           name="isXdaEnabled"
           value="false"
-          <% if (!isXdaEnabled) { %>checked<% } %>
+          <% if (!locals.messages.values || `${messages.values[0].isXdaEnabled}` !== 'true') { %>checked<% } %>
           required
         />
         <label class="form-check-label" for="isXdaEnabledFalse">non</label>
