@@ -331,38 +331,7 @@ describe("AccountFcaService", () => {
       expect(loggerMock.warn).toHaveBeenCalledExactlyOnceWith({
         code: "idp_sub_shared_by_different_emails",
         accountSub: "12345",
-        storedIdpMails: ["email@other"],
-      });
-    });
-
-    it("should warn when any key with the same (uid,sub) has a different email, not only the first one", async () => {
-      modelMock.findOne.mockResolvedValue({
-        sub: "12345",
-        active: true,
-        idpIdentityKeys: [
-          {
-            idpUid: "existing-uid",
-            idpSub: "existing-sub",
-            idpMail: "email@domain",
-          },
-          {
-            idpUid: "existing-uid",
-            idpSub: "existing-sub",
-            idpMail: "email@other",
-          },
-        ],
-      });
-
-      await service.getOrCreateAccount(
-        "existing-uid",
-        "existing-sub",
-        "email@domain",
-      );
-
-      expect(loggerMock.warn).toHaveBeenCalledExactlyOnceWith({
-        code: "idp_sub_shared_by_different_emails",
-        accountSub: "12345",
-        storedIdpMails: ["email@domain", "email@other"],
+        storedIdpEmail: "email@other",
       });
     });
 

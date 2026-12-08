@@ -99,20 +99,18 @@ export class AccountFcaService {
     idpSub: string,
     idpMail: string,
   ) {
-    const storedIdpMails = account.idpIdentityKeys
-      .filter((key) => key.idpUid === idpUid && key.idpSub === idpSub)
-      .map((key) => key.idpMail)
-      .filter(Boolean);
+    const storedIdpEmail = account.idpIdentityKeys.find(
+      (key) => key.idpUid === idpUid && key.idpSub === idpSub,
+    )?.idpMail;
 
-    const hasKeyWithDifferentEmail = storedIdpMails.some(
-      (storedIdpMail) => storedIdpMail.toLowerCase() !== idpMail.toLowerCase(),
-    );
-
-    if (hasKeyWithDifferentEmail) {
+    if (
+      storedIdpEmail &&
+      storedIdpEmail.toLowerCase() !== idpMail.toLowerCase()
+    ) {
       this.logger.warn({
         code: "idp_sub_shared_by_different_emails",
         accountSub: account.sub,
-        storedIdpMails,
+        storedIdpEmail,
       });
     }
   }
