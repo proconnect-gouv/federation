@@ -161,6 +161,7 @@ describe("CrossDeviceAuthenticationController", () => {
           status: RequestStatus.VERIFICATION_STARTED,
           emojis: ["😀", "😎", "🤖", "👾"],
           hasEmailBeenSentSuccessfully: true,
+          email: "user@example.com",
         },
       );
 
@@ -184,6 +185,7 @@ describe("CrossDeviceAuthenticationController", () => {
           status: RequestStatus.VERIFICATION_STARTED,
           emojis: ["😀", "😎", "🤖", "👾"],
           hasEmailBeenSentSuccessfully: true,
+          email: "user@example.com",
           xdaLink: "https://proconnect.gouv.fr/xda",
         },
       );

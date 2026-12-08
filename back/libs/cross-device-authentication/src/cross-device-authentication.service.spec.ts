@@ -279,11 +279,12 @@ describe(CrossDeviceAuthenticationService.name, () => {
       });
     });
 
-    it("should return the status, the emojis and whether the email was sent", async () => {
+    it("should return the status, the emojis, the email and whether the email was sent", async () => {
       modelMock.findOne.mockResolvedValue({
         status: "verification_started",
         emojis: ["🐱", "🐶"],
         hasEmailBeenSentSuccessfully: false,
+        email: "user@example.com",
       });
 
       const result = await service.getRequestForRequester({
@@ -295,6 +296,7 @@ describe(CrossDeviceAuthenticationService.name, () => {
         status: "verification_started",
         emojis,
         hasEmailBeenSentSuccessfully: false,
+        email: "user@example.com",
       });
     });
 
