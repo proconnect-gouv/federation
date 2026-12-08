@@ -19,6 +19,6 @@
     "skipLibCheck": true
   },
   "files": ["global.d.ts"],
-  "include": ["*.js", "*.ts", "libs/**/*.ts", "apps/**/*.ts"],
+  "include": ["*.js", "*.ts", "libs/**/*.ts", "apps/**/*.ts", "testing/**/*.ts"],
   "exclude": ["node_modules", "dist", "coverage", "scripts"]
 }
