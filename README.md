@@ -209,22 +209,6 @@ cd $PC_ROOT/federation/admin
 npm run test:e2e:studio
 ```
 
-### Run all quality tests for PCF Core
-
-```bash
-dks switch medium
-cd $PC_ROOT/federation/quality
-npm run test:e2e:chrome-desktop -- --env tags='not @hybridge and not @ignore'
-```
-
-### Run all quality tests for PCF Hybridge
-
-```bash
-dks switch hybridge
-cd $PC_ROOT/federation/quality
-npm run test:e2e:chrome-desktop -- --env tags='@hybridge'
-```
-
 ## Visualization Tests
 
 ```bash
