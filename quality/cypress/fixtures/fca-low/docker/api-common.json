@@ -1,16 +1,5 @@
 {
   "authorize": {
     "url": "https://core-fca-low.docker.dev-franceconnect.fr/api/v2/authorize"
-  },
-  "readyz": {
-    "method": "GET",
-    "url": "https://core-fca-low.docker.dev-franceconnect.fr/api/v2/readyz"
-  },
-  "readyz-verbose": {
-    "method": "GET",
-    "url": "https://core-fca-low.docker.dev-franceconnect.fr/api/v2/readyz",
-    "qs": {
-      "verbose": ""
-    }
   }
 }

@@ -16,7 +16,6 @@
 
 - [cypress-axe](https://yarnpkg.com/package?q=cypress-axe&name=cypress-axe)
 - [cypress-image-snapshot](https://yarnpkg.com/package?q=cypress-image-snapshot&name=@simonsmith/cypress-image-snapshot)
-- [cypress-plugin-api](https://yarnpkg.com/package?q=cypress-plugin-api&name=cypress-plugin-api)
 
 #### Autres
 

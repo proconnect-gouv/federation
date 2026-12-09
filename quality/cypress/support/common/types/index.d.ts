@@ -23,10 +23,6 @@ declare module "mocha" {
     allViolations?: Result[];
     newViolations?: Result[];
 
-    // API context
-    apiRequests: Partial<Cypress.RequestOptions>[];
-    apiRequest?: Partial<Cypress.RequestOptions>;
-
     // BDD context
     env: Environment;
     operatorUser?: OperatorUser;

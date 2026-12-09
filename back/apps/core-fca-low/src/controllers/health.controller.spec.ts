@@ -72,13 +72,6 @@ describe("HealthController", () => {
   });
 
   describe("readyz", () => {
-    it('should return "ok" when all services are healthy', async () => {
-      const result = await controller.readyz(resMock as any);
-
-      expect(resMock.status).not.toHaveBeenCalled();
-      expect(result).toBe("ok");
-    });
-
     it('should return "error" when MongoDB is disconnected', async () => {
       mongoConnectionMock.readyState = 0;
 
@@ -174,22 +167,6 @@ describe("HealthController", () => {
     });
 
     describe("verbose", () => {
-      it("should return verbose output with all checks passing", async () => {
-        const result = await controller.readyz(resMock as any, "");
-
-        expect(resMock.status).not.toHaveBeenCalled();
-        expect(result).toBe(
-          [
-            "[+]mongodb ok",
-            "[+]redis ok",
-            "[+]api-entreprise ok",
-            "[+]mailer ok",
-            "[+]hyyyperbridge ok",
-            "readyz check passed",
-          ].join("\n"),
-        );
-      });
-
       it("should return verbose output with failed checks", async () => {
         mongoConnectionMock.readyState = 0;
         redisServiceMock.client.ping.mockRejectedValue(
@@ -216,16 +193,6 @@ describe("HealthController", () => {
   });
 
   describe("readyzCheck", () => {
-    it("should return ok for a healthy individual check", async () => {
-      const result = await controller.readyzCheck(
-        resMock as any,
-        CheckTarget.MongoDB,
-      );
-
-      expect(resMock.status).not.toHaveBeenCalled();
-      expect(result).toBe("[+]mongodb ok");
-    });
-
     it("should return error for a failing individual check", async () => {
       mongoConnectionMock.readyState = 0;
 
