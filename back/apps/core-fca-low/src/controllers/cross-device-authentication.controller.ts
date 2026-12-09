@@ -84,7 +84,7 @@ export class CrossDeviceAuthenticationController {
     @UserSessionDecorator(AfterGetInteractionSessionDto)
     userSession: ISessionService<AfterGetInteractionSessionDto>,
   ): Promise<void> {
-    const { status, emojis, hasEmailBeenSentSuccessfully } =
+    const { status, emojis, hasEmailBeenSentSuccessfully, email } =
       await this.getRequestForRequester(requestId, userSession);
     const { xdaLink } = this.config.get<CrossDeviceAuthenticationConfig>(
       "CrossDeviceAuthentication",
@@ -97,6 +97,7 @@ export class CrossDeviceAuthenticationController {
       status,
       emojis,
       hasEmailBeenSentSuccessfully: hasEmailBeenSentSuccessfully === true,
+      email,
       xdaLink,
     });
   }

@@ -81,6 +81,7 @@ export class CrossDeviceAuthenticationService {
       status: request.status,
       emojis: this.addLabels(request.emojis),
       hasEmailBeenSentSuccessfully: request.hasEmailBeenSentSuccessfully,
+      email: request.email,
     };
   }
 

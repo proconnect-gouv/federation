@@ -32,7 +32,7 @@
               <p class="fr-mb-1w">Les étapes :</p>
               <ol>
                 <% if (hasEmailBeenSentSuccessfully) { %>
-                <li>Depuis <strong>votre poste sécurisé (ordinateur RIE ou smartphone Néo)</strong>, ouvrez l’email que nous venons de vous envoyer et cliquez sur le bouton de vérification.</li>
+                <li>Depuis <strong>votre poste sécurisé (ordinateur RIE ou smartphone Néo)</strong>, ouvrez l’email que nous venons de vous envoyer à <strong><%= email %></strong> et cliquez sur le bouton de vérification.</li>
                 <% } else { %>
                 <li>Depuis <strong>votre poste sécurisé (ordinateur RIE ou smartphone Néo)</strong>, rendez-vous sur <a href="<%= xdaLink %>"><%= xdaLink %></a>.</li>
                 <% } %>
@@ -59,8 +59,8 @@
               <div data-xda-status-section="created">
                 <% if (hasEmailBeenSentSuccessfully) { %>
                 <p>
-                  Cliquez sur le bouton de vérification reçu par email pour
-                  commencer.
+                  Cliquez sur le bouton de vérification reçu par email à
+                  <strong><%= email %></strong> pour commencer.
                 </p>
                 <% } else { %>
                 <p>
