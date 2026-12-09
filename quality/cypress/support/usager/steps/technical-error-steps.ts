@@ -38,7 +38,3 @@ When("je navigue sur la page {string}", function (path: string) {
     failOnStatusCode: false,
   });
 });
-
-Then("je clique sur le bouton Réessayer de vous connecter", function () {
-  cy.contains("Réessayer de vous connecter").click();
-});

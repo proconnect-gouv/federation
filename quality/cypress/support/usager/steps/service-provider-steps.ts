@@ -150,13 +150,6 @@ Then(
   },
 );
 
-Then(
-  "je suis redirigé vers la page erreur du fournisseur de service",
-  function () {
-    cy.url().should("include", "/oidc-callback?error=");
-  },
-);
-
 Given("je mémorise le sub envoyé au fournisseur de service", function () {
   getUserInfoProperty("sub").as("spSub");
 });

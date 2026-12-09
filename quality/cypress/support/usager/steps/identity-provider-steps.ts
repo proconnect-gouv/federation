@@ -1,9 +1,6 @@
 import { Then, When } from "@badeball/cypress-cucumber-preprocessor";
 import { get } from "lodash";
-import {
-  getIdentityProviderByDescription,
-  getServiceProviderByDescription,
-} from "../../common/helpers";
+import { getIdentityProviderByDescription } from "../../common/helpers";
 
 function getDebugInfo() {
   return cy.get(`details#open-debug-info code`).invoke("text");
@@ -67,22 +64,6 @@ When(
     cy.get('input[name="amr"]').type(`{selectAll}${amr}`, {
       force: true,
     });
-  },
-);
-
-Then(
-  /la page du FI affiche l'id du FS "([^"]*)"/,
-  function (spDescription: string) {
-    const { clientId } = getServiceProviderByDescription(spDescription);
-    cy.contains(`"sp_id": "${clientId}"`);
-  },
-);
-
-Then(
-  /la page du FI affiche le nom du FS "([^"]*)"/,
-  function (spDescription: string) {
-    const { name } = getServiceProviderByDescription(spDescription);
-    cy.contains(`"sp_name": "${name}"`);
   },
 );
 
