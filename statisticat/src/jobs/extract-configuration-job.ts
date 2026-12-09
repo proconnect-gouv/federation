@@ -1,20 +1,20 @@
 import { S3Client } from "@aws-sdk/client-s3";
 import { Upload } from "@aws-sdk/lib-storage";
 import {
+  GRIST_S3_PREFIX,
   IDENTITY_PROVIDER_COLLECTION,
   IDENTITY_PROVIDER_COLUMNS,
+  IDENTITY_PROVIDER_FILE,
   IDENTITY_PROVIDER_PROJECTION,
   SERVICE_PROVIDER_COLLECTION,
   SERVICE_PROVIDER_COLUMNS,
+  SERVICE_PROVIDER_FILE,
   SERVICE_PROVIDER_PROJECTION,
   toIdentityProviderRecord,
   toServiceProviderRecord,
   type GristTarget,
 } from "../extract-configuration/grist-records.ts";
 import { toCsvLine } from "../lib/csv.ts";
-
-/** Folder of the bucket the CSV files are published in. */
-const S3_PREFIX = "grist";
 
 export interface ExtractConfigurationConfig extends GristTarget {
   nuboEnv: string;
@@ -51,7 +51,7 @@ async function publish(
   config: ExtractConfigurationConfig,
   s3Client: S3Client,
 ): Promise<void> {
-  const key = `${S3_PREFIX}/${name}`;
+  const key = `${GRIST_S3_PREFIX}${name}`;
   console.log(`Sending ${key} to S3 bucket ${config.bucketName}`);
   await new Upload({
     client: s3Client,
@@ -97,14 +97,14 @@ export default async function extractConfiguration(
 
   const files = [
     {
-      name: `fournisseurs-d-identite_k8s-${config.nuboEnv}_${day}.csv`,
+      name: `${IDENTITY_PROVIDER_FILE}_k8s-${config.nuboEnv}_${day}.csv`,
       csv: toCsv(
         IDENTITY_PROVIDER_COLUMNS,
         identityProviders.map((idp) => toIdentityProviderRecord(idp, config)),
       ),
     },
     {
-      name: `fournisseurs-de-service_k8s-${config.nuboEnv}_${day}.csv`,
+      name: `${SERVICE_PROVIDER_FILE}_k8s-${config.nuboEnv}_${day}.csv`,
       csv: toCsv(
         SERVICE_PROVIDER_COLUMNS,
         serviceProviders.map((sp) => toServiceProviderRecord(sp, config)),

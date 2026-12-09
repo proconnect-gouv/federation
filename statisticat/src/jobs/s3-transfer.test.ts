@@ -156,6 +156,21 @@ describe("transfer", () => {
     assert.equal(s3Mock.commandCalls(DeleteObjectCommand).length, 0);
   });
 
+  it("never transfers the CSV files for Grist", async () => {
+    const log = mock.method(console, "log", () => {});
+    await runTransferWithS3Mock((s3) => {
+      s3.on(ListObjectsV2Command).resolves({
+        Contents: [
+          { Key: "grist/fournisseurs-de-service_k8s-nubo11_20261209.csv" },
+        ],
+      });
+    });
+    assertCalledWith(log, "ℹ️  No CSV file found in private-network S3 bucket");
+    assert.equal(s3Mock.commandCalls(GetObjectCommand).length, 0);
+    assert.equal(s3Mock.commandCalls(PutObjectCommand).length, 0);
+    assert.equal(s3Mock.commandCalls(DeleteObjectCommand).length, 0);
+  });
+
   it("logs a listing error and stops without transferring files", async () => {
     const error = new Error("S3 listing failed");
     const errorLog = mock.method(console, "error", () => {});

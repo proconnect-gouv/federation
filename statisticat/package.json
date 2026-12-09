@@ -6,6 +6,7 @@
     "extract": "node src/jobs/extract-daily-log.ts",
     "extract-configuration": "node src/jobs/extract-configuration.ts",
     "lint": "prettier --check . && npm run type:check",
+    "publish-to-grist": "node src/jobs/publish-to-grist.ts",
     "test": "node --test 'src/**/*.test.ts'",
     "transfer": "node src/jobs/s3-transfer.ts",
     "type:check": "tsc --noEmit"

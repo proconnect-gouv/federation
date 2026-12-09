@@ -7,6 +7,13 @@
  * (`client_secret`, …) never leave the database.
  */
 
+/** Folder of the private S3 bucket holding the CSV files for Grist. */
+export const GRIST_S3_PREFIX = "grist/";
+
+/** Start of the names of the CSV files, followed by `_k8s-<nubo env>_<YYYYMMDD>.csv`. */
+export const IDENTITY_PROVIDER_FILE = "fournisseurs-d-identite";
+export const SERVICE_PROVIDER_FILE = "fournisseurs-de-service";
+
 export const IDENTITY_PROVIDER_COLLECTION = "provider";
 export const SERVICE_PROVIDER_COLLECTION = "client";
 

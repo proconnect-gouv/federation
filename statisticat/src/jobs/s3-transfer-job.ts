@@ -6,6 +6,7 @@ import {
   type ListObjectsV2CommandOutput,
 } from "@aws-sdk/client-s3";
 import { Upload } from "@aws-sdk/lib-storage";
+import { GRIST_S3_PREFIX } from "../extract-configuration/grist-records.ts";
 import { getOptionalEnv, getRequiredEnv } from "../lib/env.ts";
 import { createS3Client } from "../lib/s3.ts";
 
@@ -94,9 +95,15 @@ export default async function transfer(): Promise<void> {
     return;
   }
 
+  // The CSV files for Grist hold the configuration of the providers: they are
+  // published to Grist by publish-to-grist, never to the internet-reachable S3.
   const fileKeys =
     filesOnS3.Contents?.map((file) =>
-      file.Key && file.Key.endsWith(".csv") ? file.Key : null,
+      file.Key &&
+      file.Key.endsWith(".csv") &&
+      !file.Key.startsWith(GRIST_S3_PREFIX)
+        ? file.Key
+        : null,
     ).filter((key): key is string => key !== null) || [];
 
   if (!fileKeys.length) {
