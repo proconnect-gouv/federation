@@ -11,10 +11,6 @@ const oidcClientConfig: OidcClientConfig = {
   // which equals 100 minutes.
   // This value is unusually high and should be reassessed in the future.
   timeout: parseInt(process.env.REQUEST_TIMEOUT, 10),
-  // This value is not used in the current implementation.
-  jwks: {
-    keys: env.json("CRYPTO_ENC_LOCALE_PRIV_KEYS"),
-  },
   postLogoutRedirectUri: `https://${app.fqdn}${app.urlPrefix}${Routes.OIDC_LOGOUT_CALLBACK}`,
   redirectUri: `https://${app.fqdn}${app.urlPrefix}${Routes.OIDC_CALLBACK}`,
   enableHyyyperbridge: env.boolean("FEATURE_ENABLE_HYYYPERBRIDGE"),
