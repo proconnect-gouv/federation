@@ -27,10 +27,6 @@
       "Accept": "application/token-introspection+jwt"
     }
   },
-  "discovery": {
-    "method": "GET",
-    "url": "https://core-fca-low.docker.dev-franceconnect.fr/api/v2/.well-known/openid-configuration"
-  },
   "oidc-callback": {
     "qs": {
       "code": "FRdEP6Pt4zIrHmzytWM_CZfzvkTd_cLEAPUznce_V7R",
