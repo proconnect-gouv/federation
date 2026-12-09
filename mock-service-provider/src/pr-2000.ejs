@@ -83,20 +83,6 @@
             }
         }
 
-        ul.grille {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
-            gap: 0.5rem;
-            padding: 0;
-            list-style: none;
-        }
-
-        ul.grille li {
-            padding: 0.5rem 0.75rem;
-            background: var(--bleu-clair);
-            border-radius: 0.375rem;
-        }
-
         ol.emojis {
             display: flex;
             flex-wrap: wrap;
@@ -134,24 +120,10 @@
 <main>
     <h1><span class="compteur">2000</span> PR&nbsp;!</h1>
     <p>
-        Le projet grossit grâce à vous <span aria-hidden="true">💙</span>
+        Nous sommes à la <span role="img" aria-label="botte">👢</span> de la qualité.
         Merci à toutes celles et ceux qui ont ouvert, relu, rebasé (et re-rebasé)
         une pull request sur <code>proconnect-gouv/federation</code>.
     </p>
-
-    <section aria-labelledby="gitmoji-titre">
-        <h2 id="gitmoji-titre">2000 PR racontées en gitmoji</h2>
-        <ul class="grille">
-            <li><span aria-hidden="true">✨</span> des fonctionnalités qui brillent</li>
-            <li><span aria-hidden="true">🐛</span> des bugs écrasés (sans cruauté)</li>
-            <li><span aria-hidden="true">♻️</span> du code refactoré, puis re-refactoré</li>
-            <li><span aria-hidden="true">🔒</span> des failles bouchées avant le café</li>
-            <li><span aria-hidden="true">⬆️</span> des montées de version, Dependabot en tête</li>
-            <li><span aria-hidden="true">✅</span> des tests verts (la plupart du temps)</li>
-            <li><span aria-hidden="true">🔥</span> du code mort enfin enterré</li>
-            <li><span aria-hidden="true">📝</span> de la doc que quelqu'un a lue, promis</li>
-        </ul>
-    </section>
 
     <section aria-labelledby="mfa-titre">
         <h2 id="mfa-titre">Vérification de sécurité de fin d'année</h2>

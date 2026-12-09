@@ -65,7 +65,7 @@ describe("app", () => {
   it("GET /pr-2000 renders the hidden 2000th PR page", async () => {
     const res = await request(app).get("/pr-2000");
     assert.equal(res.status, 200);
-    assert.match(res.text, /Le projet grossit grâce à vous/);
+    assert.match(res.text, /Nous sommes à la .*👢.* de la qualité/);
     assert.match(res.text, /bonne année 2027 OIDC/);
   });
 
