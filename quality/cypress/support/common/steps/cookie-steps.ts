@@ -1,9 +1,5 @@
-import { Given, Then, When } from "@badeball/cypress-cucumber-preprocessor";
-import {
-  checkCookieExists,
-  getEnv,
-  getIdentityProviderByDescription,
-} from "../helpers";
+import { Given, Then } from "@badeball/cypress-cucumber-preprocessor";
+import { checkCookieExists, getEnv } from "../helpers";
 
 Given("je supprime tous les cookies", function () {
   cy.clearAllCookies();
@@ -32,13 +28,5 @@ Then(
           );
         }
       });
-  },
-);
-
-When(
-  "je supprime les cookies du fournisseur d'identité {string}",
-  function (description: string) {
-    const { url } = getIdentityProviderByDescription(description);
-    cy.clearCookies({ domain: new URL(url).hostname });
   },
 );

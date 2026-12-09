@@ -1,32 +1,11 @@
 import { Then, When } from "@badeball/cypress-cucumber-preprocessor";
-import { get } from "lodash";
 import { getIdentityProviderByDescription } from "../../common/helpers";
-
-function getDebugInfo() {
-  return cy.get(`details#open-debug-info code`).invoke("text");
-}
-
-function extractRequestedAcrs(content: string): string[] {
-  const { oidcProviderPrompt, oidcProviderParams } = JSON.parse(content);
-  return get(oidcProviderPrompt.details, "acr.value")
-    ? [get(oidcProviderPrompt.details, "acr.value")]
-    : get(oidcProviderPrompt.details, "acr.values") ||
-        oidcProviderParams?.acr_values?.split(" ") ||
-        [];
-}
 
 Then(
   /je suis redirigé vers la page login du fournisseur d'identité "([^"]*)"/,
   function (description: string) {
     const { url } = getIdentityProviderByDescription(description);
     cy.url().should("include", url);
-  },
-);
-
-When(
-  "le fournisseur d'identité garantit un niveau de sécurité {string}",
-  function (acr: string) {
-    cy.get('input[name="acr"]').type(`{selectAll}${acr}`, { force: true });
   },
 );
 
@@ -51,38 +30,10 @@ When("j'utilise un compte usager sans email", function () {
   cy.get('input[name="email"]').clear();
 });
 
-When(
-  "j'utilise un compte usager dont le FI fournit un amr {string}",
-  function (amr: string) {
-    cy.get('input[name="amr"]').type(`{selectAll}${amr}`, {
-      force: true,
-    });
-  },
-);
-
 Then(
   /la page du FI affiche remember_me "([^"]*)"/,
   function (expectedValue: string) {
     cy.contains(`"remember_me": "${expectedValue}"`);
-  },
-);
-
-Then(/la page du FI n'affiche pas de requestedAcrs/, function () {
-  getDebugInfo().then((content) => {
-    const requestedAcrs: string[] = extractRequestedAcrs(content);
-
-    expect(requestedAcrs).to.be.empty;
-  });
-});
-
-Then(
-  /la page du FI affiche requestedAcrs "([^"]*)"/,
-  function (expectedValue: string) {
-    getDebugInfo().then((content) => {
-      const requestedAcrs: string[] = extractRequestedAcrs(content);
-
-      expect(requestedAcrs).to.deep.equal(expectedValue.split(" "));
-    });
   },
 );
 
