@@ -9,8 +9,8 @@ import {
   convertLogEntry,
   parseLogLine,
   toAnonymizedCsvLine,
-  toCsvLine,
 } from "../extract-daily-log/csv.ts";
+import { toCsvLine } from "../lib/csv.ts";
 import type { LogcliRunner } from "../lib/logcli.ts";
 import { formatStatsCsvFileName } from "../lib/stats-csv-file-name.ts";
 
