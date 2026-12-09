@@ -52,13 +52,6 @@ Given(
   },
 );
 
-Given(
-  "je configure la requête pour ne pas suivre les redirections",
-  function () {
-    this.apiRequest.followRedirect = false;
-  },
-);
-
 When("je lance la requête", function () {
   const requestOptions: Partial<Cypress.RequestOptions> = {
     ...this.apiRequest,
