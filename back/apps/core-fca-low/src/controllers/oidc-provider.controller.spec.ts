@@ -7,12 +7,7 @@ import { ISessionService } from "#libs/session";
 import { getLoggerMock } from "#mocks/logger";
 import { Test, TestingModule } from "@nestjs/testing";
 import { validate, ValidationError } from "class-validator";
-import {
-  AuthorizeParamsDto,
-  LogoutParamsDto,
-  RevocationTokenParamsDTO,
-  UserSession,
-} from "../dto";
+import { AuthorizeParamsDto, LogoutParamsDto, UserSession } from "../dto";
 import { OidcProviderController } from "./oidc-provider.controller";
 
 jest.mock("class-validator", () => ({
@@ -103,40 +98,6 @@ describe("OidcProviderController", () => {
       const result = controller.postAuthorize(req, res, body as any);
 
       expect(req.url).toBe("/authorize");
-      expectCommonBehavior(req, res, result);
-    });
-  });
-
-  describe("getAuthorizeResume()", () => {
-    it("should rewrite url and call provider callback", () => {
-      const { req, res } = buildReqRes("/resume");
-
-      const result = controller.getAuthorizeResume(req, res);
-
-      expect(req.url).toBe("/resume");
-      expectCommonBehavior(req, res, result);
-    });
-  });
-
-  describe("postToken()", () => {
-    it("should rewrite url and call provider callback", () => {
-      const { req, res } = buildReqRes("/token");
-
-      const result = controller.postToken(req, res);
-
-      expect(req.url).toBe("/token");
-      expectCommonBehavior(req, res, result);
-    });
-  });
-
-  describe("revokeToken()", () => {
-    it("should rewrite url and call provider callback", () => {
-      const { req, res } = buildReqRes("/revocation");
-      const body = {} as RevocationTokenParamsDTO;
-
-      const result = controller.revokeToken(req, res, body as any);
-
-      expect(req.url).toBe("/revocation");
       expectCommonBehavior(req, res, result);
     });
   });

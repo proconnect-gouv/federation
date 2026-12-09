@@ -5,7 +5,6 @@ import { addMatchImageSnapshotPlugin } from "@simonsmith/cypress-image-snapshot/
 import onProxy from "cypress-on-fix";
 import { log, table } from "./console-log-plugin";
 import { createHexaHash } from "./crypto-plugin";
-import { getJwtContent } from "./jwt-plugin";
 import {
   clearBusinessLog,
   getBusinessLogs,
@@ -26,7 +25,6 @@ const pluginConfig = async (
     clearBusinessLog,
     createHexaHash,
     getBusinessLogs,
-    getJwtContent,
     getTotp,
     hasBusinessLog,
     log,

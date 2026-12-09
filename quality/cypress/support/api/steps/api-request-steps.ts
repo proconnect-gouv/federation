@@ -14,29 +14,6 @@ Given("je prépare une requête {string}", function (requestKey: string) {
   expect(this.apiRequest).to.exist;
 });
 
-Given("je retire {string} du corps de la requête", function (property: string) {
-  expect(this.apiRequest.body[property]).to.exist;
-  delete this.apiRequest.body[property];
-});
-
-Given(
-  "je mets {string} dans la propriété {string} du corps de la requête",
-  function (value: string, property: string) {
-    this.apiRequest.body[property] = value;
-  },
-);
-
-Given(
-  "je mets la donnée mémorisée {string} dans la propriété {string} du corps de la requête",
-  function (dataKey: string, property: string) {
-    cy.get(`@api:${dataKey}`)
-      .should("exist")
-      .then((value) => {
-        this.apiRequest.body[property] = value;
-      });
-  },
-);
-
 When("je lance la requête", function () {
   const requestOptions: Partial<Cypress.RequestOptions> = {
     ...this.apiRequest,

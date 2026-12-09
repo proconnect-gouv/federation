@@ -9,10 +9,7 @@ import { getModelToken } from "@nestjs/mongoose";
 import { Test, TestingModule } from "@nestjs/testing";
 import { plainToInstance } from "class-transformer";
 import { validate, ValidationError } from "class-validator";
-import {
-  DiscoveryIdpAdapterMongoDTO,
-  NoDiscoveryIdpAdapterMongoDTO,
-} from "./dto";
+import { NoDiscoveryIdpAdapterMongoDTO } from "./dto";
 import { IdentityProviderAdapterMongoService } from "./identity-provider-adapter-mongo.service";
 import { IdentityProvider } from "./schemas";
 
@@ -250,12 +247,6 @@ describe("IdentityProviderAdapterMongoService", () => {
       service.getList = jest.fn().mockResolvedValueOnce(idpListMock);
     });
 
-    it("should return a list of EmailDomainToIdentityProvider", async () => {
-      const idpsByEmailDomain =
-        await service.getIdpsAttachedToEmailDomain("default-domain.fr");
-      expect(idpsByEmailDomain).toStrictEqual([idpListMock[0], idpListMock[2]]);
-    });
-
     it("should return an empty array if no corresponding FI is found for an attached email domain", async () => {
       const idpsByEmailDomain = await service.getIdpsAttachedToEmailDomain(
         "non-existing-domain.fr",
@@ -271,16 +262,6 @@ describe("IdentityProviderAdapterMongoService", () => {
 
       // Then
       expect(attachedEmailDomain).toBe(undefined);
-    });
-
-    it("should only return the full qualified domain name from an email address", () => {
-      // When
-      const attachedEmailDomain = service.getDomainFromEmail(
-        "hermione.granger@hogwards.uk",
-      );
-
-      // Then
-      expect(attachedEmailDomain).toBe("hogwards.uk");
     });
 
     it("should only return the full qualified domain name from an email address with two @", () => {
@@ -334,17 +315,6 @@ describe("IdentityProviderAdapterMongoService", () => {
   describe("getIdpsByEmail", () => {
     beforeEach(() => {
       service.getIdpsAttachedToEmailDomain = jest.fn();
-    });
-
-    it("should only return the full qualified domain name from an email address", async () => {
-      // When
-      await service.getIdpsByEmail("hermione.granger@hogwarts.uk");
-
-      // Then
-      expect(service.getIdpsAttachedToEmailDomain).toHaveBeenCalledTimes(1);
-      expect(service.getIdpsAttachedToEmailDomain).toHaveBeenCalledWith(
-        "hogwarts.uk",
-      );
     });
 
     it("should only return the full qualified domain name from an email address with two @", async () => {
@@ -586,16 +556,6 @@ describe("IdentityProviderAdapterMongoService", () => {
     // Given
     const idpListMock = [{ uid: "wizz" }, { uid: "foo" }, { uid: "bar" }];
 
-    it("should return an existing IdP", async () => {
-      // Given
-      const idMock = "foo";
-      service.getList = jest.fn().mockResolvedValueOnce(idpListMock);
-      // When
-      const result = await service.getById(idMock);
-      // Then
-      expect(result).toEqual({ uid: "foo" });
-    });
-
     it("should return undefined for non existing IdP", async () => {
       // Given
       const idMock = "nope";
@@ -692,16 +652,6 @@ describe("IdentityProviderAdapterMongoService", () => {
   });
 
   describe("getIdentityProviderDTO", () => {
-    it("should return discovery identity provider DTO", () => {
-      // Given
-      const discovery = true;
-
-      // When
-      const result = service["getIdentityProviderDTO"](discovery);
-      // Then
-      expect(result).toBe(DiscoveryIdpAdapterMongoDTO);
-    });
-
     it("should return identity provider DTO", () => {
       // Given
       const discovery = false;

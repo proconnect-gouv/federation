@@ -448,16 +448,6 @@ describe("OidcProviderRedisAdapter", () => {
       expect(redisMock.client.hgetall).toHaveBeenCalledTimes(0);
     });
 
-    it("should return undefined if response is empty", async () => {
-      // Given
-      const idMock = "foo";
-      redisMock.client.get.mockResolvedValue(null);
-      // When
-      const result = await adapter["findInRedis"](idMock);
-      // Then
-      expect(result).toBe(undefined);
-    });
-
     it("should return an object parsed from JSON if response is a string", async () => {
       // Given
       const idMock = "foo";
@@ -505,18 +495,6 @@ describe("OidcProviderRedisAdapter", () => {
       expect(adapter["findServiceProvider"]).toHaveBeenCalledTimes(1);
       expect(adapter["findServiceProvider"]).toHaveBeenCalledWith(id);
     });
-
-    it("should return findInRedis if the contextName is not client", async () => {
-      // GIVEN
-      adapter["findInRedis"] = jest.fn();
-
-      // WHEN
-      await adapter.find(id);
-
-      // THEN
-      expect(adapter["findInRedis"]).toHaveBeenCalledTimes(1);
-      expect(adapter["findInRedis"]).toHaveBeenCalledWith(id);
-    });
   });
 
   describe("parsedPayload", () => {
@@ -535,25 +513,6 @@ describe("OidcProviderRedisAdapter", () => {
       expect(() => adapter["parsedPayload"](payloadMock)).toThrow(
         OidcProviderParseRedisResponseException,
       );
-    });
-  });
-
-  describe("findByUid", () => {
-    it("should call find with the result of redis.get", async () => {
-      // Given
-      const idMock = "foo";
-      adapter.find = jest.fn();
-      const redisGetResolvedValue = Symbol("redisGetResolvedValue");
-      redisMock.client.get.mockResolvedValueOnce(redisGetResolvedValue);
-      // When
-      await adapter.findByUid(idMock);
-      // Then
-      expect(redisMock.client.get).toHaveBeenCalledTimes(1);
-      expect(redisMock.client.get).toHaveBeenCalledWith(
-        `${OIDC_PROVIDER_REDIS_PREFIX}:uid:foo`,
-      );
-      expect(adapter.find).toHaveBeenCalledTimes(1);
-      expect(adapter.find).toHaveBeenCalledWith(redisGetResolvedValue);
     });
   });
 

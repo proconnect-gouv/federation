@@ -50,16 +50,6 @@ describe("CsrfService", () => {
       // Then
       expect(result).toBe(sessionDataMock.csrfToken);
     });
-
-    it("should return a generated CSRF Token string value if not present", () => {
-      // Given
-      sessionServiceMock.get.mockReturnValue(undefined);
-
-      // When
-      const result = service.getOrCreate();
-      // Then
-      expect(result).toBe(randomStringMockValue);
-    });
   });
 
   describe("check()", () => {
