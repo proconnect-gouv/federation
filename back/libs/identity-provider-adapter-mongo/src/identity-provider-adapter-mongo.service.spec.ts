@@ -23,7 +23,6 @@ describe("IdentityProviderAdapterMongoService", () => {
     id_token_encrypted_response_alg: "RSA-OAEP",
     id_token_encrypted_response_enc: "A256GCM",
     id_token_signed_response_alg: "HS256",
-    isBlockingForUnlistedEmailDomainsEnabled: false,
     isEntraID: false,
     isMfaCompliant: true,
     isRoutingEnabled: true,
