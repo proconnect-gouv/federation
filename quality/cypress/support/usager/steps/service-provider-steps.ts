@@ -228,10 +228,6 @@ Given(
   },
 );
 
-When("je révoque le token ProConnect", function () {
-  cy.get("#revoke-token").click();
-});
-
 When("je redemande les informations de l'usager", function () {
   cy.get("#fetch-userinfo").click();
 });
@@ -239,26 +235,6 @@ When("je redemande les informations de l'usager", function () {
 Then(/je vois l'erreur "([^"]+)"/, function (errorMessage: string) {
   cy.contains(errorMessage);
 });
-
-When(
-  "le fournisseur de service demande l'accès aux données au fournisseur de données",
-  function () {
-    cy.get("#fetch-userdata").click();
-  },
-);
-
-Then(
-  "le fournisseur de données vérifie l'access token fourni par le fournisseur de service",
-  function () {
-    cy.get("#userdata")
-      .invoke("text")
-      .should("be.ok")
-      .then((tokenText) => {
-        const token = JSON.parse(tokenText)[0].response;
-        cy.wrap(token).as("tokenIntrospection");
-      });
-  },
-);
 
 When(
   'je clique sur la checkbox "Mémoriser mon adresse sur cet appareil"',
