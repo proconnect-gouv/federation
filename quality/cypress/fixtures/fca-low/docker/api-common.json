@@ -2,15 +2,6 @@
   "authorize": {
     "url": "https://core-fca-low.docker.dev-franceconnect.fr/api/v2/authorize"
   },
-
-  "oidc-callback": {
-    "qs": {
-      "code": "FRdEP6Pt4zIrHmzytWM_CZfzvkTd_cLEAPUznce_V7R",
-      "state": "93f3526894944aebb3163e50b776fc2e7d904e7a2e0e4ca4808992115ed058e5"
-    },
-    "method": "GET",
-    "url": "https://core-fca-low.docker.dev-franceconnect.fr/api/v2/oidc-callback"
-  },
   "token": {
     "body": {
       "grant_type": "authorization_code",

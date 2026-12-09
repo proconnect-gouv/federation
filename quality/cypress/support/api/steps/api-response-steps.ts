@@ -75,18 +75,6 @@ Then(/^le corps de la réponse a (\d+) propriétés?$/, function (count: number)
     .should("have.length", count);
 });
 
-Then("le corps de la réponse contient une page web", function () {
-  cy.get("@apiResponse")
-    .its("body")
-    .then((htmlBody) => {
-      expect(htmlBody).to.be.a("string");
-      expect(htmlBody).to.contain("<html");
-      cy.document().then((document) => {
-        document.documentElement.innerHTML = htmlBody;
-      });
-    });
-});
-
 Then("le corps de la réponse contient un JWT", function () {
   cy.get("@apiResponse")
     .its("body")
