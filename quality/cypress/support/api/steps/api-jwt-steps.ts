@@ -11,16 +11,6 @@ Then(/^le JWT n'est pas chiffré$/, function () {
 });
 
 Then(
-  /^(?:le |l')(entête du JWE|entête du JWS|payload du JWT) a (\d+) propriétés?$/,
-  function (jwtPart: string, count: number) {
-    cy.get("@jwt")
-      .its(jwtPartsMap[jwtPart])
-      .then((part) => Object.keys(part))
-      .should("have.length", count);
-  },
-);
-
-Then(
   /^(?:le |l')(entête du JWE|entête du JWS|payload du JWT) a une propriété "([^"]+)"$/,
   function (jwtPart: string, property: string) {
     cy.get("@jwt").its(jwtPartsMap[jwtPart]).should("have.property", property);

@@ -9,3 +9,10 @@ export const authorizeRequest = {
   state: "00919d38c2f28fd6aa362042ee987200b8e8fee50a1a04bd34d192e40fe1186b",
   nonce: "f23f6cebd994466d1de0975d21471294fd729a2a6e5b16dbf0d6f6247a2f6917",
 };
+
+export const tokenIntrospectionRequest = {
+  token: "tototototo",
+  client_id: "423dcbdc5a15ece61ed00ff5989d72379c26d9ed4c8e4e05a87cffae019586e0",
+  client_secret:
+    "36aa214e7a0043c8da60ae991d8908947147d637137c5bf14bc2fc53e1055847",
+};

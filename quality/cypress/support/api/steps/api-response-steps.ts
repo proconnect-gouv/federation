@@ -12,13 +12,6 @@ Then("le statut de la réponse est {int}", function (status: number) {
 });
 
 Then(
-  "l'entête de la réponse a une propriété {string} égale à {string}",
-  function (property: string, value: string) {
-    cy.get("@apiResponse").its("headers").its(property).should("equal", value);
-  },
-);
-
-Then(
   "l'entête de la réponse a une propriété {string} contenant {string}",
   function (property: string, value: string) {
     cy.get("@apiResponse")
