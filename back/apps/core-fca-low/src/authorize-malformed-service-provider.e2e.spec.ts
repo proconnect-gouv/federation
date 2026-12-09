@@ -2,9 +2,9 @@ import { MongoClient } from "mongodb";
 import request from "supertest";
 
 import { ServiceProviderAdapterMongoService } from "#libs/service-provider-adapter-mongo";
+import { TestingBench } from "#testing";
 
-import { serviceProviders } from "../../../scripts/seed/data/service-providers";
-import { TestingBench } from "./test-bench";
+import { serviceProviders } from "#seed/service-providers";
 
 const serviceProvider = {
   ...serviceProviders.mock_sp1,
@@ -21,14 +21,14 @@ describe("GET /api/v2/authorize with a service provider document from mongo", ()
   `(
     "should answer $status for a document $case",
     async ({ document, errorDescription, status }) => {
-      await using bench = await TestingBench.createTestBench();
+      await using bench = await TestingBench.create().start();
       const client = await MongoClient.connect(bench.mongo.getUri());
       await client.db().collection("client").insertOne(document);
       await client.close();
       await bench.app.get(ServiceProviderAdapterMongoService).refreshCache();
 
       const response = await request(bench.app.getHttpServer())
-        .get("/authorize")
+        .get("/api/v2/authorize")
         .query({
           acr_values: "eidas1",
           client_id: serviceProvider.key,
