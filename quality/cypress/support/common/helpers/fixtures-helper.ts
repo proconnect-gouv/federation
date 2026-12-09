@@ -108,10 +108,6 @@ export const getDefaultIdentityProviderConfig = (
   return cloneDeep(idpConfigs[providerName]);
 };
 
-export const getApiRequests = (requestKey: string): Record<string, unknown> => {
-  return cloneDeep(apiCommon[requestKey]);
-};
-
 export const getEnv = (): Environment => {
   return cloneDeep(environment);
 };

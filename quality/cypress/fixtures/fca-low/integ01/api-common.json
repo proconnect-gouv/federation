@@ -1,16 +1,5 @@
 {
   "authorize": {
     "url": "https://fca.integ01.dev-agentconnect.fr/api/v2/authorize"
-  },
-  "readyz": {
-    "method": "GET",
-    "url": "https://fca.integ01.dev-agentconnect.fr/api/v2/readyz"
-  },
-  "readyz-verbose": {
-    "method": "GET",
-    "url": "https://fca.integ01.dev-agentconnect.fr/api/v2/readyz",
-    "qs": {
-      "verbose": ""
-    }
   }
 }

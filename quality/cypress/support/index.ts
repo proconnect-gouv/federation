@@ -16,7 +16,6 @@
 import { addMatchImageSnapshotCommand } from "@simonsmith/cypress-image-snapshot/command";
 import "cypress-axe";
 import "cypress-maildev";
-import "cypress-plugin-api";
 import "reflect-metadata";
 
 function resetMongo() {
