@@ -1,0 +1,8 @@
+id,connexion_type,event,idpLabel,idpSub,spSiret,idpEmailFqdn,plateforme,spName,spRoles,time
+9dd054d0272afa55939368aa6f676a4f,Réussie,SP_REQUESTED_FC_TOKEN,IdP A,f3fb5b24c28a0364628fbf788eaa1e60,13002526500013,interieur.gouv.fr,Internet,Service A,admin|user,2023-11-14T22:13:20+0000
+faf5e569fcc62659b8846b76e324e76d,Initiée,FC_AUTHORIZE_INITIATED,,,,,Internet,"Service, avec virgule",,2023-11-14T22:13:21+0000
+15d6cf558eb04ed68abc5c98260855fe,Initiée,FC_AUTHORIZE_INITIATED,,,,,Internet,,single-role,2023-11-14T22:13:22+0000
+13615b7f46fb306113c5604033110d15,Réussie,SP_REQUESTED_FC_TOKEN,"Ministère ""des tests""",8900858e17b6673568097d3c7a6d9c7b,13002526500013,,Internet,"Multi
+ligne",,2023-11-14T22:13:23+0000
+938e1818c43d80a683ff5b5a3dd67b5a,,OTHER_EVENT,,,,,Internet,,a||1,2023-11-14T22:13:24+0000
+4a9360166e692cc69e07adf0c88997a4,Réussie,SP_REQUESTED_FC_TOKEN,,6345d3118c267116bcbe92acb236779d,,,Internet,,,1970-01-01T00:00:00+0000

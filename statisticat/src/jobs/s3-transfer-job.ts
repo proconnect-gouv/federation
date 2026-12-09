@@ -1,68 +1,38 @@
 import {
+  DeleteObjectCommand,
+  GetObjectCommand,
   ListObjectsV2Command,
   S3Client,
-  GetObjectCommand,
-  DeleteObjectCommand,
   type ListObjectsV2CommandOutput,
 } from "@aws-sdk/client-s3";
 import { Upload } from "@aws-sdk/lib-storage";
-import { NodeHttpHandler } from "@smithy/node-http-handler";
-import { HttpsProxyAgent } from "https-proxy-agent";
-import { HttpProxyAgent } from "http-proxy-agent";
+import { getOptionalEnv, getRequiredEnv } from "../lib/env.ts";
+import { createS3Client } from "../lib/s3.ts";
 
-function getRequiredEnv(name: string): string {
-  const value = process.env[name];
-
-  if (!value) {
-    throw new Error(`Missing required environment variable: ${name}`);
-  }
-
-  return value;
+export function createPrivateS3ClientFromEnv(): S3Client {
+  return createS3Client({
+    endpoint: getRequiredEnv("PRIVATE_S3_ENDPOINT"),
+    region: getRequiredEnv("PRIVATE_S3_REGION"),
+    forcePathStyle: process.env["S3_FORCE_PATH_STYLE"] === "true",
+    accessKeyId: getRequiredEnv("PRIVATE_NETWORK_S3_ACCESS_KEY_ID"),
+    secretAccessKey: getRequiredEnv("PRIVATE_NETWORK_S3_SECRET_ACCESS_KEY"),
+    proxyUrl: getOptionalEnv("PRIVATE_S3_PROXY_URL"),
+  });
 }
 
 function initializeS3Clients(): {
   privateS3Client: S3Client;
   publicS3Client: S3Client;
 } {
-  const privateProxyUrl = process.env["PRIVATE_S3_PROXY_URL"];
-  const publicProxyUrl = process.env["INTERNET_S3_PROXY_URL"];
+  const privateS3Client = createPrivateS3ClientFromEnv();
 
-  const privateS3Client = new S3Client({
-    endpoint: getRequiredEnv("PRIVATE_S3_ENDPOINT"),
-    region: getRequiredEnv("PRIVATE_S3_REGION"),
-    forcePathStyle: process.env["S3_FORCE_PATH_STYLE"] === "true",
-    credentials: {
-      accessKeyId: getRequiredEnv("PRIVATE_NETWORK_S3_ACCESS_KEY_ID"),
-      secretAccessKey: getRequiredEnv("PRIVATE_NETWORK_S3_SECRET_ACCESS_KEY"),
-    },
-    ...(privateProxyUrl
-      ? {
-          requestHandler: new NodeHttpHandler({
-            httpsAgent: new HttpsProxyAgent(privateProxyUrl),
-            httpAgent: new HttpProxyAgent(privateProxyUrl),
-          }),
-        }
-      : {}),
-  });
-
-  const publicS3Client = new S3Client({
+  const publicS3Client = createS3Client({
     endpoint: getRequiredEnv("INTERNET_REACHABLE_S3_ENDPOINT"),
     region: getRequiredEnv("INTERNET_REACHABLE_S3_REGION"),
     forcePathStyle: process.env["S3_FORCE_PATH_STYLE"] === "true",
-    credentials: {
-      accessKeyId: getRequiredEnv("INTERNET_REACHABLE_S3_ACCESS_KEY_ID"),
-      secretAccessKey: getRequiredEnv(
-        "INTERNET_REACHABLE_S3_SECRET_ACCESS_KEY",
-      ),
-    },
-    ...(publicProxyUrl
-      ? {
-          requestHandler: new NodeHttpHandler({
-            httpsAgent: new HttpsProxyAgent(publicProxyUrl),
-            httpAgent: new HttpProxyAgent(publicProxyUrl),
-          }),
-        }
-      : {}),
+    accessKeyId: getRequiredEnv("INTERNET_REACHABLE_S3_ACCESS_KEY_ID"),
+    secretAccessKey: getRequiredEnv("INTERNET_REACHABLE_S3_SECRET_ACCESS_KEY"),
+    proxyUrl: getOptionalEnv("INTERNET_S3_PROXY_URL"),
   });
 
   return {
