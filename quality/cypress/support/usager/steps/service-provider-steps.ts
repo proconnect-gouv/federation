@@ -232,11 +232,6 @@ When("je révoque le token ProConnect", function () {
   cy.get("#revoke-token").click();
 });
 
-Then("le token ProConnect est révoqué", function () {
-  // I am on the sp page
-  cy.contains("Se connecter");
-});
-
 When("je redemande les informations de l'usager", function () {
   cy.get("#fetch-userinfo").click();
 });
