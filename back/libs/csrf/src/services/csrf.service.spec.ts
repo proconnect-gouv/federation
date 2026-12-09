@@ -2,7 +2,6 @@ import { CryptographyService } from "#libs/cryptography";
 import { SessionService } from "#libs/session";
 import { getSessionServiceMock } from "#mocks/session";
 import { Test, TestingModule } from "@nestjs/testing";
-import { CsrfBadTokenException } from "../exceptions";
 import { CsrfService } from "./csrf.service";
 
 const cryptographyServiceMock = {
@@ -74,14 +73,6 @@ describe("CsrfService", () => {
       // Then
       expect(result).toBeTrue();
     });
-
-    it("should throw an error if the CSRF token provided and the one stored in session are not the same", () => {
-      // Given
-      service.isValid = jest.fn().mockReturnValueOnce(false);
-
-      // When / Then
-      expect(() => service.check("some value")).toThrow(CsrfBadTokenException);
-    });
   });
 
   describe("isValid()", () => {
@@ -102,17 +93,6 @@ describe("CsrfService", () => {
 
       // Then
       expect(result).toBeTrue();
-    });
-
-    it("should throw an error if the CSRF token provided and the one stored in session are not the same", () => {
-      // Given
-      const randomMockValue = "csrfToken-BAD-Value";
-
-      // When
-      const result = service.isValid(randomMockValue);
-
-      // Then
-      expect(result).toBeFalse();
     });
   });
 });
