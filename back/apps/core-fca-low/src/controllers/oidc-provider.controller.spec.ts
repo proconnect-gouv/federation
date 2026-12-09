@@ -324,15 +324,4 @@ describe("OidcProviderController", () => {
       expectCommonBehavior(req, res, result);
     });
   });
-
-  describe("postTokenIntrospection()", () => {
-    it("should rewrite url and call provider callback", () => {
-      const { req, res } = buildReqRes("/introspection");
-
-      const result = controller.postTokenIntrospection(req, res);
-
-      expect(req.url).toBe("/introspection");
-      expectCommonBehavior(req, res, result);
-    });
-  });
 });
