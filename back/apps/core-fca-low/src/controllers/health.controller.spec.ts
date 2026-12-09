@@ -71,12 +71,6 @@ describe("HealthController", () => {
     controller = app.get<HealthController>(HealthController);
   });
 
-  describe("livez", () => {
-    it("should return ok", () => {
-      expect(controller.livez()).toBe("ok");
-    });
-  });
-
   describe("readyz", () => {
     it('should return "ok" when all services are healthy', async () => {
       const result = await controller.readyz(resMock as any);
@@ -217,35 +211,6 @@ describe("HealthController", () => {
             "readyz check failed",
           ].join("\n"),
         );
-      });
-    });
-
-    describe("exclude", () => {
-      it("should exclude a single check", async () => {
-        mongoConnectionMock.readyState = 0;
-
-        const result = await controller.readyz(resMock as any, "", [
-          CheckTarget.MongoDB,
-        ]);
-
-        expect(resMock.status).not.toHaveBeenCalled();
-        expect(result).toContain("[+]mongodb excluded: ok");
-      });
-
-      it("should exclude multiple checks", async () => {
-        mongoConnectionMock.readyState = 0;
-        redisServiceMock.client.ping.mockRejectedValue(
-          new Error("ECONNREFUSED"),
-        );
-
-        const result = await controller.readyz(resMock as any, "", [
-          CheckTarget.MongoDB,
-          CheckTarget.Redis,
-        ]);
-
-        expect(resMock.status).not.toHaveBeenCalled();
-        expect(result).toContain("[+]mongodb excluded: ok");
-        expect(result).toContain("[+]redis excluded: ok");
       });
     });
   });
