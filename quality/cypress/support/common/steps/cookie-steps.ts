@@ -4,7 +4,6 @@ import {
   getCookieFromUrl,
   getEnv,
   getIdentityProviderByDescription,
-  setUnknowSessionIdInSessionCookie,
 } from "../helpers";
 
 Then(
@@ -72,21 +71,6 @@ Then(
       });
   },
 );
-
-When(
-  "je force un sessionId inexistant dans le cookie de session AgentConnect",
-  function () {
-    const { federationRootUrl } = getEnv();
-    setUnknowSessionIdInSessionCookie(federationRootUrl);
-  },
-);
-
-Given("je supprime les cookies AgentConnect", function () {
-  const { federationRootUrl } = getEnv();
-  const url = new URL(federationRootUrl);
-  const domain = url.hostname;
-  cy.clearCookies({ domain });
-});
 
 When(
   "je supprime les cookies du fournisseur d'identité {string}",
