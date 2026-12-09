@@ -61,4 +61,16 @@ describe("app", () => {
     const res = await request(app).get("/");
     assert.match(res.text, /action="\/xda" method="get"/);
   });
+
+  it("GET /pr-2000 renders the hidden 2000th PR page", async () => {
+    const res = await request(app).get("/pr-2000");
+    assert.equal(res.status, 200);
+    assert.match(res.text, /Le projet grossit grâce à vous/);
+    assert.match(res.text, /bonne année 2027 OIDC/);
+  });
+
+  it("GET / does not link to the hidden 2000th PR page", async () => {
+    const res = await request(app).get("/");
+    assert.doesNotMatch(res.text, /pr-2000/);
+  });
 });

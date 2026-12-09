@@ -79,6 +79,11 @@ export function createApp(config: EnvConfig) {
     res.json({ status: "ok" });
   });
 
+  // 🥚 Hidden page celebrating the 2000th pull request of the project
+  app.get("/pr-2000", (_req, res) => {
+    res.render("pr-2000");
+  });
+
   app.set("view engine", "ejs");
   app.set("views", import.meta.dirname);
   app.use(

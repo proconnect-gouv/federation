@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="fr-FR">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <meta name="robots" content="noindex"/>
+    <title>2000 PR ! - ProConnect</title>
+    <style>
+        :root {
+            --bleu: #000091;
+            --bleu-clair: #e3e3fd;
+            --jaune: #fcc63a;
+            --texte: #161616;
+            --fond: #f6f6f6;
+            --carte: #ffffff;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bleu: #8585f6;
+                --bleu-clair: #1b1b35;
+                --texte: #eeeeee;
+                --fond: #161616;
+                --carte: #242424;
+            }
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 2rem 1rem;
+            font-family: Marianne, system-ui, -apple-system, "Segoe UI", sans-serif;
+            line-height: 1.5;
+            color: var(--texte);
+            background: var(--fond);
+        }
+
+        main {
+            max-width: 46rem;
+            margin: 0 auto;
+        }
+
+        h1 {
+            margin: 0 0 0.5rem;
+            font-size: clamp(2rem, 6vw, 3rem);
+            line-height: 1.1;
+            color: var(--bleu);
+        }
+
+        h2 {
+            margin-top: 0;
+            font-size: 1.25rem;
+        }
+
+        section {
+            margin-top: 1.5rem;
+            padding: 1.25rem 1.5rem;
+            background: var(--carte);
+            border-left: 0.375rem solid var(--jaune);
+            border-radius: 0.5rem;
+        }
+
+        .compteur {
+            display: inline-block;
+            animation: gonfle 1.5s ease-in-out infinite alternate;
+        }
+
+        @keyframes gonfle {
+            from {
+                transform: scale(1);
+            }
+            to {
+                transform: scale(1.08);
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .compteur {
+                animation: none;
+            }
+        }
+
+        ul.grille {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+            gap: 0.5rem;
+            padding: 0;
+            list-style: none;
+        }
+
+        ul.grille li {
+            padding: 0.5rem 0.75rem;
+            background: var(--bleu-clair);
+            border-radius: 0.375rem;
+        }
+
+        ol.emojis {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            padding: 0;
+            list-style: none;
+            font-size: 2.5rem;
+        }
+
+        ol.emojis li {
+            text-align: center;
+        }
+
+        ol.emojis small {
+            display: block;
+            font-size: 0.875rem;
+        }
+
+        .voeux {
+            font-size: 1.25rem;
+            font-weight: bold;
+            color: var(--bleu);
+        }
+
+        code {
+            font-size: 0.95em;
+        }
+
+        a {
+            color: var(--bleu);
+        }
+    </style>
+</head>
+<body>
+<main>
+    <h1><span class="compteur">2000</span> PR&nbsp;!</h1>
+    <p>
+        Le projet grossit grâce à vous <span aria-hidden="true">💙</span>
+        Merci à toutes celles et ceux qui ont ouvert, relu, rebasé (et re-rebasé)
+        une pull request sur <code>proconnect-gouv/federation</code>.
+    </p>
+
+    <section aria-labelledby="gitmoji-titre">
+        <h2 id="gitmoji-titre">2000 PR racontées en gitmoji</h2>
+        <ul class="grille">
+            <li><span aria-hidden="true">✨</span> des fonctionnalités qui brillent</li>
+            <li><span aria-hidden="true">🐛</span> des bugs écrasés (sans cruauté)</li>
+            <li><span aria-hidden="true">♻️</span> du code refactoré, puis re-refactoré</li>
+            <li><span aria-hidden="true">🔒</span> des failles bouchées avant le café</li>
+            <li><span aria-hidden="true">⬆️</span> des montées de version, Dependabot en tête</li>
+            <li><span aria-hidden="true">✅</span> des tests verts (la plupart du temps)</li>
+            <li><span aria-hidden="true">🔥</span> du code mort enfin enterré</li>
+            <li><span aria-hidden="true">📝</span> de la doc que quelqu'un a lue, promis</li>
+        </ul>
+    </section>
+
+    <section aria-labelledby="mfa-titre">
+        <h2 id="mfa-titre">Vérification de sécurité de fin d'année</h2>
+        <p>
+            Comme pour l'authentification sur un nouvel appareil, vérifiez que la
+            série d'emojis ci-dessous correspond bien à celle de votre poste sécurisé&nbsp;:
+        </p>
+        <ol class="emojis" aria-label="Série d'emojis">
+            <li><span aria-hidden="true">🎁</span><small>Cadeau</small></li>
+            <li><span aria-hidden="true">🍩</span><small>Donut</small></li>
+            <li><span aria-hidden="true">🌈</span><small>Arc-en-ciel</small></li>
+            <li><span aria-hidden="true">🚀</span><small>Fusée</small></li>
+            <li><span aria-hidden="true">🐧</span><small>Pingouin</small></li>
+        </ol>
+        <p>
+            Ça correspond&nbsp;? Bravo, vous venez de valider une double
+            authentification festive <span aria-hidden="true">🔑</span>.
+            Ça ne correspond pas&nbsp;? C'est normal, c'est un easter egg.
+        </p>
+    </section>
+
+    <section aria-labelledby="voeux-titre">
+        <h2 id="voeux-titre">Nos vœux</h2>
+        <p class="voeux">
+            Nous vous souhaitons une bonne année 2027 OIDC&nbsp;!
+            <span aria-hidden="true">🥂</span>
+        </p>
+        <ul>
+            <li>Des <code>id_token</code> toujours bien signés et jamais expirés.</li>
+            <li>Des <code>acr_values</code> à la hauteur de vos ambitions.</li>
+            <li>Des sessions qui durent… mais pas trop, la sécurité d'abord.</li>
+            <li>Et surtout, restez ProConnectés <span aria-hidden="true">🤝</span>.</li>
+        </ul>
+        <p>Rendez-vous à la PR n°3000&nbsp;!</p>
+    </section>
+
+    <p><a href="/">Retour au fournisseur de service de test</a></p>
+</main>
+</body>
+</html>
