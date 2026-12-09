@@ -84,10 +84,6 @@ When(
   },
 );
 
-When("j'utilise un compte usager dont le FI ne fournit pas d'amr", function () {
-  cy.get('input[name="amr"]').clear({ force: true });
-});
-
 When(
   "j'utilise un compte usager dont le FI fournit un amr {string}",
   function (amr: string) {
