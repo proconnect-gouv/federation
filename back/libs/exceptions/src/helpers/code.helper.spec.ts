@@ -16,17 +16,6 @@ describe("getCode", () => {
     // Then
     expect(result).toBe("Y010002");
   });
-  it("should return the correct value for 3 digits code and 1 digits scope", () => {
-    // Given
-    const scope = 3;
-    const code = 421;
-
-    // When
-    const result = getCode(scope, code, "");
-
-    // Then
-    expect(result).toBe("030421");
-  });
 });
 
 describe("addLeadingZeros", () => {

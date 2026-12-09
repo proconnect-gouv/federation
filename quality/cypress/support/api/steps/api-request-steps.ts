@@ -14,21 +14,6 @@ Given("je prépare une requête {string}", function (requestKey: string) {
   expect(this.apiRequest).to.exist;
 });
 
-Given(
-  "je retire le paramètre {string} de la requête",
-  function (property: string) {
-    expect(this.apiRequest.qs[property]).to.exist;
-    delete this.apiRequest.qs[property];
-  },
-);
-
-Given(
-  "je mets {string} dans le paramètre {string} de la requête",
-  function (value: string, property: string) {
-    this.apiRequest.qs[property] = value;
-  },
-);
-
 Given("je retire {string} du corps de la requête", function (property: string) {
   expect(this.apiRequest.body[property]).to.exist;
   delete this.apiRequest.body[property];

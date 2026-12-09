@@ -16,3 +16,8 @@ export const tokenIntrospectionRequest = {
   client_secret:
     "36aa214e7a0043c8da60ae991d8908947147d637137c5bf14bc2fc53e1055847",
 };
+
+export const oidcCallbackRequest = {
+  code: "FRdEP6Pt4zIrHmzytWM_CZfzvkTd_cLEAPUznce_V7R",
+  state: "93f3526894944aebb3163e50b776fc2e7d904e7a2e0e4ca4808992115ed058e5",
+};

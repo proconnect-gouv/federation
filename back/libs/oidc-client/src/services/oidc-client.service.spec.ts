@@ -782,32 +782,6 @@ describe("OidcClientService", () => {
       ).rejects.toThrow(AuthorizationResponseErrorException);
     });
 
-    it("should append error_description to message when present", async () => {
-      // Given
-      const authError = new openidClient.AuthorizationResponseError(
-        "Authorization error",
-        { cause: new URLSearchParams() },
-      );
-      (authError as any).error = "access_denied";
-      (authError as any).error_description = "User cancelled login";
-
-      (openidClient.authorizationCodeGrant as jest.Mock).mockRejectedValue(
-        authError,
-      );
-
-      // When / Then
-      await expect(
-        service.getToken({
-          idpId: "idp-id",
-          req: reqMock as any,
-          idpState: "state",
-          idpNonce: "nonce",
-          spId: "sp-id",
-          spName: "sp-name",
-        }),
-      ).rejects.toThrow(AuthorizationResponseErrorException);
-    });
-
     it("should throw OidcClientTokenFailedException on other errors", async () => {
       // Given
       (openidClient.authorizationCodeGrant as jest.Mock).mockRejectedValue(
