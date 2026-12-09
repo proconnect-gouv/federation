@@ -41,10 +41,6 @@
     ]
   },
   {
-    "description": "obligatoires",
-    "scopes": ["openid", "uid", "given_name", "usual_name", "email"]
-  },
-  {
     "description": "email",
     "scopes": ["openid", "email"]
   },

@@ -49,40 +49,6 @@ export const setRedirectUri = (redirectUri: string): void => {
   });
 };
 
-export const setPrompt = (prompt: string): void => {
-  updateCustomParams((customParams) => {
-    customParams["prompt"] = prompt;
-
-    return customParams;
-  });
-};
-
-export const setMaxAge = (maxAge: number): void => {
-  updateCustomParams((customParams) => {
-    customParams["max_age"] = maxAge;
-
-    return customParams;
-  });
-};
-
-export const removePrompt = (): void => {
-  updateCustomParams((customParams) => {
-    delete customParams["prompt"];
-
-    return customParams;
-  });
-};
-
-export const setAsVoluntaryClaims = (claim: string): void => {
-  updateCustomParams((customParams) => {
-    customParams["claims"]["id_token"] = {
-      [claim]: null,
-    };
-
-    return customParams;
-  });
-};
-
 export const setAsRequestedClaims = (
   claim: string,
   value?: string | string[],
@@ -98,14 +64,6 @@ export const setAsRequestedClaims = (
     } else if (typeof value === "string") {
       customParams["claims"]["id_token"][claim]["value"] = value;
     }
-
-    return customParams;
-  });
-};
-
-export const removeFromRequestedClaims = (claim: string): void => {
-  updateCustomParams((customParams) => {
-    delete customParams["claims"]["id_token"][claim];
 
     return customParams;
   });

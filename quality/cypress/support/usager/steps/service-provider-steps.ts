@@ -11,14 +11,9 @@ import {
   getUserInfoProperty,
   getUserInfoSignatureAlgorithmByDescription,
   isUsingFCBasicAuthorization,
-  removeFromRequestedClaims,
-  removePrompt,
   setAsRequestedClaims,
-  setAsVoluntaryClaims,
   setIdpHint,
   setLoginHint,
-  setMaxAge,
-  setPrompt,
   setRedirectUri,
   setScope,
 } from "../../common/helpers";
@@ -33,13 +28,6 @@ When(
   function (description: string) {
     const serviceProvider = getServiceProviderByDescription(description);
     cy.visit(serviceProvider.url);
-  },
-);
-
-Given(
-  "le fournisseur de service demande le claim {string}",
-  function (claim: string) {
-    setAsVoluntaryClaims(claim);
   },
 );
 
@@ -61,13 +49,6 @@ Given(
   "le fournisseur de service requiert le claim {string} avec les valeurs {string}",
   function (claim: string, values: string) {
     setAsRequestedClaims(claim, values.split(" "));
-  },
-);
-
-Given(
-  "le fournisseur de service ne requiert pas le claim {string}",
-  function (claim: string) {
-    removeFromRequestedClaims(claim);
   },
 );
 
@@ -105,10 +86,6 @@ When("je clique sur le bouton ProConnect", function () {
   if (isUsingFCBasicAuthorization()) {
     checkFCBasicAuthorization();
   }
-});
-
-When("je clique sur le bouton ProConnect deux facteurs", function () {
-  cy.get("button#force-2fa").click();
 });
 
 When("je clique sur le bouton de déconnexion", function () {
@@ -262,35 +239,6 @@ Given(
   function (idpDescription: string) {
     const { id: idpId } = getIdentityProviderByDescription(idpDescription);
     setIdpHint(idpId);
-  },
-);
-
-Given("je rentre {string} dans le champ prompt", function (prompt: string) {
-  if (prompt === "disabled") {
-    removePrompt();
-    return;
-  }
-
-  setPrompt(prompt);
-});
-
-Given(
-  "le fournisseur de service demande un max_age de {int} secondes",
-  function (maxAge: number) {
-    setMaxAge(maxAge);
-  },
-);
-
-Given("je mémorise l'auth_time envoyé au fournisseur de service", function () {
-  getIdTokenProperty("auth_time").as("spAuthTime");
-});
-
-Then(
-  "l'auth_time transmis au fournisseur de service est identique à l'auth_time mémorisé",
-  function () {
-    cy.get<number>("@spAuthTime").then((previousAuthTime) => {
-      getIdTokenProperty("auth_time").should("be.equal", previousAuthTime);
-    });
   },
 );
 
