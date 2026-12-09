@@ -118,8 +118,16 @@ export class CoreFcaService {
     }
 
     // only the default idp is allowed to serve unlisted email domains
-    const { defaultIdpId } = this.config.get<AppConfig>("App");
+    const { defaultIdpId, acceptUnlistedEmailDomains } =
+      this.config.get<AppConfig>("App");
     if (defaultIdpId === idpId) {
+      return;
+    }
+
+    // the sandbox environment still lets every idp serve any email domain
+    if (acceptUnlistedEmailDomains) {
+      this.logger.warn({ code: "unlisted_email_domain_accepted_by_flag" });
+
       return;
     }
 

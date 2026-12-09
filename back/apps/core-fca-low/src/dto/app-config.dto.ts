@@ -73,6 +73,10 @@ export class AppConfig extends AppGenericConfig {
   @IsOptional()
   readonly matomoEnabled?: boolean;
 
+  @IsBoolean()
+  @IsOptional()
+  readonly acceptUnlistedEmailDomains?: boolean;
+
   @IsArray()
   @Matches(IPV4_WITH_RANGE_REGEX, { each: true })
   readonly rieIpRanges: string[];

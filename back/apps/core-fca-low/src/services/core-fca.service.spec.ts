@@ -485,6 +485,27 @@ describe("CoreFcaService", () => {
       expect(res).toBeUndefined();
     });
 
+    it("should not throw when unlisted email domains are accepted by the feature flag", async () => {
+      configServiceMock.get.mockReturnValue({
+        defaultIdpId: "default-idp",
+        acceptUnlistedEmailDomains: true,
+      });
+      identityProviderMock.getById.mockResolvedValueOnce({
+        uid: "idp1",
+        attachedEmailDomains: ["domain1.fr"],
+      });
+
+      const res = await service.ensureIdpCanServeThisEmail(
+        "idp1",
+        "hermione.granger@hogwarts.uk",
+      );
+
+      expect(res).toBeUndefined();
+      expect(loggerMock.warn).toHaveBeenCalledWith({
+        code: "unlisted_email_domain_accepted_by_flag",
+      });
+    });
+
     it("should throw when none of the above conditions is fulfilled", async () => {
       identityProviderMock.getById.mockResolvedValueOnce({
         uid: "idp1",
