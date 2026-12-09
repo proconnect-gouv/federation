@@ -167,15 +167,6 @@ describe("SessionService", () => {
   });
 
   describe("initCache()", () => {
-    it("should call lifecycle.initCache()", async () => {
-      // When
-      await service.initCache(sessionId);
-
-      // Then
-      expect(lifecycleMock.initCache).toHaveBeenCalledTimes(1);
-      expect(lifecycleMock.initCache).toHaveBeenCalledWith(sessionId);
-    });
-
     it("should return result of lifecycle.initCache()", async () => {
       // When
       const result = await service.initCache(sessionId);

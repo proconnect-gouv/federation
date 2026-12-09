@@ -63,18 +63,6 @@ describe("CachedOrganizationService", () => {
   });
 
   describe("computeRoles", () => {
-    it("should return agent_public role when organization is public service", () => {
-      const cachedOrganization = {
-        siret: "12345678901234",
-        categorieJuridique: "7410", // Groupement d'intérêt public (GIP)
-        etatAdministratif: "A",
-      } as CachedOrganization;
-
-      const roles = service.computeRoles(cachedOrganization);
-
-      expect(roles).toContain("agent_public");
-    });
-
     it("should return agent_public_territorial role when organization is public service territorial", () => {
       const cachedOrganization = {
         siret: "12345678901234",

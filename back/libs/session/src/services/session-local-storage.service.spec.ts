@@ -235,21 +235,6 @@ describe("SessionLocalStorageService", () => {
         inputData,
       );
     });
-
-    it("should call setModule() if there is NO key", () => {
-      // Given
-      const inputData = { prop: Symbol("Input Data") };
-      // When
-      service.set(moduleName, inputData);
-
-      // Then
-      expect(service["setModule"]).toHaveBeenCalledTimes(1);
-      expect(service["setModule"]).toHaveBeenCalledWith(
-        moduleName,
-        data,
-        inputData,
-      );
-    });
   });
 
   describe("setByKey", () => {

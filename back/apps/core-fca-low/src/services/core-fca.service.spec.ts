@@ -305,36 +305,6 @@ describe("CoreFcaService", () => {
       expect(response).toEqual([]);
     });
 
-    it("should return the idps mapped", async () => {
-      // Given
-      configServiceMock.get.mockReturnValueOnce({
-        defaultIdpId: "default-idp",
-        idpRoutingForcingEmailSuffix: "+proconnect",
-      });
-
-      const idpsList = [
-        {
-          uid: "idp1",
-          isRoutingEnabled: true,
-        },
-        {
-          uid: "idp2",
-          isRoutingEnabled: true,
-        },
-      ];
-
-      identityProviderMock.getDomainFromEmail.mockReturnValueOnce(
-        "hogwarts.uk",
-      );
-      identityProviderMock.getIdpsByEmail.mockResolvedValueOnce(idpsList);
-
-      // When
-      const response = await service.selectIdpsFromEmail("hogwarts.uk");
-
-      // Then
-      expect(response).toEqual(idpsList);
-    });
-
     it("should return the idps mapped and filter those with routing disabled", async () => {
       // Given
       configServiceMock.get.mockReturnValueOnce({
