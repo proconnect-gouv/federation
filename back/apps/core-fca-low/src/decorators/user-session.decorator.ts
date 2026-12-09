@@ -5,7 +5,7 @@ import { createParamDecorator, ExecutionContext } from "@nestjs/common";
 import { plainToInstance } from "class-transformer";
 import { validate } from "class-validator";
 import { Class } from "type-fest";
-import { CoreFcaSession, UserSession } from "../dto";
+import { UserSession } from "../dto";
 import { InvalidSessionException } from "../exceptions";
 
 interface UserSessionDecoratorOptions {
@@ -29,14 +29,7 @@ export const UserSessionDecoratorFactory = async (
     get: sessionService.get.bind(sessionService, "User"),
     set: sessionService.set.bind(sessionService, "User"),
     commit: sessionService.commit.bind(sessionService),
-    duplicate: () => {
-      const data = sessionService.get.bind(sessionService);
-      const cleanedData = plainToInstance(CoreFcaSession, data, {
-        excludeExtraneousValues: true,
-      });
-      sessionService.set.bind(sessionService, cleanedData);
-      return sessionService.duplicate.bind(sessionService, res)();
-    },
+    duplicate: sessionService.duplicate.bind(sessionService, res),
     clear: sessionService.clear.bind(sessionService),
     destroy: sessionService.destroy.bind(sessionService, res),
   } as ISessionService<UserSession>;
