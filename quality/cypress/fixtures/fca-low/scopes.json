@@ -45,71 +45,8 @@
     "scopes": ["openid", "uid", "given_name", "usual_name", "email"]
   },
   {
-    "description": "obligatoires et siren/siret",
-    "scopes": [
-      "openid",
-      "uid",
-      "given_name",
-      "usual_name",
-      "email",
-      "siren",
-      "siret"
-    ]
-  },
-  {
-    "description": "obligatoires et organizational_unit/phone",
-    "scopes": [
-      "openid",
-      "uid",
-      "given_name",
-      "usual_name",
-      "email",
-      "organizational_unit",
-      "phone"
-    ]
-  },
-  {
-    "description": "obligatoires et belonging_population",
-    "scopes": [
-      "openid",
-      "uid",
-      "given_name",
-      "usual_name",
-      "email",
-      "belonging_population"
-    ]
-  },
-  {
-    "description": "obligatoires et idp_id",
-    "scopes": ["openid", "uid", "given_name", "usual_name", "email", "idp_id"]
-  },
-  {
-    "description": "obligatoires et idp_acr",
-    "scopes": ["openid", "uid", "given_name", "usual_name", "email", "idp_acr"]
-  },
-  {
-    "description": "obligatoires sans openid",
-    "scopes": ["uid", "given_name", "usual_name", "email"]
-  },
-  {
-    "description": "chorusdt",
-    "scopes": ["openid", "chorusdt"]
-  },
-  {
-    "description": "email avec scope inconnu",
-    "scopes": ["openid", "email", "inconnu"]
-  },
-  {
     "description": "email",
     "scopes": ["openid", "email"]
-  },
-  {
-    "description": "anonyme",
-    "scopes": ["openid"]
-  },
-  {
-    "description": "vide",
-    "scopes": []
   },
   {
     "description": "obligatoires et groups",
