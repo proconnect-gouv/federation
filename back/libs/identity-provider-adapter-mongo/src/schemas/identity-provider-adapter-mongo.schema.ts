@@ -65,9 +65,6 @@ export class IdentityProvider extends Document {
   extraAcceptedEmailDomains: string[];
 
   @Prop({ type: Boolean })
-  isBlockingForUnlistedEmailDomainsEnabled: boolean;
-
-  @Prop({ type: Boolean })
   useTheHyyyperbridge: boolean;
 
   @Prop({ type: Boolean })

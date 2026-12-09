@@ -443,22 +443,6 @@ describe("CoreFcaService", () => {
       identityProviderMock.getById.mockResolvedValueOnce({
         uid: "idp1",
         attachedEmailDomains: ["hogwarts.uk"],
-        isBlockingForUnlistedEmailDomainsEnabled: true,
-      });
-
-      const res = await service.ensureIdpCanServeThisEmail(
-        "idp1",
-        "hermione.granger@hogwarts.uk",
-      );
-
-      expect(res).toBeUndefined();
-    });
-
-    it("should not throw if blocking is disabled for idp", async () => {
-      identityProviderMock.getById.mockResolvedValueOnce({
-        uid: "idp1",
-        attachedEmailDomains: ["domain1.fr", "domain1bis.fr"],
-        isBlockingForUnlistedEmailDomainsEnabled: false,
       });
 
       const res = await service.ensureIdpCanServeThisEmail(
@@ -474,7 +458,6 @@ describe("CoreFcaService", () => {
         uid: "idp1",
         attachedEmailDomains: ["domain1.fr", "domain1bis.fr"],
         extraAcceptedEmailDomains: ["hogwarts.uk"],
-        isBlockingForUnlistedEmailDomainsEnabled: true,
       });
 
       const res = await service.ensureIdpCanServeThisEmail(
@@ -483,13 +466,15 @@ describe("CoreFcaService", () => {
       );
 
       expect(res).toBeUndefined();
+      expect(loggerMock.warn).toHaveBeenCalledWith({
+        code: "extra_accepted_email_domain",
+      });
     });
 
     it("should not throw when using default attached email domain", async () => {
       identityProviderMock.getById.mockResolvedValueOnce({
         uid: "default-idp",
         attachedEmailDomains: ["domain1.fr"],
-        isBlockingForUnlistedEmailDomainsEnabled: true,
       });
 
       const res = await service.ensureIdpCanServeThisEmail(
@@ -504,7 +489,6 @@ describe("CoreFcaService", () => {
       identityProviderMock.getById.mockResolvedValueOnce({
         uid: "idp1",
         attachedEmailDomains: ["domain1.fr"],
-        isBlockingForUnlistedEmailDomainsEnabled: true,
       });
 
       await expect(

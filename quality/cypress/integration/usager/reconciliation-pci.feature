@@ -45,8 +45,10 @@ Fonctionnalité: Réconciliation d'identité d'un usager PCI dont le domaine est
   Scénario: La réconciliation ignore la casse de l'adresse email
     Etant donné que je navigue sur la page fournisseur de service
     Et que je clique sur le bouton ProConnect
-    Et que j'entre l'email "minerva@example.com"
+    # polyfi.fr est servi à la fois par le FI par défaut et par le premier FI
+    Et que j'entre l'email "minerva@polyfi.fr"
     Quand je clique sur le bouton de connexion
+    Et je choisis le fournisseur d'identité "Autre (via ProConnect Identité)"
     Et je suis redirigé vers la page login du fournisseur d'identité "moncomptepro"
     Et j'utilise l'identité avec le sub "minerva-mcp-sub"
     Et je m'authentifie
@@ -54,10 +56,11 @@ Fonctionnalité: Réconciliation d'identité d'un usager PCI dont le domaine est
     Et je clique sur le bouton de déconnexion
 
     Etant donné que je clique sur le bouton ProConnect
-    Et que j'entre l'email "minerva@fia1.fr"
+    Et que j'entre l'email "minerva@polyfi.fr"
     Quand je clique sur le bouton de connexion
+    Et je choisis le fournisseur d'identité "Identity Provider 1 - eIDAS faible - ES256"
     Et je suis redirigé vers la page login du fournisseur d'identité "premier FI"
-    Et j'utilise le compte usager avec l'email "MINERVA@example.com"
+    Et j'utilise le compte usager avec l'email "MINERVA@polyfi.fr"
     Et j'utilise l'identité avec le sub "minerva-fia1-sub"
     Et je m'authentifie
     Alors je suis connecté au fournisseur de service
