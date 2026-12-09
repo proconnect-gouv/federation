@@ -114,9 +114,6 @@ export class IdentityProviderFromDb {
   extraAcceptedEmailDomains: string[];
 
   @Column()
-  isBlockingForUnlistedEmailDomainsEnabled: boolean;
-
-  @Column()
   useTheHyyyperbridge: boolean;
 
   @Column()

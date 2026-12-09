@@ -22,7 +22,6 @@ describe("Identity Provider (Data Transfer Object)", () => {
     isRoutingEnabled: "true",
     isEntraID: "false",
     extraAcceptedEmailDomains: [],
-    isBlockingForUnlistedEmailDomainsEnabled: "false",
     useTheHyyyperbridge: "false",
     isMfaCompliant: "true",
   };
@@ -42,7 +41,6 @@ describe("Identity Provider (Data Transfer Object)", () => {
     isRoutingEnabled: "true",
     isEntraID: "false",
     extraAcceptedEmailDomains: [],
-    isBlockingForUnlistedEmailDomainsEnabled: "false",
     useTheHyyyperbridge: "false",
     isMfaCompliant: "true",
   };

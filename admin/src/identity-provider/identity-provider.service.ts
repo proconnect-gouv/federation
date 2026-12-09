@@ -212,8 +212,6 @@ export class IdentityProviderService {
       isEntraID: identityProviderDto.isEntraID,
       attachedEmailDomains: identityProviderDto.attachedEmailDomains,
       extraAcceptedEmailDomains: identityProviderDto.extraAcceptedEmailDomains,
-      isBlockingForUnlistedEmailDomainsEnabled:
-        identityProviderDto.isBlockingForUnlistedEmailDomainsEnabled,
       useTheHyyyperbridge: identityProviderDto.useTheHyyyperbridge,
       isMfaCompliant: identityProviderDto.isMfaCompliant,
       mfaComplianceNote: identityProviderDto.mfaComplianceNote,
@@ -266,8 +264,6 @@ export class IdentityProviderService {
       isEntraID: inputProvider.isEntraID,
       attachedEmailDomains: inputProvider.attachedEmailDomains,
       extraAcceptedEmailDomains: inputProvider.extraAcceptedEmailDomains,
-      isBlockingForUnlistedEmailDomainsEnabled:
-        inputProvider.isBlockingForUnlistedEmailDomainsEnabled,
       useTheHyyyperbridge: inputProvider.useTheHyyyperbridge,
       isMfaCompliant: inputProvider.isMfaCompliant,
       mfaComplianceNote: inputProvider.mfaComplianceNote,
