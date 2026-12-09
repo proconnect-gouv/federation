@@ -84,10 +84,6 @@ When("je clique sur le bouton de déconnexion", function () {
   cy.contains("Se déconnecter (avec redirection vers le service)").click();
 });
 
-When("je clique sur le bouton de déconnexion sans redirection", function () {
-  cy.contains("Se déconnecter (sans redirection vers le service)").click();
-});
-
 When("je clique sur le bouton FranceConnect", function () {
   cy.get('[aria-label="S’identifier avec FranceConnect"]').click();
 });

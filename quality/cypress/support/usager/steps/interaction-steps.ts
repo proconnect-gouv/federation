@@ -24,9 +24,3 @@ Then("le bouton {string} est {string}", (buttonText, state) => {
   const assertion = state === "désactivé" ? "be.disabled" : "not.be.disabled";
   cy.contains("button", buttonText).should(assertion);
 });
-
-Then("je suis redirigé vers la page de déconnexion", function () {
-  cy.contains(
-    "Vous êtes bien déconnecté, vous pouvez fermer votre navigateur.",
-  );
-});
