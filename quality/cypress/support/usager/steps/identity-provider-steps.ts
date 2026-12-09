@@ -34,13 +34,6 @@ When("je m'authentifie", function () {
   cy.get("button[type='submit']").click();
 });
 
-When("j'utilise un compte usager d'une organisation privée", function () {
-  const octoTechnologySiret = "41816609600069";
-  cy.get('input[name="siret"]').type(`{selectAll}${octoTechnologySiret}`, {
-    force: true,
-  });
-});
-
 When(
   "j'utilise le compte usager avec l'email {string}",
   function (email: string) {

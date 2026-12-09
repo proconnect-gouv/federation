@@ -162,13 +162,6 @@ Then(
 );
 
 Then(
-  "le siret transmis au fournisseur de service est le suivant {string}",
-  function (siret: string) {
-    getUserInfoProperty("siret").should("be.equal", siret);
-  },
-);
-
-Then(
   /le idp_id transmis au fournisseur de service est celui du fournisseur d'identité "([^"]+)"/,
   function (idpDescription: string) {
     const { id: idpId } = getIdentityProviderByDescription(idpDescription);

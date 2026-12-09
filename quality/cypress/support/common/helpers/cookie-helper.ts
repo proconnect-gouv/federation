@@ -30,15 +30,6 @@ export const forceSameSiteNone = (domains: { [key: string]: string }): void => {
   });
 };
 
-export const getCookieFromUrl = (
-  cookieName: string,
-  cookieUrl: string,
-): Cypress.Chainable<Cypress.Cookie> => {
-  const url = new URL(cookieUrl);
-  const domain = url.hostname;
-  return cy.getCookie(cookieName, { domain });
-};
-
 export const checkCookieExists = (
   cookieName: string,
   domain: string,
