@@ -14,10 +14,6 @@
     "method": "GET",
     "url": "https://fca.integ01.dev-agentconnect.fr/api/v2/authorize"
   },
-  "discovery": {
-    "method": "GET",
-    "url": "https://fca.integ01.dev-agentconnect.fr/api/v2/.well-known/openid-configuration"
-  },
   "readyz": {
     "method": "GET",
     "url": "https://fca.integ01.dev-agentconnect.fr/api/v2/readyz"
