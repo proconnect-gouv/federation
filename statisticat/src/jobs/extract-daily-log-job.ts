@@ -10,8 +10,8 @@ import {
   convertLogEntry,
   parseLogLine,
   toAnonymizedCsvLine,
-  toCsvLine,
 } from "../extract-daily-log/csv.ts";
+import { toCsvLine } from "../lib/csv.ts";
 import type { LogcliRunner } from "../lib/logcli.ts";
 
 const DAY_MS = 86_400_000;
