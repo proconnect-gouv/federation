@@ -306,7 +306,6 @@ describe("Identity provider creation", () => {
         siret: "34047343800034",
         isMfaCompliant: true,
         isRoutingEnabled: true,
-        isBlockingForUnlistedEmailDomainsEnabled: true,
       };
 
       basicConfiguration.totp = false;
