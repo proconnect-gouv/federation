@@ -41,14 +41,6 @@ export const setLoginHint = (loginHint: string): void => {
   });
 };
 
-export const setRedirectUri = (redirectUri: string): void => {
-  updateCustomParams((customParams) => {
-    customParams["redirect_uri"] = redirectUri;
-
-    return customParams;
-  });
-};
-
 export const setAsRequestedClaims = (
   claim: string,
   value?: string | string[],
