@@ -157,23 +157,6 @@ Then(
   },
 );
 
-Then(
-  "le titre de l'erreur fournisseur de service est {string}",
-  function (errorCode: string) {
-    cy.url().should("include", `error=${errorCode}`);
-  },
-);
-
-Then(
-  "la description de l'erreur fournisseur de service est {string}",
-  function (errorDescription: string) {
-    cy.url().then((url) => {
-      const actual = new URL(url).searchParams.get("error_description");
-      expect(actual).to.equal(decodeURIComponent(errorDescription));
-    });
-  },
-);
-
 Given("je mémorise le sub envoyé au fournisseur de service", function () {
   getUserInfoProperty("sub").as("spSub");
 });
@@ -202,13 +185,6 @@ Then(
     const { id: idpId } = getIdentityProviderByDescription(idpDescription);
 
     getUserInfoProperty("idp_id").should("be.equal", idpId);
-  },
-);
-
-Given(
-  /je rentre un id qui ne correspond à aucun fournisseur d'identité dans le champ idp_hint/,
-  function () {
-    setIdpHint("not-an-idp-id");
   },
 );
 
