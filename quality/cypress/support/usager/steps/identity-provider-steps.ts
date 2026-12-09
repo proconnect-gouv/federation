@@ -61,29 +61,6 @@ When("j'utilise un compte usager sans email", function () {
   cy.get('input[name="email"]').clear();
 });
 
-When("j'utilise un compte usager avec téléphone incorrect", function () {
-  cy.get('input[name="phone_number"]').type(`{selectAll}incorrect`, {
-    force: true,
-  });
-});
-
-When("j'utilise un compte usager avec email incorrect", function () {
-  cy.get('input[name="email"]').type(`{selectAll}incorrect`);
-});
-
-When("j'utilise un compte usager avec siret incorrect", function () {
-  cy.get('input[name="siret"]').type(`{selectAll}incorrect`, {
-    force: true,
-  });
-});
-
-When(
-  "j'utilise un compte usager dont le FI ne fournit pas le siret",
-  function () {
-    cy.get('input[name="siret"]').clear({ force: true });
-  },
-);
-
 When(
   "j'utilise un compte usager dont le FI fournit un amr {string}",
   function (amr: string) {
