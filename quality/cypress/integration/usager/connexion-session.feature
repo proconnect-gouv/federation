@@ -32,10 +32,11 @@ Fonctionnalité: Connexion Usager - session fca-low (avec SSO)
     Et la valeur "browsingSessionId" est identique dans l'événement "FC_AUTHORIZE_INITIATED"
     Et la valeur "sessionId" est identique dans l'événement "FC_AUTHORIZE_INITIATED"
     Et je mémorise la valeur "sessionId" de l'événement "FC_AUTHORIZE_INITIATED"
-    # Evènement FC_DATATRANSFER_INFORMATION_IDENTITY: sessionId non changé
-    Et l'événement "FC_AUTHORIZE_INITIATED" est journalisé
-    Et la valeur "browsingSessionId" est identique dans l'événement "FC_AUTHORIZE_INITIATED"
-    Et la valeur "sessionId" est identique dans l'événement "FC_AUTHORIZE_INITIATED"
+    Et l'événement "FC_SSO_INITIATED" est journalisé
+    # Evènement FC_VERIFIED: sessionId non changé
+    Et l'événement "FC_VERIFIED" est journalisé
+    Et la valeur "browsingSessionId" est identique dans l'événement "FC_VERIFIED"
+    Et la valeur "sessionId" est identique dans l'événement "FC_VERIFIED"
     # Evènement SP_REQUESTED_FC_USERINFO: les données de session sont accessibles depuis le back channel
     Et l'événement "SP_REQUESTED_FC_USERINFO" est journalisé
     Et la valeur "browsingSessionId" est identique dans l'événement "SP_REQUESTED_FC_USERINFO"
