@@ -1,12 +1,14 @@
-import { MOCK_SP_QUERY, TestingBench } from "#testing";
-import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
-import { describe, it } from "node:test";
 import {
+  jwtHeader,
+  jwtPayload,
+  TestingBench,
   tokenFromRefreshTokenRequest,
   tokenPkceRequest,
   tokenRequest,
-} from "../api-common-requests";
+} from "#testing";
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { describe, it } from "node:test";
 
 describe("POST /api/v2/token", () => {
   // Migrated from https://github.com/proconnect-gouv/federation/blob/pc-497/quality/cypress/integration/api/api-token.feature#L5-L33
@@ -17,7 +19,6 @@ describe("POST /api/v2/token", () => {
       .start();
     // Etant donné que je navigue sur la page fournisseur de service
     const serviceProvider = bench.visitServiceProvider({
-      ...MOCK_SP_QUERY,
       // Et que je paramètre un intercepteur pour l'appel à la redirect_uri du fournisseur de service "par défaut"
       // Et que le fournisseur de service demande un niveau de sécurité "eidas1" via acr_values
       acr_values: "eidas1",
@@ -66,12 +67,10 @@ describe("POST /api/v2/token", () => {
     assert.equal(response.body.token_type, "Bearer");
     // Et le corps de la réponse contient le JWT id_token pour le FS
     assert.ok(response.body.id_token.length > 450);
-    const [header, payload] = response.body.id_token
-      .split(".")
-      .slice(0, 2)
-      .map((part) => JSON.parse(Buffer.from(part, "base64url").toString()));
     // Et le JWT n'est pas chiffré
     assert.equal(response.body.id_token.split(".").length, 3);
+    const header = jwtHeader(response.body.id_token);
+    const payload = jwtPayload(response.body.id_token);
     // Et l'entête du JWS a une propriété "alg" égale à "HS256"
     assert.equal(header.alg, "HS256");
     // Et le payload du JWT a une propriété "sub"
@@ -147,7 +146,7 @@ describe("POST /api/v2/token", () => {
         .withDevelopmentSeed()
         .start();
       // Etant donné que je navigue sur la page fournisseur de service
-      const serviceProvider = bench.visitServiceProvider(MOCK_SP_QUERY);
+      const serviceProvider = bench.visitServiceProvider();
       // Et que je paramètre un intercepteur pour l'appel à la redirect_uri du fournisseur de service "par défaut"
       // Et que je clique sur le bouton ProConnect PKCE
       const interaction = await serviceProvider.clickProConnect({
@@ -197,7 +196,6 @@ describe("POST /api/v2/token", () => {
       .start();
     // Etant donné que je navigue sur la page fournisseur de service
     const serviceProvider = bench.visitServiceProvider({
-      ...MOCK_SP_QUERY,
       // Et que je paramètre un intercepteur pour l'appel à la redirect_uri du fournisseur de service "par défaut"
       // Et que le fournisseur de service demande un niveau de sécurité "eidas1" via acr_values
       acr_values: "eidas1",
@@ -260,12 +258,10 @@ describe("POST /api/v2/token", () => {
     assert.equal(response.body.token_type, "Bearer");
     // Et le corps de la réponse contient le JWT id_token pour le FS
     assert.ok(response.body.id_token.length > 450);
-    const [header, payload] = response.body.id_token
-      .split(".")
-      .slice(0, 2)
-      .map((part) => JSON.parse(Buffer.from(part, "base64url").toString()));
     // Et le JWT n'est pas chiffré
     assert.equal(response.body.id_token.split(".").length, 3);
+    const header = jwtHeader(response.body.id_token);
+    const payload = jwtPayload(response.body.id_token);
     // Et l'entête du JWS a une propriété "alg" égale à "HS256"
     assert.equal(header.alg, "HS256");
     // Et le payload du JWT a une propriété "sub"
@@ -289,7 +285,7 @@ describe("POST /api/v2/token", () => {
       .withDevelopmentSeed()
       .start();
     // Etant donné que je navigue sur la page fournisseur de service
-    const serviceProvider = bench.visitServiceProvider(MOCK_SP_QUERY);
+    const serviceProvider = bench.visitServiceProvider();
     // Et que je prépare une requête "token-from-refresh-token"
     // Quand je lance la requête
     const response = await serviceProvider.agent
@@ -317,7 +313,7 @@ describe("POST /api/v2/token", () => {
       .withDevelopmentSeed()
       .start();
     // Etant donné que je navigue sur la page fournisseur de service
-    const serviceProvider = bench.visitServiceProvider(MOCK_SP_QUERY);
+    const serviceProvider = bench.visitServiceProvider();
     // Et que je paramètre un intercepteur pour l'appel à la redirect_uri du fournisseur de service "par défaut"
     // Et que je clique sur le bouton ProConnect
     const interaction = await serviceProvider.clickProConnect();

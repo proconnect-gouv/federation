@@ -1,7 +1,11 @@
-import { TestingBench } from "#testing";
+import {
+  jwtHeader,
+  jwtPayload,
+  TestingBench,
+  tokenIntrospectionRequest,
+} from "#testing";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { tokenIntrospectionRequest } from "../api-common-requests";
 
 describe("POST /api/v2/token/introspection", () => {
   // Migrated from https://github.com/proconnect-gouv/federation/blob/pc-497/quality/cypress/integration/api/api-token-introspection.feature#L4-L16
@@ -27,10 +31,8 @@ describe("POST /api/v2/token/introspection", () => {
     assert.equal(response.headers["set-cookie"], undefined);
     // Et le corps de la réponse contient un JWT d'introspection
     assert.ok(response.text.length > 50);
-    const [header, payload] = response.text
-      .split(".")
-      .slice(0, 2)
-      .map((part) => JSON.parse(Buffer.from(part, "base64url").toString()));
+    const header = jwtHeader(response.text);
+    const payload = jwtPayload(response.text);
     // Et l'entête du JWS a une propriété "alg" égale à "ES256"
     assert.equal(header.alg, "ES256");
     // Et le payload du JWT a 4 propriétés

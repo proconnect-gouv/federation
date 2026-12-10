@@ -1,7 +1,7 @@
-import { OidcProviderRoutes } from "#libs/oidc-provider";
+import { TransportType } from "#libs/mailer/enums/transport-type.enum";
 import { RateLimiterKeyPrefix } from "#libs/rate-limiter";
-import { exactRoute } from "#libs/session";
-import { CoreFcaConfig, CoreFcaSession, Routes } from "#src";
+import { CoreFcaConfig, CoreFcaSession } from "#src";
+import { sessionMiddlewareIncludedRoutes } from "#src/config/session";
 
 // Values mirror docker/compose/shared/.env/base-app.env +
 // docker/compose/fca-low/.env/core.env (the real dev config for this
@@ -37,7 +37,7 @@ const TEST_CONFIG: CoreFcaConfig = {
       imgSrc: [],
     },
     defaultRedirectUri: "https://www.proconnect.gouv.fr",
-    supportEmail: "support+federation@example.com",
+    supportEmail: "support+federation@proconnect.gouv.fr",
     idpRoutingForcingEmailSuffix: "+proconnect",
     idpMfaComplianceForcingEmailSuffix: "+mfa",
     displayTestEnvWarning: false,
@@ -170,6 +170,7 @@ const TEST_CONFIG: CoreFcaConfig = {
     fromEmail: "no-reply@example.com",
     fromName: "NE PAS RÉPONDRE",
     emailSubjectPrefix: "Test - ",
+    transport: TransportType.SMTP,
   },
   Mongoose: {
     // overridden per-test with the in-memory replset URI, see test-bench.ts
@@ -226,27 +227,7 @@ const TEST_CONFIG: CoreFcaConfig = {
     sessionIdLength: 64,
     slidingExpiration: false,
     middlewareExcludedRoutes: [],
-    // Mirrors apps/core-fca-low/src/config/session.ts's own list exactly
-    // (same enums) - hand-copied strings drifted from production once
-    // already (missing /session/end$, a phantom /client/disconnect-from-idp
-    // that matches no real route), don't repeat that mistake.
-    middlewareIncludedRoutes: [
-      // Connect flow
-      OidcProviderRoutes.AUTHORIZATION,
-      OidcProviderRoutes.AUTHORIZATION_RESUME,
-      exactRoute(Routes.INTERACTION),
-      Routes.REDIRECT_TO_IDP,
-      Routes.OIDC_CALLBACK,
-      Routes.INTERACTION_VERIFY,
-      Routes.INTERACTION_ERROR,
-      OidcProviderRoutes.REDIRECT_TO_SP,
-      Routes.IDENTITY_PROVIDER_SELECTION,
-      Routes.VERIFY_EMAIL,
-
-      // Disconnect flow
-      exactRoute(OidcProviderRoutes.END_SESSION),
-      Routes.OIDC_LOGOUT_CALLBACK,
-    ],
+    middlewareIncludedRoutes: sessionMiddlewareIncludedRoutes,
     templateExposed: { User: { spName: true, idpName: true } },
     defaultData: { User: {}, Csrf: {}, FlowSteps: {} },
     schema: CoreFcaSession,

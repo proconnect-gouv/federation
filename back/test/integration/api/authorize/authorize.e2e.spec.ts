@@ -1,12 +1,13 @@
 import {
+  authorizeRequest,
   callbackParams,
   errorPageCode,
   errorPageMessage,
+  linkHref,
   TestingBench,
 } from "#testing";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { authorizeRequest } from "../api-common-requests";
 
 describe("GET /api/v2/authorize", () => {
   for (const row of [
@@ -43,7 +44,10 @@ describe("GET /api/v2/authorize", () => {
       // Et le message d'erreur est "client is invalid"
       assert.equal(errorPageMessage(response.text), "client is invalid");
       // Et le lien retour vers le FS n'est pas affiché dans la page erreur technique
-      assert.ok(!response.text.includes('data-testid="back-to-sp-link"'));
+      assert.equal(
+        linkHref(response.text, "Réessayer de vous connecter"),
+        undefined,
+      );
     });
   }
 

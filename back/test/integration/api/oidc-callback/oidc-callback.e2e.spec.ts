@@ -1,12 +1,11 @@
 import {
   errorPageCode,
   errorPageMessage,
-  MOCK_SP_QUERY,
+  oidcCallbackRequest,
   TestingBench,
 } from "#testing";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { oidcCallbackRequest } from "../api-common-requests";
 
 describe("GET /api/v2/oidc-callback", () => {
   for (const row of [
@@ -27,7 +26,7 @@ describe("GET /api/v2/oidc-callback", () => {
         .withDevelopmentSeed()
         .start();
       // Etant donné que je navigue sur la page fournisseur de service
-      const serviceProvider = bench.visitServiceProvider(MOCK_SP_QUERY);
+      const serviceProvider = bench.visitServiceProvider();
       // Et que je clique sur le bouton ProConnect
       const interaction = await serviceProvider.clickProConnect();
       // Et que j'entre l'email "test@fia1.fr"
@@ -83,7 +82,7 @@ describe("GET /api/v2/oidc-callback", () => {
         .withDevelopmentSeed()
         .start();
       // Etant donné que je navigue sur la page fournisseur de service
-      const serviceProvider = bench.visitServiceProvider(MOCK_SP_QUERY);
+      const serviceProvider = bench.visitServiceProvider();
       // Et que je clique sur le bouton ProConnect
       const interaction = await serviceProvider.clickProConnect();
       // Et que j'entre l'email "test@fia1.fr"
@@ -126,7 +125,7 @@ describe("GET /api/v2/oidc-callback", () => {
       .withDevelopmentSeed()
       .start();
     // Etant donné que je navigue sur la page fournisseur de service
-    const serviceProvider = bench.visitServiceProvider(MOCK_SP_QUERY);
+    const serviceProvider = bench.visitServiceProvider();
     // Et que je clique sur le bouton ProConnect
     const interaction = await serviceProvider.clickProConnect();
     // Et que j'entre l'email "test@fia1.fr"
