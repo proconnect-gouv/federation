@@ -106,7 +106,7 @@ jobs:
         run: echo "version=$(sed -n 's|^FROM docker/compose-bin:||p' .github/docker-compose/Dockerfile)" >> "$GITHUB_OUTPUT"
 
       - name: Upgrade Docker Compose
-        uses: docker/setup-compose-action@54042514f505b273907334ae2b9cdbb9a0213c1a # v2
+        uses: docker/setup-compose-action@54042514f505b273907334ae2b9cdbb9a0213c1a # v2.4.0
         with:
           version: ${{ steps.compose-version.outputs.version }}
 
@@ -192,7 +192,7 @@ jobs:
         run: echo "version=$(sed -n 's|^FROM docker/compose-bin:||p' .github/docker-compose/Dockerfile)" >> "$GITHUB_OUTPUT"
 
       - name: Upgrade Docker Compose
-        uses: docker/setup-compose-action@54042514f505b273907334ae2b9cdbb9a0213c1a # v2
+        uses: docker/setup-compose-action@54042514f505b273907334ae2b9cdbb9a0213c1a # v2.4.0
         with:
           version: ${{ steps.compose-version.outputs.version }}
 
