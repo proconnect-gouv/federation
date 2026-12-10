@@ -17,7 +17,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           cache: npm
           cache-dependency-path: ./back/package-lock.json
@@ -44,7 +44,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           cache: npm
           cache-dependency-path: ./quality/package-lock.json
@@ -66,7 +66,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           cache: npm
           cache-dependency-path: ./back/package-lock.json
@@ -91,14 +91,14 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           cache: npm
           cache-dependency-path: ./quality/package-lock.json
           node-version-file: ./quality/package.json
 
       - name: Set up dockerx
-        uses: docker/setup-buildx-action@v4
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
       - name: Read Docker Compose version
         id: compose-version
@@ -106,7 +106,7 @@ jobs:
         run: echo "version=$(sed -n 's|^FROM docker/compose-bin:||p' .github/docker-compose/Dockerfile)" >> "$GITHUB_OUTPUT"
 
       - name: Upgrade Docker Compose
-        uses: docker/setup-compose-action@v2
+        uses: docker/setup-compose-action@54042514f505b273907334ae2b9cdbb9a0213c1a # v2
         with:
           version: ${{ steps.compose-version.outputs.version }}
 
@@ -157,7 +157,7 @@ jobs:
 
       - name: Upload Cypress Artifacts
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: cypress-snapshots-artifacts
           path: |
@@ -177,14 +177,14 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           cache: npm
           cache-dependency-path: ./quality/package-lock.json
           node-version-file: ./quality/package.json
 
       - name: Set up dockerx
-        uses: docker/setup-buildx-action@v4
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
       - name: Read Docker Compose version
         id: compose-version
@@ -192,7 +192,7 @@ jobs:
         run: echo "version=$(sed -n 's|^FROM docker/compose-bin:||p' .github/docker-compose/Dockerfile)" >> "$GITHUB_OUTPUT"
 
       - name: Upgrade Docker Compose
-        uses: docker/setup-compose-action@v2
+        uses: docker/setup-compose-action@54042514f505b273907334ae2b9cdbb9a0213c1a # v2
         with:
           version: ${{ steps.compose-version.outputs.version }}
 
@@ -255,7 +255,7 @@ jobs:
 
       - name: Upload Cypress Artifacts
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: cypress-${{ matrix.stack }}-artifacts
           path: |
