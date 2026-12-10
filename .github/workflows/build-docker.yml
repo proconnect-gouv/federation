@@ -67,7 +67,7 @@ jobs:
           outputs: type=image,name=ghcr.io/${{ github.repository }}/${{ matrix.instance }},push-by-digest=true,name-canonical=true,push=true
 
       - name: Generate artifact attestation
-        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v3
+        uses: actions/attest-build-provenance@96278af6caaf10aea03fd8d33a09a777ca52d62f # v3.2.0
         with:
           subject-name: ghcr.io/${{ github.repository }}/${{ matrix.instance }}
           subject-digest: ${{ steps.build.outputs.digest }}
