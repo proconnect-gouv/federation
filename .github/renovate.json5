@@ -1,8 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "Renovate only bumps the Chrome version used by Cypress in CI (.chrome-version). Every other dependency is handled by Dependabot (.github/dependabot.yml).",
   "extends": ["local>proconnect-gouv/renovate-config"],
-  "enabledManagers": ["custom.regex"],
   "customManagers": [
     {
       "customType": "regex",
