@@ -26,7 +26,7 @@ document.addEventListener(
           showSections(container, { status: result.status });
           announce(
             container,
-            "Les emojis sont affichés sur votre nouvel appareil. Vous pouvez valider ou refuser la demande.",
+            "Les émojis sont affichés sur votre nouvel appareil. Vous pouvez valider ou refuser la demande.",
           );
           return false;
         }

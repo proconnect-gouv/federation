@@ -4,7 +4,7 @@
     <%- include('includes/head.ejs') %>
     <link rel="stylesheet" href="/css/pages/interaction.css" />
     <link rel="stylesheet" href="/css/pages/dsfr.pc.css" />
-    <title>Alerte connexion RIE - ProConnect</title>
+    <title>Connexion hors RIE - ProConnect</title>
   </head>
 
   <body>
@@ -15,20 +15,19 @@
         <div class="fr-grid-row">
           <div class="fr-col-12 fr-col-md-6">
             <h1 class="fr-my-2w fr-h3">
-              Authentification hors RIE
+              Accès hors réseau sécurisé
             </h1>
             <p>
-              Vous ne semblez pas être sur <strong>le Réseau Interministériel de l’État (RIE)</strong>.<br />
-              Votre portail d'authentification habituel pourrait ne pas être disponible.
+              Vous ne semblez pas être sur le <strong>Réseau Interministériel de l’État (RIE)</strong>. Votre portail de connexion habituel pourrait être indisponible.
             </p>
 
             <% if (locals.isXdaEnabled) { %>
             <p>
-              Pour vous connecter, vous pouvez :
+              Pour vous connecter, deux possibilités :
             </p>
             <ul>
+              <li><strong>autoriser la connexion</strong> sur ce nouvel appareil en utilisant un poste sécurisé (ordinateur ou smartphone)</li>
               <li><strong>activer votre VPN</strong> sur cet appareil et continuer.</li>
-              <li><strong>vérifier ce nouvel appareil depuis votre poste sécurisé (ordinateur RIE ou smartphone Néo)</strong></li>
             </ul>
 
             <% } else { %>
@@ -38,8 +37,26 @@
             <% }  %>
 
             <div class="fr-grid-row fr-grid-row--middle">
+              <% if (locals.isXdaEnabled) { %>
+                <form
+                  class="fr-col-12 fr-my-2w"
+                  action="/api/v2/cross-device-authentication-request"
+                  method="POST"
+                >
+                  <input
+                    type="hidden"
+                    name="csrfToken"
+                    value="<%= locals.csrfToken %>"
+                  />
+
+                  <button class="fr-btn btn--fullwidth" type="submit">
+                    Autoriser depuis un poste sécurisé
+                  </button>
+                </form>
+              <% } %>
+
               <form
-                class="fr-col-6"
+                class="fr-col-12"
                 action="/api/v2/proceed-to-idp"
                 method="POST"
               >
@@ -50,30 +67,12 @@
                 />
 
                 <button
-                  class="fr-btn btn--fullwidth"
+                  class="fr-btn btn--fullwidth<%= locals.isXdaEnabled ? ' fr-btn--tertiary-no-outline' : '' %>"
                   type="submit"
                 >
-                  Continuer
+                  Continuer ici
                 </button>
               </form>
-
-              <% if (locals.isXdaEnabled) { %>
-                <form
-                  class="fr-col-6"
-                  action="/api/v2/cross-device-authentication-request"
-                  method="POST"
-                >
-                  <input
-                    type="hidden"
-                    name="csrfToken"
-                    value="<%= locals.csrfToken %>"
-                  />
-
-                  <button class="fr-btn btn--fullwidth fr-btn--tertiary-no-outline" type="submit">
-                    Vérifier depuis le poste sécurisé
-                  </button>
-                </form>
-              <% } %>
             </div>
           </div>
           <div class="fr-col-md-6 fr-hidden fr-unhidden-md fr-grid-row fr-grid-row--center">

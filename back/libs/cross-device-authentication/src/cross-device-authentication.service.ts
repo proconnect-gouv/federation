@@ -3,7 +3,7 @@ import { LoggerService, TrackedEvent } from "#libs/logger";
 import { MailerService } from "#libs/mailer";
 import { Injectable } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
-import { VerifiedDeviceLink } from "@proconnect-gouv/proconnect.email";
+import { AuthorizeDeviceXdaLink } from "@proconnect-gouv/proconnect.email";
 import { randomInt } from "crypto";
 import { isValidObjectId, Model, Types } from "mongoose";
 import { CrossDeviceAuthenticationConfig, Emoji } from "./dto";
@@ -281,7 +281,7 @@ export class CrossDeviceAuthenticationService {
       await this.mailer.sendMail({
         to: email,
         subject: "Connexion via un appareil vérifié",
-        htmlContent: VerifiedDeviceLink({
+        htmlContent: AuthorizeDeviceXdaLink({
           xda_link: xdaLink,
         }).toString(),
       });

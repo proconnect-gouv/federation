@@ -18,7 +18,7 @@
             data-not-reviewed-requests-url="/api/v2/cross-device-authentication-not-reviewed-requests"
           >
             <h1 class="fr-my-2w fr-h4">
-              Vérifiez un nouvel appareil
+              Autoriser la connexion sur un nouvel appareil
             </h1>
 
             <div class="fr-mb-2w">
@@ -41,10 +41,9 @@
                 <% }) %>
               </ul>
             <% } else if (notReviewedRequests.length === 1) { %>
-              <p>Une connexion a été demandée sur un nouvel appareil.</p>
               <%- include('includes/xda-not-reviewed-request', { notReviewedRequest: notReviewedRequests[0] }) %>
             <% } else { %>
-              <p>Aucune demande de connexion en cours.<br />Pour initier une connexion, cliquez sur "Vérifier depuis le poste sécurisé" sur le nouvel appareil.</p>
+              <p>Aucune demande de connexion en cours.<br />Pour initier une connexion, cliquez sur "Autoriser depuis un poste sécurisé" sur le nouvel appareil.</p>
             <% } %>
           </div>
         </div>
