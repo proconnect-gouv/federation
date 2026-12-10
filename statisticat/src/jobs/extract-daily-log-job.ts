@@ -14,6 +14,8 @@ import {
 import type { LogcliRunner } from "../lib/logcli.ts";
 
 const DAY_MS = 86_400_000;
+/** Anonymized rows logged to check the CSV format from the job logs. */
+const SAMPLE_ROWS = 2;
 const LOKI_ADDR = "http://loki-gateway.loki.svc.cluster.local";
 const LOG_QUERY =
   '{service_name="core-fca-low"} | json event | __error__="" | event=~"^(SP_REQUESTED_FC_TOKEN|FC_AUTHORIZE_INITIATED)$"';
@@ -90,32 +92,70 @@ async function* readLines(file: string): AsyncGenerator<string> {
   if (rest !== "") yield rest;
 }
 
-/**
- * Converts the raw logcli output into the anonymized CSV.
- * Returns the number of data rows (0 means no CSV must be published).
- */
+interface CsvSummary {
+  /** Number of data rows (0 means no CSV must be published). */
+  rows: number;
+  /** First anonymized data rows, as written in the CSV. */
+  samples: string[];
+  /** Number of rows per event. */
+  events: Map<string, number>;
+  /** Time of the first and last extracted logs (UTC). */
+  firstTime: string;
+  lastTime: string;
+}
+
+/** Converts the raw logcli output into the anonymized CSV. */
 async function writeCsv(
   logsFile: string,
   csvFile: string,
   config: ExtractDailyLogConfig,
-): Promise<number> {
+): Promise<CsvSummary> {
   const output = createWriteStream(csvFile);
-  let rows = 0;
+  const summary: CsvSummary = {
+    rows: 0,
+    samples: [],
+    events: new Map(),
+    firstTime: "",
+    lastTime: "",
+  };
   try {
     for await (const line of readLines(logsFile)) {
       if (line.trim() === "") continue;
-      if (rows === 0) output.write(toCsvLine(CSV_HEADER));
+      if (summary.rows === 0) output.write(toCsvLine(CSV_HEADER));
       const row = convertLogEntry(parseLogLine(line), config.platform);
-      if (!output.write(toAnonymizedCsvLine(row, config.salt))) {
+      const csvLine = toAnonymizedCsvLine(row, config.salt);
+      if (!output.write(csvLine)) {
         await new Promise((resolve) => output.once("drain", resolve));
       }
-      rows++;
+      summary.rows++;
+      if (summary.samples.length < SAMPLE_ROWS) {
+        summary.samples.push(csvLine.trimEnd());
+      }
+      summary.events.set(row.event, (summary.events.get(row.event) ?? 0) + 1);
+      if (!summary.firstTime || row.time < summary.firstTime) {
+        summary.firstTime = row.time;
+      }
+      if (row.time > summary.lastTime) summary.lastTime = row.time;
     }
   } finally {
     output.end();
     await finished(output);
   }
-  return rows;
+  return summary;
+}
+
+/** Logs what the CSV looks like, so its format can be checked from the job logs. */
+function logCsvSummary(key: string, size: number, summary: CsvSummary): void {
+  const events = [...summary.events]
+    .map(([event, count]) => `${event || "(empty)"}=${count}`)
+    .join(", ");
+  console.log(`📄 CSV summary of ${key} (${size} bytes):`);
+  console.log(`  Header: ${toCsvLine(CSV_HEADER).trimEnd()}`);
+  console.log(`  Data rows: ${summary.rows}`);
+  console.log(`  Events: ${events}`);
+  console.log(`  Time range: ${summary.firstTime} → ${summary.lastTime}`);
+  console.log(`  First ${summary.samples.length} rows (anonymized):`);
+  for (const sample of summary.samples) console.log(`    ${sample}`);
 }
 
 function checkCount(
@@ -232,13 +272,15 @@ async function processDay(
 
     // Step 2: convert the logs into an anonymized CSV
     console.log(`Converting logs to CSV format in the file ${csvFile}`);
-    const rows = await writeCsv(logsFile, csvFile, config);
+    const summary = await writeCsv(logsFile, csvFile, config);
     await rm(logsFile, { force: true });
-    if (rows === 0) {
+    if (summary.rows === 0) {
       console.log(`⚠️ WARNING: No log to export for ${day}, skipping`);
       return;
     }
-    console.log(`CSV lines count: ${rows + 1}`);
+    console.log(`CSV lines count: ${summary.rows + 1}`);
+    const size = (await stat(csvFile)).size;
+    logCsvSummary(csvFileName, size, summary);
 
     // Step 3: publish the CSV on the private S3
     console.log(`Sending ${csvFileName} to S3 bucket ${config.bucketName}`);
@@ -249,7 +291,7 @@ async function processDay(
         Key: csvFileName,
         Body: createReadStream(csvFile),
         ContentType: "text/csv",
-        ContentLength: (await stat(csvFile)).size,
+        ContentLength: size,
       },
     }).done();
     console.log("✅ SUCCESS: CSV file uploaded to S3 successfully");
