@@ -1,10 +1,9 @@
 import { Given, Then, When } from "@badeball/cypress-cucumber-preprocessor";
 import { useSimulatedBrowser } from "../../common/helpers";
 
-const REVIEW_PAGE_TITLE = "Vérifiez un nouvel appareil";
-const RIE_IDP_WARNING_PAGE_TITLE = "Authentification hors RIE";
-const XDA_PAGE_TITLE =
-  "Vérifier votre nouvel appareil depuis le poste sécurisé";
+const REVIEW_PAGE_TITLE = "Autoriser la connexion sur un nouvel appareil";
+const RIE_IDP_WARNING_PAGE_TITLE = "Accès hors réseau sécurisé";
+const XDA_PAGE_TITLE = "Autoriser la connexion depuis votre poste sécurisé";
 
 const loginToRieIdp = (email: string, acr?: string) => {
   cy.get("#email-input").clearThenType(email);
@@ -80,7 +79,7 @@ When(
 Then(
   "je vois que la demande d'authentification cross-device a déjà été utilisée",
   function () {
-    cy.contains("h1", "Demande de vérification déjà utilisée").should(
+    cy.contains("h1", "Demande d'autorisation déjà utilisée").should(
       "be.visible",
     );
   },
@@ -94,7 +93,7 @@ Then(
 );
 
 Then("je vois que l'authentification cross-device est approuvée", function () {
-  cy.contains("Votre appareil est vérifié").should("be.visible");
+  cy.contains("Connexion autorisée").should("be.visible");
 });
 
 Then("je vois une seule demande d'authentification cross-device", function () {
@@ -108,18 +107,22 @@ Then("je vois une seule demande d'authentification cross-device", function () {
 Then(
   "je ne peux pas encore approuver la demande d'authentification cross-device",
   function () {
-    cy.contains("En attente de votre nouvel appareil").should("be.visible");
-    cy.contains("button", "Oui").should("not.be.visible");
-    cy.contains("button", "Non").should("not.be.visible");
+    cy.contains("En attente du nouvel appareil").should("be.visible");
+    cy.contains("button", "Les émojis correspondent").should("not.be.visible");
+    cy.contains("button", "Les émojis ne correspondent pas").should(
+      "not.be.visible",
+    );
   },
 );
 
 Then(
   "je peux approuver la demande d'authentification cross-device",
   function () {
-    cy.contains("En attente de votre nouvel appareil").should("not.be.visible");
-    cy.contains("button", "Oui").should("be.visible");
-    cy.contains("button", "Non").should("be.visible");
+    cy.contains("En attente du nouvel appareil").should("not.be.visible");
+    cy.contains("button", "Les émojis correspondent").should("be.visible");
+    cy.contains("button", "Les émojis ne correspondent pas").should(
+      "be.visible",
+    );
   },
 );
 
@@ -127,23 +130,23 @@ When("j'affiche les emojis de la XDA", function () {
   cy.intercept("POST", "**/cross-device-authentication-emojis-displayed/*").as(
     "emojisDisplayed",
   );
-  cy.contains("button", "Afficher les emojis").click();
+  cy.contains("button", "Afficher les émojis").click();
   cy.wait("@emojisDisplayed").its("response.statusCode").should("eq", 204);
 });
 
 Then(
   "je vois les emojis de la demande d'authentification cross-device",
   function () {
-    cy.contains("h1", "Vérifiez votre nouvel appareil").should("be.visible");
+    cy.contains("h1", "Comparer les émojis").should("be.visible");
     cy.get(".xda-emojis li").should("have.length", 5);
   },
 );
 
 Then("je vois uniquement les instructions de la XDA", function () {
   cy.contains("h1", XDA_PAGE_TITLE).should("be.visible");
-  cy.contains("button", "Afficher les emojis").should("be.visible");
-  cy.contains("h1", "Vérifier la série d'emojis").should("not.be.visible");
-  cy.contains("En attente de connexion du poste sécurisé").should(
+  cy.contains("button", "Afficher les émojis").should("be.visible");
+  cy.contains("h1", "Comparer les émojis").should("not.be.visible");
+  cy.contains("En attente de connexion de votre poste sécurisé").should(
     "not.be.visible",
   );
   cy.get(".xda-emojis").should("not.be.visible");
@@ -152,8 +155,8 @@ Then("je vois uniquement les instructions de la XDA", function () {
 Then(
   "je vois que la vérification de la XDA attend l'ordinateur RIE",
   function () {
-    cy.contains("h1", "Vérifier la série d'emojis").should("be.visible");
-    cy.contains("En attente de connexion du poste sécurisé").should(
+    cy.contains("h1", "Comparer les émojis").should("be.visible");
+    cy.contains("En attente de connexion de votre poste sécurisé").should(
       "be.visible",
     );
     cy.contains("h1", XDA_PAGE_TITLE).should("not.be.visible");
@@ -162,8 +165,8 @@ Then(
 );
 
 Then("je vois les emojis de la XDA", function () {
-  cy.contains("h1", "Vérifier la série d'emojis").should("be.visible");
-  cy.contains("En attente de connexion du poste sécurisé").should(
+  cy.contains("h1", "Comparer les émojis").should("be.visible");
+  cy.contains("En attente de connexion de votre poste sécurisé").should(
     "not.be.visible",
   );
   cy.get(".xda-emojis").should("be.visible");
@@ -177,7 +180,7 @@ Then(
       "match",
       /^\/api\/v2\/cross-device-authentication-requests\/[0-9a-f]{24}$/,
     );
-    cy.contains("h1", "Appareil vérifié").should("be.visible");
+    cy.contains("h1", "Connexion autorisée").should("be.visible");
     cy.contains(
       "Vous pouvez à présent utiliser ProConnect sur votre autre appareil et fermer cette fenêtre.",
     ).should("be.visible");
