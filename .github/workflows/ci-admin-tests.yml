@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   global:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     defaults:
       run:
         working-directory: ./admin
@@ -38,7 +38,7 @@ jobs:
           ./scripts/coverage.sh
 
   e2e-exploitation:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     defaults:
       run:
         working-directory: ./admin
