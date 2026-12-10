@@ -44,8 +44,8 @@ describe("POST /api/v2/token", () => {
       );
       assert.equal(page.status, 200);
       assert.equal(pagePath(page), "/api/v2/rie-idp-warning");
-      // Et que je clique sur le bouton "Vérifier depuis le poste sécurisé"
-      const form = formOf(page.text, "Vérifier depuis le poste sécurisé");
+      // Et que je clique sur le bouton "Autoriser depuis un poste sécurisé"
+      const form = formOf(page.text, "Autoriser depuis un poste sécurisé");
       assert.ok(form);
       const page2 = await submitForm({
         agent: bench.agent,
@@ -78,7 +78,7 @@ describe("POST /api/v2/token", () => {
       const page3 = await serviceProvider2.get(
         identityProvider2.response.headers.location,
       );
-      const form2 = formOf(page3.text, "Continuer");
+      const form2 = formOf(page3.text, "Continuer ici");
       assert.ok(form2);
       const page4 = await submitForm({
         agent: rieBrowser,
@@ -91,8 +91,8 @@ describe("POST /api/v2/token", () => {
       const page5 = await serviceProvider2.get(
         "/api/v2/cross-device-authentication-requests",
       );
-      // Et que je clique sur le bouton "Vérifier"
-      const form3 = formOf(page5.text, "Vérifier");
+      // Et que je clique sur le bouton "Autoriser"
+      const form3 = formOf(page5.text, "Autoriser la connexion");
       assert.ok(form3);
       await submitForm({
         agent: rieBrowser,
@@ -120,16 +120,16 @@ describe("POST /api/v2/token", () => {
       const page7 = await serviceProvider3.get(
         "/api/v2/cross-device-authentication-requests",
       );
-      // Et que je clique sur le bouton "Vérifier"
-      const form4 = formOf(page7.text, "Vérifier");
+      // Et que je clique sur le bouton "Autoriser"
+      const form4 = formOf(page7.text, "Autoriser la connexion");
       assert.ok(form4);
       const page8 = await submitForm({
         agent: rieBrowser,
         body: form4.fields,
         path: form4.action,
       });
-      // Et que je clique sur le bouton "Oui"
-      const form5 = formOf(page8.text, "Oui");
+      // Et que je clique sur le bouton "Les émojis correspondent"
+      const form5 = formOf(page8.text, "Les émojis correspondent");
       assert.ok(form5);
       const page9 = await submitForm({
         agent: rieBrowser,
@@ -149,11 +149,8 @@ describe("POST /api/v2/token", () => {
       const page10 = await serviceProvider.get(xdaFlowPath);
       // Et que je vois que l'authentification cross-device est approuvée
       assert.equal(dataAttribute(page10.text, "status"), "approved");
-      // Quand je clique sur le bouton "Continuer vers le Fournisseur de Service"
-      const form6 = formOf(
-        page10.text,
-        "Continuer vers le Fournisseur de Service",
-      );
+      // Quand je clique sur le bouton "Continuer"
+      const form6 = formOf(page10.text, "Continuer");
       assert.ok(form6);
       const page11 = await submitForm({
         agent: bench.agent,

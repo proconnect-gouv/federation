@@ -90,6 +90,8 @@ export class CrossDeviceAuthenticationController {
       "CrossDeviceAuthentication",
     );
 
+    const { spName } = userSession.get();
+
     const csrfToken = this.csrfService.getOrCreate();
     res.render("cross-device-authentication-flow", {
       csrfToken,
@@ -99,6 +101,7 @@ export class CrossDeviceAuthenticationController {
       hasEmailBeenSentSuccessfully: hasEmailBeenSentSuccessfully === true,
       email,
       xdaLink,
+      spName,
     });
   }
 

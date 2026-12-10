@@ -33,8 +33,8 @@ describe("GET /api/v2/cross-device-authentication-requests", () => {
     );
     assert.equal(page.status, 200);
     assert.equal(pagePath(page), "/api/v2/rie-idp-warning");
-    // Et que je clique sur le bouton "Vérifier depuis le poste sécurisé"
-    const form = formOf(page.text, "Vérifier depuis le poste sécurisé");
+    // Et que je clique sur le bouton "Autoriser depuis un poste sécurisé"
+    const form = formOf(page.text, "Autoriser depuis un poste sécurisé");
     assert.ok(form);
     const page2 = await submitForm({
       agent: bench.agent,
@@ -64,7 +64,7 @@ describe("GET /api/v2/cross-device-authentication-requests", () => {
     const page3 = await serviceProvider2.get(
       identityProvider2.response.headers.location,
     );
-    const form2 = formOf(page3.text, "Continuer");
+    const form2 = formOf(page3.text, "Continuer ici");
     assert.ok(form2);
     const page4 = await submitForm({
       agent: rieBrowser,
