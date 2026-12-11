@@ -2,7 +2,7 @@ import { TestingBench } from "#testing";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-const ISSUER = "https://core-fca-low.docker.dev-franceconnect.fr/api/v2";
+const ISSUER = "https://federation-local.proconnect.127.0.0.1.nip.io/api/v2";
 
 describe("GET /api/v2/.well-known/openid-configuration", () => {
   // Migrated from https://github.com/proconnect-gouv/federation/blob/pc-497/quality/cypress/integration/api/api-discovery.feature#L5-L17

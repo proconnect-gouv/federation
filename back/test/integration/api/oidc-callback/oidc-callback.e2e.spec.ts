@@ -96,8 +96,8 @@ describe("GET /api/v2/oidc-callback", () => {
         ...oidcCallbackRequest,
         // Et que je mets le state fourni par AC dans le paramètre "state" de la requête
         state: identityProvider.state,
-        // Et que je mets "https://fia1-low.docker.dev-franceconnect.fr" dans le paramètre "iss" de la requête
-        iss: "https://fia1-low.docker.dev-franceconnect.fr",
+        // Et que je mets "https://idp1-local.proconnect.127.0.0.1.nip.io" dans le paramètre "iss" de la requête
+        iss: "https://idp1-local.proconnect.127.0.0.1.nip.io",
         ...row.query,
       };
       // Quand je lance la requête

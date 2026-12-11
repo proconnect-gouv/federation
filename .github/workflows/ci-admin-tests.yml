@@ -96,7 +96,7 @@ jobs:
           ./docker-stack prune-ci
           ./docker-stack compose build core
           ./docker-stack up admin
-          ./docker-stack wait "admin" "https://exploitation-fca-low.docker.dev-franceconnect.fr/login" "240"
+          ./docker-stack wait "admin" "https://admin-local.proconnect.127.0.0.1.nip.io/login" "240"
 
       - name: Read Chrome version
         id: chrome-version

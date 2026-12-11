@@ -1,5 +1,5 @@
 {
   "authorize": {
-    "url": "https://core-fca-low.docker.dev-franceconnect.fr/api/v2/authorize"
+    "url": "https://federation-local.proconnect.127.0.0.1.nip.io/api/v2/authorize"
   }
 }

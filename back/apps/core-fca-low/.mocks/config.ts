@@ -16,7 +16,7 @@ const TEST_CONFIG: CoreFcaConfig = {
     name: "CORE_FCA_LOW",
     urlPrefix: "/api/v2",
     httpsOptions: {},
-    fqdn: "core-fca-low.docker.dev-franceconnect.fr",
+    fqdn: "federation-local.proconnect.127.0.0.1.nip.io",
     viewsPaths: ["../apps/core-fca-low/src"],
     defaultIdpId: "71144ab3-ee1a-4401-b7b3-79b44f7daeeb",
     spAuthorizedAttachedEmailDomainsConfigs: [
@@ -67,7 +67,7 @@ const TEST_CONFIG: CoreFcaConfig = {
     emojiCodeLength: 4,
     requestExpirationDurationInMs: 5 * 60 * 1000,
     maxDelayBetweenRequestCreationAndVerificationStartInMs: 60 * 60 * 1000,
-    xdaLink: "https://fsa1-low.docker.dev-franceconnect.fr/xda",
+    xdaLink: "https://sp1-local.proconnect.127.0.0.1.nip.io/xda",
   },
   Exceptions: { prefix: "Y" },
   EmailValidator: {
@@ -102,7 +102,7 @@ const TEST_CONFIG: CoreFcaConfig = {
     },
     errorUriBase:
       "https://github.com/numerique-gouv/proconnect-documentation/blob/main/doc_fs/troubleshooting-fs.md",
-    issuer: "https://core-fca-low.docker.dev-franceconnect.fr/api/v2",
+    issuer: "https://federation-local.proconnect.127.0.0.1.nip.io/api/v2",
     prefix: "/api/v2",
     routes: {
       authorization: "/authorize",
@@ -161,9 +161,9 @@ const TEST_CONFIG: CoreFcaConfig = {
     timeout: 6000,
     jwks: { keys: [] },
     postLogoutRedirectUri:
-      "https://core-fca-low.docker.dev-franceconnect.fr/api/v2/client/logout-callback",
+      "https://federation-local.proconnect.127.0.0.1.nip.io/api/v2/client/logout-callback",
     redirectUri:
-      "https://core-fca-low.docker.dev-franceconnect.fr/api/v2/oidc-callback",
+      "https://federation-local.proconnect.127.0.0.1.nip.io/api/v2/oidc-callback",
     enableHyyyperbridge: false,
   },
   Mailer: {

@@ -196,7 +196,7 @@ Then(
     ).then((message) => {
       expect(message.to.map(({ address }) => address)).to.deep.equal([email]);
       expect(message.html).to.contain(
-        'href="https://fsa1-low.docker.dev-franceconnect.fr/xda"',
+        'href="https://sp1-local.proconnect.127.0.0.1.nip.io/xda"',
       );
     });
   },

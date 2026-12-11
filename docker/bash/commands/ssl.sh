@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 DKS_SSL_DIR="${WORKING_DIR}/volumes/ssl"
-DKS_APP_DOMAIN="docker.dev-franceconnect.fr"
+DKS_APP_DOMAIN="proconnect.127.0.0.1.nip.io"
 
 function _ssl_generate() {
   if [ -f "${DKS_SSL_DIR}/app.crt" ] \
@@ -17,6 +17,6 @@ function _ssl_generate() {
   mkcert -install
   cd "${DKS_SSL_DIR}"
   mkcert -client -cert-file app.crt -key-file app.key \
-    "${DKS_APP_DOMAIN}" "*.${DKS_APP_DOMAIN}" "*.llng.${DKS_APP_DOMAIN}" "localhost" "127.0.0.1"
+    "${DKS_APP_DOMAIN}" "*.${DKS_APP_DOMAIN}" "*.llng-local.${DKS_APP_DOMAIN}" "localhost" "127.0.0.1"
   cp "$(mkcert -CAROOT)/rootCA.pem" docker-stack-ca.crt
 }
