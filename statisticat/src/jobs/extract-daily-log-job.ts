@@ -3,7 +3,6 @@ import { Upload } from "@aws-sdk/lib-storage";
 import { createReadStream, createWriteStream } from "node:fs";
 import { mkdir, readFile, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
-import { createInterface } from "node:readline";
 import { finished } from "node:stream/promises";
 import {
   CSV_HEADER,
@@ -66,6 +65,32 @@ async function countLines(file: string): Promise<number> {
 }
 
 /**
+ * Yields the lines of `file`, split on "\n" only, like `wc -l` and jq.
+ *
+ * `node:readline` is not used on purpose: it also splits on "\r", U+2028 and
+ * U+2029, which JSON strings may contain unescaped.
+ *
+ * This line is read the same way by both:
+ *
+ *   {"time":1699920000000,"interactionId":"a1b2c3d4","event":"SP_REQUESTED_FC_TOKEN","idpName":"Ministère Fictif","idpSub":"sub-42","spSiret":"12345678900011","idpEmailFqdn":"fictif.gouv.fr","spName":"Démarches Fictives","spRoles":["admin"]}
+ *
+ * This one, with an invisible U+2028 (shown as ⏎) in `spName`, is cut in two
+ * by `node:readline` after `"spName":"Démarches`, and `JSON.parse` then fails
+ * with "Unterminated string in JSON":
+ *
+ *   {"time":1699920000000,"interactionId":"a1b2c3d4","event":"SP_REQUESTED_FC_TOKEN","idpName":"Ministère Fictif","idpSub":"sub-42","spSiret":"12345678900011","idpEmailFqdn":"fictif.gouv.fr","spName":"Démarches⏎Fictives","spRoles":["admin"]}
+ */
+async function* readLines(file: string): AsyncGenerator<string> {
+  let rest = "";
+  for await (const chunk of createReadStream(file, { encoding: "utf8" })) {
+    const parts = (rest + (chunk as string)).split("\n");
+    rest = parts.pop()!;
+    yield* parts;
+  }
+  if (rest !== "") yield rest;
+}
+
+/**
  * Converts the raw logcli output into the anonymized CSV.
  * Returns the number of data rows (0 means no CSV must be published).
  */
@@ -77,11 +102,7 @@ async function writeCsv(
   const output = createWriteStream(csvFile);
   let rows = 0;
   try {
-    const lines = createInterface({
-      input: createReadStream(logsFile),
-      crlfDelay: Infinity,
-    });
-    for await (const line of lines) {
+    for await (const line of readLines(logsFile)) {
       if (line.trim() === "") continue;
       if (rows === 0) output.write(toCsvLine(CSV_HEADER));
       const row = convertLogEntry(parseLogLine(line), config.platform);
