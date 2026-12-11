@@ -69,6 +69,13 @@ const TEST_CONFIG: CoreFcaConfig = {
     maxDelayBetweenRequestCreationAndVerificationStartInMs: 60 * 60 * 1000,
     xdaLink: "https://fsa1-low.docker.dev-franceconnect.fr/xda",
   },
+  IpGeolocation: {
+    baseUrl: "https://geolite.info",
+    accountId: "test-account-id",
+    licenseKey: "test-license-key",
+    shouldMockApi: true,
+    timeoutInMs: 2000,
+  },
   Exceptions: { prefix: "Y" },
   EmailValidator: {
     domainWhitelist: [],

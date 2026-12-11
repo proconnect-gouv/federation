@@ -1,4 +1,5 @@
 import { ConfigService } from "#libs/config";
+import { IpGeolocationService } from "#libs/ip-geolocation";
 import { LoggerService } from "#libs/logger";
 import { MailerService } from "#libs/mailer";
 import { getConfigMock } from "#mocks/config";
@@ -35,6 +36,7 @@ describe(CrossDeviceAuthenticationService.name, () => {
   const configServiceMock = getConfigMock();
   const loggerMock = getLoggerMock();
   const mailerMock = getMailerServiceMock();
+  const ipGeolocationMock = { getLocation: jest.fn() };
   const emojiAlphabet = [
     { symbol: "🐶", label: "Chien" },
     { symbol: "🐱", label: "Chat" },
@@ -69,6 +71,7 @@ describe(CrossDeviceAuthenticationService.name, () => {
         },
         { provide: LoggerService, useValue: loggerMock },
         { provide: MailerService, useValue: mailerMock },
+        { provide: IpGeolocationService, useValue: ipGeolocationMock },
       ],
     })
       .overrideProvider(ConfigService)
@@ -89,6 +92,7 @@ describe(CrossDeviceAuthenticationService.name, () => {
 
   describe("findOrCreateRequest", () => {
     const params = {
+      ip: "203.0.112.7",
       userAgent: "Mozilla/5.0",
       spName: "My SP",
       email: "User@Example.com",
@@ -125,6 +129,7 @@ describe(CrossDeviceAuthenticationService.name, () => {
       expect(loggerMock.track).not.toHaveBeenCalled();
       expect(mailerMock.sendMail).not.toHaveBeenCalled();
       expect(modelMock.updateOne).not.toHaveBeenCalled();
+      expect(ipGeolocationMock.getLocation).not.toHaveBeenCalled();
       expect(result).toEqual({ _id: "existing-request-id" });
     });
 
@@ -192,6 +197,27 @@ describe(CrossDeviceAuthenticationService.name, () => {
       );
     });
 
+    it.each([{ city: "Paris", country: "France" }, null])(
+      "should save the location of a created request, without its IP (%o)",
+      async (location) => {
+        modelMock.findOne.mockResolvedValue(null);
+        modelMock.insertOne.mockResolvedValue({ _id: "request-id" });
+        ipGeolocationMock.getLocation.mockResolvedValue(location);
+
+        await service.findOrCreateRequest(params);
+
+        expect(ipGeolocationMock.getLocation).toHaveBeenCalledWith(
+          "203.0.112.7",
+        );
+        expect(modelMock.insertOne).toHaveBeenCalledWith(
+          expect.objectContaining({ location }),
+        );
+        expect(modelMock.insertOne).not.toHaveBeenCalledWith(
+          expect.objectContaining({ ip: expect.anything() }),
+        );
+      },
+    );
+
     it("should generate distinct emojis from the configured alphabet", async () => {
       modelMock.findOne.mockResolvedValue(null);
       modelMock.insertOne.mockResolvedValue({ _id: "request-id" });
@@ -226,6 +252,7 @@ describe(CrossDeviceAuthenticationService.name, () => {
           spName: "My SP",
           userAgent:
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0",
+          location: { city: "Paris", country: "France" },
           createdAt: new Date("2026-01-01T09:58:00.000Z"),
         },
       ]);
@@ -244,6 +271,7 @@ describe(CrossDeviceAuthenticationService.name, () => {
           id: "request-id",
           spName: "My SP",
           device: "Firefox sur Windows",
+          location: "Paris, France",
           createdAt: new Date("2026-01-01T09:58:00.000Z"),
         },
       ]);
@@ -561,7 +589,7 @@ describe(CrossDeviceAuthenticationService.name, () => {
       jest.useRealTimers();
     });
 
-    it("should approve the reviewer's unexpired request with displayed emojis, and store the session of the reviewer", async () => {
+    it("should approve the reviewer's unexpired request with displayed emojis, store the session of the reviewer and remove the location", async () => {
       modelMock.findOneAndUpdate.mockResolvedValue({ id: requestId });
 
       const result = await service.review({
@@ -572,15 +600,18 @@ describe(CrossDeviceAuthenticationService.name, () => {
       });
 
       expect(modelMock.findOneAndUpdate).toHaveBeenCalledWith(filter, {
-        status: "approved",
-        updatedAt: new Date("2026-01-01T10:00:00.000Z"),
-        reviewerSessionId: "reviewer-session-id",
+        $set: {
+          status: "approved",
+          updatedAt: new Date("2026-01-01T10:00:00.000Z"),
+          reviewerSessionId: "reviewer-session-id",
+        },
+        $unset: { location: "" },
       });
       expectTrackedOnce("FC_CROSS_DEVICE_AUTHENTICATION_APPROVED", requestId);
       expect(result).toBe(true);
     });
 
-    it("should reject the reviewer's unexpired request with displayed emojis, without storing the session of the reviewer", async () => {
+    it("should reject the reviewer's unexpired request with displayed emojis, without storing the session of the reviewer, and remove the location", async () => {
       modelMock.findOneAndUpdate.mockResolvedValue({ id: requestId });
 
       const result = await service.review({
@@ -591,8 +622,11 @@ describe(CrossDeviceAuthenticationService.name, () => {
       });
 
       expect(modelMock.findOneAndUpdate).toHaveBeenCalledWith(filter, {
-        status: "rejected",
-        updatedAt: new Date("2026-01-01T10:00:00.000Z"),
+        $set: {
+          status: "rejected",
+          updatedAt: new Date("2026-01-01T10:00:00.000Z"),
+        },
+        $unset: { location: "" },
       });
       expectTrackedOnce("FC_CROSS_DEVICE_AUTHENTICATION_REJECTED", requestId);
       expect(result).toBe(true);
