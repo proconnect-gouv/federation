@@ -69,6 +69,16 @@ async function countLines(file: string): Promise<number> {
  *
  * `node:readline` is not used on purpose: it also splits on "\r", U+2028 and
  * U+2029, which JSON strings may contain unescaped.
+ *
+ * This line is read the same way by both:
+ *
+ *   {"time":1699920000000,"interactionId":"a1b2c3d4","event":"SP_REQUESTED_FC_TOKEN","idpName":"Ministère Fictif","idpSub":"sub-42","spSiret":"12345678900011","idpEmailFqdn":"fictif.gouv.fr","spName":"Démarches Fictives","spRoles":["admin"]}
+ *
+ * This one, with an invisible U+2028 (shown as ⏎) in `spName`, is cut in two
+ * by `node:readline` after `"spName":"Démarches`, and `JSON.parse` then fails
+ * with "Unterminated string in JSON":
+ *
+ *   {"time":1699920000000,"interactionId":"a1b2c3d4","event":"SP_REQUESTED_FC_TOKEN","idpName":"Ministère Fictif","idpSub":"sub-42","spSiret":"12345678900011","idpEmailFqdn":"fictif.gouv.fr","spName":"Démarches⏎Fictives","spRoles":["admin"]}
  */
 async function* readLines(file: string): AsyncGenerator<string> {
   let rest = "";
