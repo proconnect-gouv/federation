@@ -10,7 +10,7 @@ export class InvalidEmailDomainException extends FederationBaseException {
     "authentication aborted due to a technical error on the authorization server";
 
   public displayContact = true;
-  public contactMessage = "Signaler l'erreur au service informatique concerné.";
+  public contactMessage = "Signaler l’erreur au service informatique concerné.";
 
   constructor(idpName: string, email: string, contact: string) {
     super();
