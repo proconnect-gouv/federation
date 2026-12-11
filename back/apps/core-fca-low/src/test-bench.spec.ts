@@ -14,7 +14,7 @@ describe("TestingBench", () => {
     const { response } = await identityProvider.authenticate();
 
     expect(response.headers.location.replace(/code=[^&]+/, "code=*")).toBe(
-      "https://fsa1-low.docker.dev-franceconnect.fr/oidc-callback?code=*&state=00919d38c2f28fd6aa362042ee987200b8e8fee50a1a04bd34d192e40fe1186b&iss=https%3A%2F%2Fcore-fca-low.docker.dev-franceconnect.fr%2Fapi%2Fv2",
+      "https://sp1-local.proconnect.127.0.0.1.nip.io/oidc-callback?code=*&state=00919d38c2f28fd6aa362042ee987200b8e8fee50a1a04bd34d192e40fe1186b&iss=https%3A%2F%2Ffederation-local.proconnect.127.0.0.1.nip.io%2Fapi%2Fv2",
     );
   });
 

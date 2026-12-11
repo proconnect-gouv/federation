@@ -168,7 +168,7 @@ describe("GET /api/v2/authorize", () => {
       // Et l'entête de la réponse a une propriété "location" contenant l'url de callback du FS avec une erreur
       assert.equal(
         response.headers.location.replace(/=[^&]+/g, "=*"),
-        "https://fsa1-low.docker.dev-franceconnect.fr/oidc-callback?error=*&error_description=*&state=*&iss=*",
+        "https://sp1-local.proconnect.127.0.0.1.nip.io/oidc-callback?error=*&error_description=*&state=*&iss=*",
       );
       // Et l'url de callback du FS a un paramètre "error" égal à "<error>"
       assert.equal(
@@ -229,7 +229,7 @@ describe("GET /api/v2/authorize", () => {
       // Et l'entête de la réponse a une propriété "location" contenant l'url de callback du FS avec l'erreur
       assert.equal(
         response.headers.location.replace(/=[^&]+/g, "=*"),
-        "https://fsa1-low.docker.dev-franceconnect.fr/oidc-callback?error=*&error_description=*&state=*&iss=*",
+        "https://sp1-local.proconnect.127.0.0.1.nip.io/oidc-callback?error=*&error_description=*&state=*&iss=*",
       );
       // Et l'url de callback du FS a un paramètre "error" égal à "<error>"
       assert.equal(
@@ -283,7 +283,7 @@ describe("GET /api/v2/authorize", () => {
       // Et l'entête de la réponse a une propriété "location" contenant l'url de callback du FS avec l'erreur
       assert.equal(
         response.headers.location.replace(/=[^&]+/g, "=*"),
-        "https://fsa1-low.docker.dev-franceconnect.fr/oidc-callback?error=*&error_description=*&state=*&iss=*",
+        "https://sp1-local.proconnect.127.0.0.1.nip.io/oidc-callback?error=*&error_description=*&state=*&iss=*",
       );
       // Et l'url de callback du FS a un paramètre "error" égal à "<error>"
       assert.equal(
@@ -334,7 +334,7 @@ describe("GET /api/v2/authorize", () => {
       // Et l'entête de la réponse a une propriété "location" contenant l'url de callback du FS avec l'erreur
       assert.equal(
         response.headers.location.replace(/=[^&]+/g, "=*"),
-        "https://fsa1-low.docker.dev-franceconnect.fr/oidc-callback?error=*&error_description=*&state=*&iss=*",
+        "https://sp1-local.proconnect.127.0.0.1.nip.io/oidc-callback?error=*&error_description=*&state=*&iss=*",
       );
       // Et l'url de callback du FS a un paramètre "error" égal à "<error>"
       assert.equal(
@@ -386,7 +386,7 @@ describe("GET /api/v2/authorize", () => {
       // Et l'entête de la réponse a une propriété "location" contenant l'url de callback du FS avec l'erreur (fragment)
       assert.equal(
         response.headers.location.replace(/=[^&]+/g, "=*"),
-        "https://fsa1-low.docker.dev-franceconnect.fr/oidc-callback#error=*&error_description=*&state=*&iss=*",
+        "https://sp1-local.proconnect.127.0.0.1.nip.io/oidc-callback#error=*&error_description=*&state=*&iss=*",
       );
       // Et l'url de callback du FS a un paramètre "error" égal à "unsupported_response_type"
       assert.equal(

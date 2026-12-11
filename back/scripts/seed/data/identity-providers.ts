@@ -9,9 +9,9 @@ export const identityProviders = {
     active: true,
     title: "Identity Provider 1 - eIDAS faible - ES256",
     supportEmail: "support+federation@proconnect.gouv.fr",
-    url: "https://fia1-low.docker.dev-franceconnect.fr/",
+    url: "https://idp1-local.proconnect.127.0.0.1.nip.io/",
     discoveryUrl:
-      "https://fia1-low.docker.dev-franceconnect.fr/.well-known/openid-configuration",
+      "https://idp1-local.proconnect.127.0.0.1.nip.io/.well-known/openid-configuration",
     discovery: true,
     clientID: "myclientidforfia1-low",
     client_secret:
@@ -19,7 +19,7 @@ export const identityProviders = {
     updatedAt: new Date("2019-04-24 17:09:17"),
     updatedBy: "admin",
     endSessionURL:
-      "https://fia1-low.docker.dev-franceconnect.fr/user/session/end",
+      "https://idp1-local.proconnect.127.0.0.1.nip.io/user/session/end",
     id_token_signed_response_alg: "ES256",
     token_endpoint_auth_method: "client_secret_post",
     id_token_encrypted_response_alg: "",
@@ -44,9 +44,9 @@ export const identityProviders = {
     active: true,
     title: "Identity Provider 2 - eIDAS faible - RS256",
     supportEmail: "",
-    url: "https://fia2-low.docker.dev-franceconnect.fr/",
+    url: "https://idp2-local.proconnect.127.0.0.1.nip.io/",
     discoveryUrl:
-      "https://fia2-low.docker.dev-franceconnect.fr/.well-known/openid-configuration",
+      "https://idp2-local.proconnect.127.0.0.1.nip.io/.well-known/openid-configuration",
     discovery: true,
     clientID: "myclientidforfia2-low",
     client_secret:
@@ -54,7 +54,7 @@ export const identityProviders = {
     updatedAt: new Date("2019-04-24 17:09:17"),
     updatedBy: "admin",
     endSessionURL:
-      "https://fia2-low.docker.dev-franceconnect.fr/user/session/end",
+      "https://idp2-local.proconnect.127.0.0.1.nip.io/user/session/end",
     id_token_signed_response_alg: "RS256",
     token_endpoint_auth_method: "client_secret_post",
     id_token_encrypted_response_alg: "",
@@ -80,9 +80,9 @@ export const identityProviders = {
     active: false,
     title: "Identity Provider 3 (désactivé)",
     supportEmail: "support+federation@proconnect.gouv.fr",
-    url: "https://fia3-low.docker.dev-franceconnect.fr/",
+    url: "https://idp3-local.proconnect.127.0.0.1.nip.io/",
     discoveryUrl:
-      "https://fia3-low.docker.dev-franceconnect.fr/.well-known/openid-configuration",
+      "https://idp3-local.proconnect.127.0.0.1.nip.io/.well-known/openid-configuration",
     discovery: true,
     clientID: "myclientidforfia3-low",
     client_secret:
@@ -90,7 +90,7 @@ export const identityProviders = {
     updatedAt: new Date("2019-04-24 17:09:17"),
     updatedBy: "admin",
     endSessionURL:
-      "https://fia3-low.docker.dev-franceconnect.fr/user/session/end",
+      "https://idp3-local.proconnect.127.0.0.1.nip.io/user/session/end",
     id_token_signed_response_alg: "ES256",
     token_endpoint_auth_method: "client_secret_post",
     id_token_encrypted_response_alg: "",
@@ -115,9 +115,9 @@ export const identityProviders = {
     active: true,
     title: "Identity Provider MonComptePro",
     supportEmail: "support+federation@proconnect.gouv.fr",
-    url: "https://moncomptepro.docker.dev-franceconnect.fr",
+    url: "https://moncomptepro-local.proconnect.127.0.0.1.nip.io",
     discoveryUrl:
-      "https://moncomptepro.docker.dev-franceconnect.fr/.well-known/openid-configuration",
+      "https://moncomptepro-local.proconnect.127.0.0.1.nip.io/.well-known/openid-configuration",
     discovery: true,
     clientID: "myclientidformoncomptepro",
     client_secret:
@@ -125,7 +125,7 @@ export const identityProviders = {
     updatedAt: new Date("2019-04-24 17:09:17"),
     updatedBy: "admin",
     endSessionURL:
-      "https://moncomptepro.docker.dev-franceconnect.fr/user/session/end",
+      "https://moncomptepro-local.proconnect.127.0.0.1.nip.io/user/session/end",
     id_token_signed_response_alg: "ES256",
     token_endpoint_auth_method: "client_secret_post",
     id_token_encrypted_response_alg: "",
@@ -151,9 +151,9 @@ export const identityProviders = {
     active: true,
     title: "Identity Provider RIE - eIDAS faible - ES256",
     supportEmail: "support+federation@proconnect.gouv.fr",
-    url: "https://fia-rie-low.docker.dev-franceconnect.fr/",
+    url: "https://idp-rie-local.proconnect.127.0.0.1.nip.io/",
     discoveryUrl:
-      "https://fia-rie-low.docker.dev-franceconnect.fr/.well-known/openid-configuration",
+      "https://idp-rie-local.proconnect.127.0.0.1.nip.io/.well-known/openid-configuration",
     discovery: true,
     clientID: "myclientidforfia-rie-low",
     client_secret:
@@ -161,7 +161,7 @@ export const identityProviders = {
     updatedAt: new Date("2019-04-24 17:09:17"),
     updatedBy: "admin",
     endSessionURL:
-      "https://fia-rie-low.docker.dev-franceconnect.fr/user/session/end",
+      "https://idp-rie-local.proconnect.127.0.0.1.nip.io/user/session/end",
     id_token_signed_response_alg: "ES256",
     token_endpoint_auth_method: "client_secret_post",
     id_token_encrypted_response_alg: "",
@@ -186,9 +186,9 @@ export const identityProviders = {
     active: true,
     title: "Identity Provider LemonLDAP",
     supportEmail: "support+federation@proconnect.gouv.fr",
-    url: "https://auth.llng.docker.dev-franceconnect.fr",
+    url: "https://auth.llng-local.proconnect.127.0.0.1.nip.io",
     discoveryUrl:
-      "https://auth.llng.docker.dev-franceconnect.fr/.well-known/openid-configuration",
+      "https://auth.llng-local.proconnect.127.0.0.1.nip.io/.well-known/openid-configuration",
     discovery: true,
     clientID: "myclientidforllng",
     client_secret:
@@ -196,7 +196,7 @@ export const identityProviders = {
     updatedAt: new Date("2019-04-24 17:09:17"),
     updatedBy: "admin",
     endSessionURL:
-      "https://auth.llng.docker.dev-franceconnect.fr/oauth2/logout",
+      "https://auth.llng-local.proconnect.127.0.0.1.nip.io/oauth2/logout",
     id_token_signed_response_alg: "RS256",
     token_endpoint_auth_method: "client_secret_post",
     id_token_encrypted_response_alg: "",
@@ -221,10 +221,10 @@ export const identityProviders = {
     active: false,
     title: "Passerelle RENATER",
     supportEmail: "support+federation@proconnect.gouv.fr",
-    url: "https://renater.docker.dev-franceconnect.fr/",
-    statusURL: "https://renater.docker.dev-franceconnect.fr/",
+    url: "https://renater-local.proconnect.127.0.0.1.nip.io/",
+    statusURL: "https://renater-local.proconnect.127.0.0.1.nip.io/",
     discoveryUrl:
-      "https://renater.docker.dev-franceconnect.fr/.well-known/openid-configuration",
+      "https://renater-local.proconnect.127.0.0.1.nip.io/.well-known/openid-configuration",
     discovery: true,
     clientID: "oidc2fer",
     client_secret:

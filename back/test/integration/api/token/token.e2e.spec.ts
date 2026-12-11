@@ -82,10 +82,10 @@ describe("POST /api/v2/token", () => {
     assert.ok("amr" in payload);
     // Et le payload du JWT a une propriété "nonce"
     assert.ok("nonce" in payload);
-    // Et le payload du JWT a une propriété "iss" égale à "https://core-fca-low.docker.dev-franceconnect.fr/api/v2"
+    // Et le payload du JWT a une propriété "iss" égale à "https://federation-local.proconnect.127.0.0.1.nip.io/api/v2"
     assert.equal(
       payload.iss,
-      "https://core-fca-low.docker.dev-franceconnect.fr/api/v2",
+      "https://federation-local.proconnect.127.0.0.1.nip.io/api/v2",
     );
   });
 
@@ -276,10 +276,10 @@ describe("POST /api/v2/token", () => {
     assert.ok("amr" in payload);
     // Et le payload du JWT a une propriété "nonce"
     assert.ok("nonce" in payload);
-    // Et le payload du JWT a une propriété "iss" égale à "https://core-fca-low.docker.dev-franceconnect.fr/api/v2"
+    // Et le payload du JWT a une propriété "iss" égale à "https://federation-local.proconnect.127.0.0.1.nip.io/api/v2"
     assert.equal(
       payload.iss,
-      "https://core-fca-low.docker.dev-franceconnect.fr/api/v2",
+      "https://federation-local.proconnect.127.0.0.1.nip.io/api/v2",
     );
   });
 

@@ -2,7 +2,7 @@
 
 ## Certificat de développement local (`app.crt`)
 
-Le certificat wildcard `*.docker.dev-franceconnect.fr` est généré via `mkcert`.
+Le certificat wildcard `*.proconnect.127.0.0.1.nip.io` est généré via `mkcert`.
 
 ```shell
 dks ssl
