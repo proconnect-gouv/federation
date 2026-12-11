@@ -13,7 +13,7 @@ export class NoIdpException extends FederationBaseException {
 
 Merci de créer un compte directement sur ${escape(this.spName)}, sans passer par le bouton ProConnect.
 
-Si ce comportement vous paraît anormal, vérifiez que l’adresse e-mail utilisée (${escape(this.email)}) est correcte. Si elle ne l’est pas, recommencez le parcours de connexion. Dans le cas contraire, vous pouvez consulter le <a href="https://proconnect.crisp.help/fr/article/quest-ce-que-lerreur-y500001-4frofp/">centre d'aide</a>.
+Si ce comportement vous paraît anormal, vérifiez que l’adresse e-mail utilisée (${escape(this.email)}) est correcte. Si elle ne l’est pas, recommencez le parcours de connexion. Dans le cas contraire, vous pouvez consulter le <a href="https://proconnect.crisp.help/fr/article/quest-ce-que-lerreur-y500001-4frofp/">centre d’aide</a>.
 `;
   }
   public code = ErrorCode.NO_IDP;

@@ -39,7 +39,7 @@ document.addEventListener(
         if (!result) {
           showRefreshNotice(
             container,
-            "La liste des appareils à vérifier n'a pas pu être mise à jour.",
+            "La liste des appareils à vérifier n’a pas pu être mise à jour.",
           );
           return false;
         }

@@ -49,7 +49,7 @@ describe("EmailVerificationExceptionFilter", () => {
     ).toHaveBeenCalledWith(res, {
       email: "john.doe@example.fr",
       errorMessage:
-        "Une erreur est survenue lors de l'envoi de l'e-mail de vérification. Veuillez réessayer plus tard.",
+        "Une erreur est survenue lors de l’envoi de l’e-mail de vérification. Veuillez réessayer plus tard.",
       hasSentVerificationEmail: false,
     });
   });

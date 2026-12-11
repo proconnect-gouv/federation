@@ -14,7 +14,7 @@ export class ApiEntrepriseConnectionException extends FederationBaseException {
   public title =
     "Vérification de votre organisation temporairement indisponible";
   public description =
-    "Nous n'avons pas pu vérifier le SIRET associé à votre organisation car le service utilisé pour cette vérification est actuellement indisponible. Cela ne signifie pas que votre accès est refusé : merci de réessayer dans quelques minutes.";
+    "Nous n’avons pas pu vérifier le SIRET associé à votre organisation car le service utilisé pour cette vérification est actuellement indisponible. Cela ne signifie pas que votre accès est refusé : merci de réessayer dans quelques minutes.";
 
   public displayContact = false;
 }
