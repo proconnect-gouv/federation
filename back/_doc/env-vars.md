@@ -23,6 +23,7 @@
 | App_DEFAULT_EMAIL_RENATER                        | string        |
 | App_DEFAULT_IDP_UID                              | string        |
 | App_DSFR_ASSETS_PATHS                            | json          |
+| App_FEATURE_ACCEPT_UNLISTED_EMAIL_DOMAINS        | boolean       |
 | App_FEATURE_DISPLAY_MAINTENANCE_NOTICE           | boolean       |
 | App_FEATURE_DISPLAY_TEST_ENV_WARNING             | boolean       |
 | App_FEATURE_MAINTENANCE_MODE                     | boolean       |

@@ -104,9 +104,6 @@ export class MetadataIdpAdapterMongoDTO {
   readonly extraAcceptedEmailDomains?: string[];
 
   @IsBoolean()
-  readonly isBlockingForUnlistedEmailDomainsEnabled: boolean;
-
-  @IsBoolean()
   readonly useTheHyyyperbridge: boolean;
 
   @IsBoolean()

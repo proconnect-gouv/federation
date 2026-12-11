@@ -7,6 +7,9 @@ Fonctionnalité: Connexion Usager - idp_hint
     Quand je rentre l'id du fournisseur d'identité "par défaut" dans le champ idp_hint
     Et que je clique sur le bouton ProConnect
     Alors je suis redirigé vers la page login du fournisseur d'identité "par défaut"
+    # sans login_hint, le FI renvoie l'email par défaut johndoe@example.com,
+    # dont le domaine n'est pas accepté par ce FI
+    Et j'utilise le compte usager avec l'email "test@fia1.fr"
     Et je m'authentifie
     Et je suis connecté au fournisseur de service
 

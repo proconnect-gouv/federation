@@ -16,7 +16,6 @@ export type IdentityProviderMetadata = {
   isRoutingEnabled: boolean;
   isEntraID: boolean;
   extraAcceptedEmailDomains?: string[];
-  isBlockingForUnlistedEmailDomainsEnabled: boolean;
   useTheHyyyperbridge: boolean;
   isMfaCompliant: boolean;
 };
