@@ -4,8 +4,7 @@ import { BaseExceptionFilter, ExceptionsModule } from "#libs/exceptions";
 import { LoggerModule } from "#libs/logger";
 import { IServiceProviderAdapter } from "#libs/oidc";
 import { OidcAcrModule } from "#libs/oidc-acr";
-import { IIdentityProviderAdapter } from "#libs/oidc-client";
-import { IDENTITY_PROVIDER_SERVICE } from "#libs/oidc-client/tokens/index";
+import { IdentityProviderAdapter } from "#libs/oidc-client";
 import { SERVICE_PROVIDER_SERVICE_TOKEN } from "#libs/oidc/tokens/index";
 import { RedisModule } from "#libs/redis";
 import { SessionModule } from "#libs/session";
@@ -28,7 +27,7 @@ export class OidcProviderModule {
    */
 
   static register(
-    IdentityProviderAdapterMongoService: Type<IIdentityProviderAdapter>,
+    IdentityProviderAdapterMongoService: Type<IdentityProviderAdapter>,
     IdentityProviderAdapterMongoModule: Type<ModuleMetadata>,
     ServiceProviderClass: Type<IServiceProviderAdapter>,
     ServiceProviderModule: Type<ModuleMetadata>,
@@ -53,7 +52,7 @@ export class OidcProviderModule {
       providers: [
         BaseExceptionFilter,
         {
-          provide: IDENTITY_PROVIDER_SERVICE,
+          provide: IdentityProviderAdapter,
           useExisting: IdentityProviderAdapterMongoService,
         },
         serviceProviderProvider,

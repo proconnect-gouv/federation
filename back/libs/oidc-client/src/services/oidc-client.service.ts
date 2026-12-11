@@ -2,7 +2,6 @@ import { ConfigService } from "#libs/config";
 import { LoggerService } from "#libs/logger";
 import { HttpProxyProtocol } from "#libs/microservices";
 import { IdentityProviderMetadata } from "#libs/oidc";
-import { IDENTITY_PROVIDER_SERVICE } from "#libs/oidc-client/tokens/index";
 import { RabbitmqConfig } from "#libs/rabbitmq";
 import { Inject, Injectable } from "@nestjs/common";
 import { ClientProxy } from "@nestjs/microservices";
@@ -38,6 +37,7 @@ import {
 import { AcrClaims, AcrValues } from "#libs/oidc-acr";
 import { SessionService } from "#libs/session";
 import { AppConfig } from "#src/dto/index";
+import { IdentityProviderAdapter } from "../adapters";
 import { OidcClientConfig, TokenDto } from "../dto";
 import {
   AuthorizationResponseErrorException,
@@ -51,10 +51,7 @@ import {
   OidcClientTokenValidationFailedException,
   OidcClientUserinfoFailedException,
 } from "../exceptions";
-import {
-  OidcClientSessionParams,
-  type IIdentityProviderAdapter,
-} from "../interfaces";
+import { OidcClientSessionParams } from "../interfaces";
 
 @Injectable()
 export class OidcClientService {
@@ -83,8 +80,7 @@ export class OidcClientService {
 
   constructor(
     private readonly config: ConfigService,
-    @Inject(IDENTITY_PROVIDER_SERVICE)
-    private readonly identityProvider: IIdentityProviderAdapter,
+    private readonly identityProvider: IdentityProviderAdapter,
     private readonly logger: LoggerService,
     @Inject("HyyyperbridgeBroker") private readonly broker: ClientProxy,
     private readonly session: SessionService,
