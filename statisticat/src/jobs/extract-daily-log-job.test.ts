@@ -176,6 +176,26 @@ describe("extractDailyLog", () => {
     );
   });
 
+  it("keeps a log whose strings contain line separators", async () => {
+    // U+2028 and U+2029 are valid unescaped in JSON, but split lines in node:readline
+    const line = (await fixture("logs.ndjson")).split("\n")[0]!;
+    const log = { ...JSON.parse(line), spName: "a\u2028b\u2029c" };
+    const { runner } = fakeLogcli(`${JSON.stringify(log)}\n`, 1);
+
+    await extractDailyLog(config(), {
+      runLogcli: runner,
+      s3Client: new S3Client({ region: "eu-west-1" }),
+    });
+
+    const puts = s3Mock.commandCalls(PutObjectCommand);
+    assert.equal(puts.length, 1);
+    const csv = Buffer.from(
+      puts[0]!.args[0].input.Body as Uint8Array,
+    ).toString();
+    assert.equal(csv.split("\r\n").length, 3, "header, one row, trailing");
+    assert.ok(csv.includes("a\u2028b\u2029c"));
+  });
+
   it("uploads nothing for a day without logs", async () => {
     const { runner } = fakeLogcli("", null);
 
