@@ -14,10 +14,6 @@ import idpConfigsForIntegEnv from "../../../fixtures/fca-low/integ01/identity-pr
 import idpForIntegEnv from "../../../fixtures/fca-low/integ01/identity-providers.json";
 import spConfigsForIntegEnv from "../../../fixtures/fca-low/integ01/service-provider-configs.json";
 import spForIntegEnv from "../../../fixtures/fca-low/integ01/service-providers.json";
-// Kube MVP0
-import environmentForKubeMvp0Env from "../../../fixtures/fca-low/k8s/environment.json";
-import idpForKubeMvp0Env from "../../../fixtures/fca-low/k8s/identity-providers.json";
-import spForKubeMvp0Env from "../../../fixtures/fca-low/k8s/service-providers.json";
 import {
   Environment,
   IdentityProvider,
@@ -26,7 +22,7 @@ import {
   ServiceProviderConfig,
 } from "../types";
 
-type EnvKey = "docker" | "integ01" | "k8s";
+type EnvKey = "docker" | "integ01";
 
 type FixturesConfiguration = {
   apiCommon: Record<string, unknown>;
@@ -53,14 +49,6 @@ const fixturesByEnv: Record<EnvKey, FixturesConfiguration> = {
     idpList: idpForIntegEnv,
     spConfigs: spConfigsForIntegEnv,
     spList: spForIntegEnv,
-  },
-  k8s: {
-    apiCommon: {},
-    environment: environmentForKubeMvp0Env,
-    idpConfigs: {},
-    idpList: idpForKubeMvp0Env,
-    spConfigs: {},
-    spList: spForKubeMvp0Env,
   },
 };
 
