@@ -25,9 +25,9 @@ _up() {
     *"pg-admin")
       echo "  Fixtures for admin app..."
       cd ${WORKING_DIR}
-      ${DOCKER_COMPOSE} exec ${NO_TTY} "admin" npm run typeorm -- schema:drop
-      ${DOCKER_COMPOSE} exec ${NO_TTY} "admin" npm run migrations:run
-      ${DOCKER_COMPOSE} exec ${NO_TTY} "admin" npm run fixtures:load
+      ${DOCKER_COMPOSE} exec ${NO_TTY} -e TS_NODE_TRANSPILE_ONLY=true "admin" npm run typeorm -- schema:drop
+      ${DOCKER_COMPOSE} exec ${NO_TTY} -e TS_NODE_TRANSPILE_ONLY=true "admin" npm run migrations:run
+      ${DOCKER_COMPOSE} exec ${NO_TTY} -e TS_NODE_TRANSPILE_ONLY=true "admin" npm run fixtures:load
       ${DOCKER_COMPOSE} run --rm --no-deps ${NO_TTY} core npm run seed
 
 
