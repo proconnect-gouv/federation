@@ -10,6 +10,8 @@ on:
     tags:
       - "*"
 
+permissions: {}
+
 jobs:
   build:
     name: "${{ matrix.instance }} ${{ matrix.arch }}"

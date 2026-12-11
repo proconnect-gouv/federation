@@ -4,6 +4,8 @@ on:
   pull_request:
     types: [opened]
 
+permissions: {}
+
 jobs:
   auto_assign:
     name: 🔨 Auto assign PR creator
