@@ -20,6 +20,7 @@ This guide provides steps to run the ProConnect Fédération within a custom doc
 
 - Node.js (v22) installed (we suggest the usage of [nvm](https://github.com/nvm-sh/nvm)) — npm ships with Node.js, no separate install needed
 - Docker (>= v20.04) and Docker Compose (>= v2.0) installed ([doc](https://docs.docker.com/engine/install/))
+- [mkcert](https://github.com/FiloSottile/mkcert#installation) installed: `dks up` uses it to generate the local TLS certificate
 
 ### Under OS X
 
