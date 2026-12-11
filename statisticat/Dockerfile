@@ -1,5 +1,5 @@
 # logcli is kept for querying Loki: same binary as the former shell job.
-FROM alpine:3.22.4 AS logcli
+FROM alpine:3.25.0 AS logcli
 ARG LOGCLI_VERSION=3.0.0
 ARG TARGETARCH=amd64
 RUN apk add --no-cache curl unzip \
