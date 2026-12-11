@@ -87,6 +87,9 @@ jobs:
       - name: Set ADMIN_ROOT environment variable
         run: echo "ADMIN_ROOT=$(pwd)" >> $GITHUB_ENV
 
+      - name: Install mkcert
+        uses: ./.github/actions/install-mkcert
+
       - name: Start docker stack
         working-directory: ./docker
         run: |
