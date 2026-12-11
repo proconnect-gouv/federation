@@ -244,7 +244,10 @@ jobs:
 
       - name: Execute e2e tests
         run: |
-          npm run test:e2e -- --browser "${{ steps.setup-chrome.outputs.chrome-path }}" --headless -c video=false --env tags="${{ matrix.tags }}"
+          shopt -s nullglob
+          features=(cypress/integration/{accessibilité,api,exploitation,usager}/*.feature)
+          specs=$(printf '%s\n' "${features[@]}" | awk -v n=${{ matrix.shards }} -v i=${{ matrix.shard }} 'NR % n == i % n' | paste -sd, -)
+          npm run test:e2e -- --browser "${{ steps.setup-chrome.outputs.chrome-path }}" --headless -c video=false --env tags="${{ matrix.tags }}" --spec "$specs"
           npm run report
 
       - name: Create artifacts-logs directory
@@ -262,7 +265,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: cypress-${{ matrix.stack }}-artifacts
+          name: cypress-${{ matrix.stack }}-${{ matrix.shard }}-artifacts
           path: |
             quality/cypress/screenshots
             quality/cypress/logs
@@ -274,5 +277,17 @@ jobs:
         include:
           - stack: medium
             tags: "not @hybridge and not @ignore"
+            shard: 1
+            shards: 3
+          - stack: medium
+            tags: "not @hybridge and not @ignore"
+            shard: 2
+            shards: 3
+          - stack: medium
+            tags: "not @hybridge and not @ignore"
+            shard: 3
+            shards: 3
           - stack: hybridge
             tags: "@hybridge"
+            shard: 1
+            shards: 1
