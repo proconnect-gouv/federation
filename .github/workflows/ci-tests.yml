@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   test_static_back:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     defaults:
       run:
         working-directory: ./back
@@ -35,7 +35,7 @@ jobs:
         run: npm run lint
 
   test_static_quality:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     defaults:
       run:
         working-directory: ./quality
@@ -57,7 +57,7 @@ jobs:
         run: npm run lint
 
   test_unit_back:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     defaults:
       run:
         working-directory: ./back
@@ -82,7 +82,7 @@ jobs:
         run: npm test -- --coverage
 
   test_snapshot:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     defaults:
       run:
         working-directory: ./quality
@@ -168,7 +168,7 @@ jobs:
             quality/artifacts-logs
 
   test_e2e:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     defaults:
       run:
         working-directory: ./quality
