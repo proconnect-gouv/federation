@@ -1,0 +1,36 @@
+services:
+  core: &back
+    build:
+      cache_from: ["type=gha,scope=back"]
+      cache_to: ["type=gha,scope=back,mode=max"]
+  core-rie: *back
+  admin:
+    build:
+      cache_from: ["type=gha,scope=admin"]
+      cache_to: ["type=gha,scope=admin,mode=max"]
+  broker:
+    build:
+      cache_from: ["type=gha,scope=broker"]
+      cache_to: ["type=gha,scope=broker,mode=max"]
+  hybridge-rie:
+    build:
+      cache_from: ["type=gha,scope=hybridge"]
+      cache_to: ["type=gha,scope=hybridge,mode=max"]
+  fsa1-low: &mock-service-provider
+    build:
+      cache_from: ["type=gha,scope=mock-service-provider"]
+      cache_to: ["type=gha,scope=mock-service-provider,mode=max"]
+  fsa2-low: *mock-service-provider
+  fsa3-low: *mock-service-provider
+  fia1-low: &mock-identity-provider
+    build:
+      cache_from: ["type=gha,scope=mock-identity-provider"]
+      cache_to: ["type=gha,scope=mock-identity-provider,mode=max"]
+  fia2-low: *mock-identity-provider
+  fia-rie-low: *mock-identity-provider
+  moncomptepro: *mock-identity-provider
+  dpa1-low: &mock-data-provider
+    build:
+      cache_from: ["type=gha,scope=mock-data-provider"]
+      cache_to: ["type=gha,scope=mock-data-provider,mode=max"]
+  dpa2-low: *mock-data-provider
