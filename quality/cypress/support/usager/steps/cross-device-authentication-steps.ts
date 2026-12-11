@@ -79,7 +79,7 @@ When(
 Then(
   "je vois que la demande d'authentification cross-device a déjà été utilisée",
   function () {
-    cy.contains("h1", "Demande d'autorisation déjà utilisée").should(
+    cy.contains("h1", "Demande d’autorisation déjà utilisée").should(
       "be.visible",
     );
   },

@@ -32,7 +32,7 @@
               <p class="fr-mb-1w">Les étapes :</p>
               <ol>
                 <% if (hasEmailBeenSentSuccessfully) { %>
-                <li>Depuis votre poste sécurisé (ordinateur ou smartphone), <strong>ouvrez l’email</strong> que nous venons de vous envoyer à <strong><%= email %></strong> et cliquez sur le bouton d'autorisation.</li>
+                <li>Depuis votre poste sécurisé (ordinateur ou smartphone), <strong>ouvrez l’email</strong> que nous venons de vous envoyer à <strong><%= email %></strong> et cliquez sur le bouton d’autorisation.</li>
                 <% } else { %>
                 <li>Depuis votre poste sécurisé (ordinateur ou smartphone), rendez-vous sur <a href="<%= xdaLink %>"><%= xdaLink %></a>.</li>
                 <% } %>
@@ -59,13 +59,13 @@
               <div data-xda-status-section="created">
                 <% if (hasEmailBeenSentSuccessfully) { %>
                 <p>
-                  Cliquez sur le bouton d'autorisation reçu par email à
+                  Cliquez sur le bouton d’autorisation reçu par email à
                   <strong><%= email %></strong> pour commencer.
                 </p>
                 <% } else { %>
                 <p>
                   Rendez-vous sur <a href="<%= xdaLink %>"><%= xdaLink %></a>
-                  depuis votre poste sécurisé pour commencer l'autorisation.
+                  depuis votre poste sécurisé pour commencer l’autorisation.
                 </p>
                 <% } %>
                 <p><em>En attente de connexion de votre poste sécurisé</em></p>
@@ -74,7 +74,7 @@
               <ul
                 data-xda-status-section="verification_started emojis_displayed"
                 class="fr-raw-list fr-h2 fr-container xda-emojis fr-my-2w fr-hidden"
-                aria-label="Série d'émojis"
+                aria-label="Série d’émojis"
               >
                 <%- include('includes/xda-emojis.ejs') %>
               </ul>
@@ -106,9 +106,9 @@
 
             <div data-xda-status-section="consumed" class="fr-hidden">
               <h1 class="fr-my-2w fr-h4" tabindex="-1">
-                Demande d'autorisation déjà utilisée
+                Demande d’autorisation déjà utilisée
               </h1>
-              <p>Cette demande d'autorisation a déjà été utilisée.</p>
+              <p>Cette demande d’autorisation a déjà été utilisée.</p>
             </div>
 
             <div data-xda-status-section="rejected" class="fr-hidden">
@@ -120,11 +120,11 @@
 
             <div data-xda-status-section="error" class="fr-hidden">
               <h1 class="fr-my-2w fr-h4" tabindex="-1">
-                Demande d'autorisation introuvable
+                Demande d’autorisation introuvable
               </h1>
               <div class="fr-alert fr-alert--error fr-mb-2w">
                 <p>
-                  Cette demande d'autorisation a expiré ou est introuvable.
+                  Cette demande d’autorisation a expiré ou est introuvable.
                   Veuillez recommencer.
                 </p>
               </div>

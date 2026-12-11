@@ -7,7 +7,7 @@ export class OidcClientBaseException extends EnrichedDisplayBaseException {
   public error = "server_error";
   public error_description =
     "authentication aborted due to a technical error on the authorization server";
-  public contactMessage = "Signaler l'erreur au service informatique concerné.";
+  public contactMessage = "Signaler l’erreur au service informatique concerné.";
   public displayContact = false;
 
   constructor(errorParams?: OidcClientSessionParams, error?: Error | string) {
@@ -37,23 +37,23 @@ export class OidcClientBaseException extends EnrichedDisplayBaseException {
       Voici les logs complets de connexion :
 
       - timestamp: « ${humanReadableCurrentDate} »
-      - nom du fournisseur d'identité : ${idpName}
-      - nom de l'erreur ProConnect : ${this.constructor.name}
-      - message envoyé par le fournisseur d'identité : "${this.message ? this.message : "le fournisseur d'identité n'a pas envoyé de message d'erreur"}"
+      - nom du fournisseur d’identité : ${idpName}
+      - nom de l’erreur ProConnect : ${this.constructor.name}
+      - message envoyé par le fournisseur d’identité : "${this.message ? this.message : "le fournisseur d’identité n’a pas envoyé de message d’erreur"}"
       - nom du service depuis lequel la connexion est initiée : ${spName}
-      - email de l'utilisateur envoyé au fournisseur d'identité (login_hint) : ${idpLoginHint}
+      - email de l’utilisateur envoyé au fournisseur d’identité (login_hint) : ${idpLoginHint}
 
       Cordialement,
       `);
 
       this.contactHref = `mailto:${contactEmail}?subject=${emailSubject}&body=${emailBody}`;
 
-      this.description = `Erreur technique sur le serveur d'authentification. Veuillez réessayer de vous connecter. Si le problème persiste, vous pouvez signaler l'erreur à votre portail de connexion à l'adresse suivante : <a href="${this.contactHref}">${contactEmail}</a>`;
+      this.description = `Erreur technique sur le serveur d’authentification. Veuillez réessayer de vous connecter. Si le problème persiste, vous pouvez signaler l’erreur à votre portail de connexion à l’adresse suivante : <a href="${this.contactHref}">${contactEmail}</a>`;
 
       this.additionalErrorLogs = [
         { label: "timestamp", value: humanReadableCurrentDate },
-        { label: "fournisseur d'identité", value: idpName },
-        { label: "nom de l'erreur ProConnect", value: this.constructor.name },
+        { label: "fournisseur d’identité", value: idpName },
+        { label: "nom de l’erreur ProConnect", value: this.constructor.name },
         { label: "service", value: spName },
         { label: "login hint", value: idpLoginHint },
       ];

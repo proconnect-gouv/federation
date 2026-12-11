@@ -15,7 +15,7 @@ export class AgentNotFromPublicServiceException extends FederationBaseException 
   public illustration = "access-restricted-error";
   public title = "Email non autorisé";
   public description =
-    "L'accès à ce site est limité aux agentes et agents représentant officiellement une administration publique. Le SIRET associé à votre organisation correspond à une structure de droit privé et ne permet donc pas l’accès.";
+    "L’accès à ce site est limité aux agentes et agents représentant officiellement une administration publique. Le SIRET associé à votre organisation correspond à une structure de droit privé et ne permet donc pas l’accès.";
 
   public displayContact = true;
   public contactMessage =
