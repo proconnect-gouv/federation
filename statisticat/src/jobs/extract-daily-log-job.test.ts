@@ -1,10 +1,21 @@
-import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import {
+  HeadObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from "@aws-sdk/client-s3";
 import { mockClient, type AwsClientStub } from "aws-sdk-client-mock";
 import assert from "node:assert/strict";
 import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, it, mock } from "node:test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  it,
+  mock,
+  type Mock,
+} from "node:test";
 import type { LogcliRunner } from "../lib/logcli.ts";
 import extractDailyLog, {
   type ExtractDailyLogConfig,
@@ -35,6 +46,11 @@ function fakeLogcli(logs: string, count: number | null) {
 
 let s3Mock: AwsClientStub<S3Client>;
 let workDir: string;
+let logMock: Mock<(...args: unknown[]) => void>;
+
+/** Everything the job logged, one entry per console.log call. */
+const logged = (): string[] =>
+  logMock.mock.calls.map((call) => call.arguments.join(" "));
 
 function config(
   overrides: Partial<ExtractDailyLogConfig> = {},
@@ -57,7 +73,16 @@ describe("extractDailyLog", () => {
     s3Mock = mockClient(S3Client);
     s3Mock.rejects(new Error("Unexpected S3 command"));
     s3Mock.on(PutObjectCommand).resolves({});
-    mock.method(console, "log", () => {});
+    // Reports the size of the last uploaded object, as a real S3 would.
+    s3Mock.on(HeadObjectCommand).callsFake(() => {
+      const put = s3Mock.commandCalls(PutObjectCommand).at(-1)!.args[0].input;
+      return {
+        ContentLength: Buffer.from(put.Body as Uint8Array).length,
+        ContentType: put.ContentType,
+        LastModified: new Date("2023-11-15T02:00:00Z"),
+      };
+    });
+    logMock = mock.method(console, "log", () => {});
   });
 
   afterEach(async () => {
@@ -105,6 +130,55 @@ describe("extractDailyLog", () => {
       await fixture("expected.csv"),
     );
     assert.deepEqual(await readdir(workDir), [], "temporary files removed");
+    assert.deepEqual(
+      s3Mock.commandCalls(HeadObjectCommand).map((c) => c.args[0].input),
+      [{ Bucket: "private-bucket", Key: "fcastats_k8s-nubo12_20231115.csv" }],
+    );
+  });
+
+  it("logs a summary of the CSV to check its format", async () => {
+    const { runner } = fakeLogcli(await fixture("logs.ndjson"), 6);
+
+    await extractDailyLog(config(), {
+      runLogcli: runner,
+      s3Client: new S3Client({ region: "eu-west-1" }),
+    });
+
+    const [header, ...rows] = (await fixture("expected.csv")).split("\r\n");
+    const size = Buffer.byteLength(await fixture("expected.csv"));
+    const logs = logged();
+    const start = logs.indexOf(
+      `📄 CSV summary of fcastats_k8s-nubo12_20231115.csv (${size} bytes):`,
+    );
+    assert.notEqual(start, -1, "summary logged");
+    assert.deepEqual(logs.slice(start + 1, start + 9), [
+      `  Header: ${header}`,
+      "  Data rows: 6",
+      "  Events: SP_REQUESTED_FC_TOKEN=3, FC_AUTHORIZE_INITIATED=2, OTHER_EVENT=1",
+      "  Time range: 1970-01-01T00:00:00+0000 → 2023-11-14T22:13:24+0000",
+      "  First 2 rows (anonymized):",
+      `    ${rows[0]}`,
+      `    ${rows[1]}`,
+      `Sending fcastats_k8s-nubo12_20231115.csv to S3 bucket private-bucket`,
+    ]);
+    assert.ok(
+      logs.includes(
+        `✅ Uploaded object verified: s3://private-bucket/fcastats_k8s-nubo12_20231115.csv, ${size} bytes, text/csv, last modified 2023-11-15T02:00:00.000Z`,
+      ),
+    );
+  });
+
+  it("fails when the uploaded object does not have the CSV size", async () => {
+    const { runner } = fakeLogcli(await fixture("logs.ndjson"), 6);
+    s3Mock.on(HeadObjectCommand).resolves({ ContentLength: 1 });
+
+    await assert.rejects(
+      extractDailyLog(config(), {
+        runLogcli: runner,
+        s3Client: new S3Client({ region: "eu-west-1" }),
+      }),
+      /fcastats_k8s-nubo12_20231115\.csv has 1 bytes, expected \d+/,
+    );
   });
 
   it("processes every day of the range", async () => {
