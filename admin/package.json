@@ -103,7 +103,7 @@
     "jest": "^30.5.2",
     "less": "^4.9.0",
     "parcel": "^2.16.4",
-    "prettier": "^3.9.6",
+    "prettier": "^3.10.2",
     "prettier-plugin-organize-imports": "^4.3.0",
     "ts-jest": "^29.4.15",
     "ts-node-dev": "^2.0.0",
