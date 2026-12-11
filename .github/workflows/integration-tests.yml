@@ -3,6 +3,9 @@ name: ✅ Integration env Tests
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   test_integration_env:
     runs-on: ubuntu-26.04
