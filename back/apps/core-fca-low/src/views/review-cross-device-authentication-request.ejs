@@ -16,13 +16,13 @@
           <div class="fr-col-12 fr-col-md-8 fr-col-lg-4 fr-grid-row fr-grid-row--center">
             <% if (status === "approved" || status === "consumed") { %>
             <h1 class="fr-my-4w fr-h4">
-              Appareil vérifié
+              Connexion autorisée
             </h1>
             <p>Vous pouvez à présent utiliser ProConnect sur votre autre appareil et fermer cette fenêtre.</p>
             <% } else if (status === "rejected") { %>
             <div>
               <h1 class="fr-my-4w fr-h4">
-                Appareil refusé
+                Connexion refusée
               </h1>
               <p>
                 Le nouvel appareil n'a pas été autorisé à se connecter avec
@@ -49,13 +49,13 @@
               <p role="status" class="fr-sr-only" data-xda-status-message></p>
 
               <h1 class="fr-mb-4w fr-h4">
-                Vérifiez votre nouvel appareil
+                Comparer les émojis
               </h1>
 
               <ul
                 data-xda-status-section="verification_started emojis_displayed"
                 class="fr-raw-list fr-h2 fr-container xda-emojis fr-mb-4w"
-                aria-label="Série d'emojis"
+                aria-label="Série d'émojis"
               >
                 <%- include('includes/xda-emojis.ejs') %>
               </ul>
@@ -64,8 +64,8 @@
                 data-xda-status-section="verification_started"
                 class="fr-mb-2w fr-hidden"
               >
-                Pour continuer, affichez les emojis sur votre nouvel appareil.<br /><br />
-                <em>En attente de votre nouvel appareil</em>
+                Pour continuer, affichez les émojis sur votre nouvel appareil.<br /><br />
+                <em>En attente du nouvel appareil</em>
               </p>
 
               <div
@@ -73,10 +73,7 @@
                 class="fr-hidden"
               >
                 <p class="fr-mb-2w">
-                  Voyez-vous la même série d’emojis sur votre nouvel appareil ?
-                </p>
-                <p class="fr-mb-2w">
-                  <i>Si vous êtes au téléphone avec un opérateur ou si vous ne voyez pas les emojis, cliquez sur "Non".</i>
+                  Voyez-vous les mêmes émojis sur le nouvel appareil ?
                 </p>
                 <div class="fr-col-12">
                   <form
@@ -93,7 +90,7 @@
                       class="fr-btn fr-btn--secondary btn--fullwidth"
                       type="submit"
                     >
-                      Oui<span class="fr-sr-only">, les emojis sont identiques</span>
+                      Les émojis correspondent
                     </button>
                   </form>
 
@@ -110,7 +107,7 @@
                       class="fr-btn fr-btn--secondary btn--fullwidth"
                       type="submit"
                     >
-                      Non<span class="fr-sr-only">, les emojis sont différents</span>
+                      Les émojis ne correspondent pas
                     </button>
                   </form>
                 </div>
