@@ -25,7 +25,7 @@
   },
   {
     "id": "cerbere",
-    "descriptions": ["rattaché à plusieurs ministères", "cerbere"],
+    "descriptions": ["rattaché à plusieurs ministères"],
     "title": "Cerbère",
     "url": "https://authentification.recette.din.developpement-durable.gouv.fr",
     "signature": "RS256",

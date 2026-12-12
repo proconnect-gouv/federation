@@ -32,23 +32,9 @@ Then("le numéro de session AgentConnect est affiché", function () {
     );
 });
 
-Then(
-  /^le lien retour vers le FS (est|n'est pas) affiché dans la page erreur technique$/,
-  function (text: string) {
-    const isVisible = text === "est";
-    cy.get('[data-testid="back-to-sp-link"]').should(
-      isVisible ? "be.visible" : "not.exist",
-    );
-  },
-);
-
 When("je navigue sur la page {string}", function (path: string) {
   const { federationRootUrl } = getEnv();
   cy.visit(`${federationRootUrl}${path}`, {
     failOnStatusCode: false,
   });
-});
-
-Then("je clique sur le bouton Réessayer de vous connecter", function () {
-  cy.contains("Réessayer de vous connecter").click();
 });

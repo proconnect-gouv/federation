@@ -5,27 +5,16 @@ import {
   checkMandatoryData,
   checkNoExtraClaims,
   getIdentityProviderByDescription,
-  getIdToken,
   getIdTokenProperty,
   getScopeByDescription,
   getServiceProviderByDescription,
   getUserInfoProperty,
   getUserInfoSignatureAlgorithmByDescription,
   isUsingFCBasicAuthorization,
-  removeCodeChallengeMethod,
-  removeFromRequestedClaims,
-  removePrompt,
-  setAcrValues,
   setAsRequestedClaims,
-  setAsVoluntaryClaims,
-  setCodeChallengeMethod,
   setIdpHint,
   setLoginHint,
-  setMaxAge,
-  setPrompt,
-  setRedirectUri,
   setScope,
-  setSiretHint,
 } from "../../common/helpers";
 
 When("je navigue sur la page fournisseur de service", function () {
@@ -42,13 +31,6 @@ When(
 );
 
 Given(
-  "le fournisseur de service demande le claim {string}",
-  function (claim: string) {
-    setAsVoluntaryClaims(claim);
-  },
-);
-
-Given(
   "le fournisseur de service requiert le claim {string}",
   function (claim: string) {
     setAsRequestedClaims(claim);
@@ -56,51 +38,9 @@ Given(
 );
 
 Given(
-  "le fournisseur de service requiert le claim {string} avec la valeur {string}",
-  function (claim: string, value: string) {
-    setAsRequestedClaims(claim, value);
-  },
-);
-
-Given(
-  "le fournisseur de service requiert le claim {string} avec les valeurs {string}",
-  function (claim: string, values: string) {
-    setAsRequestedClaims(claim, values.split(" "));
-  },
-);
-
-Given(
-  "le fournisseur de service ne requiert pas le claim {string}",
-  function (claim: string) {
-    removeFromRequestedClaims(claim);
-  },
-);
-
-Given(
   "le fournisseur de service envoie le login_hint {string}",
   function (loginHint: string) {
     setLoginHint(loginHint);
-  },
-);
-
-Given(
-  "le fournisseur de service envoie le siret_hint {string}",
-  function (siretHint: string) {
-    setSiretHint(siretHint);
-  },
-);
-
-Given(
-  "le fournisseur de service envoie la redirect_uri {string}",
-  function (redirectUri: string) {
-    setRedirectUri(redirectUri);
-  },
-);
-
-Given(
-  "le fournisseur de service demande un niveau de sécurité {string} via acr_values",
-  function (acrValue: string) {
-    setAcrValues(acrValue);
   },
 );
 
@@ -126,24 +66,8 @@ When("je clique sur le bouton ProConnect", function () {
   }
 });
 
-When("je clique sur le bouton ProConnect PKCE", function () {
-  cy.get("button#login-pkce").click();
-
-  if (isUsingFCBasicAuthorization()) {
-    checkFCBasicAuthorization();
-  }
-});
-
-When("je clique sur le bouton ProConnect deux facteurs", function () {
-  cy.get("button#force-2fa").click();
-});
-
 When("je clique sur le bouton de déconnexion", function () {
   cy.contains("Se déconnecter (avec redirection vers le service)").click();
-});
-
-When("je clique sur le bouton de déconnexion sans redirection", function () {
-  cy.contains("Se déconnecter (sans redirection vers le service)").click();
 });
 
 When("je clique sur le bouton FranceConnect", function () {
@@ -198,50 +122,9 @@ Then(
 );
 
 Then(
-  "la cinématique a renvoyé le claim {string}",
-  function (claimName: string) {
-    cy.contains(new RegExp('  "' + claimName + '": ".*",', "g"));
-  },
-);
-
-Then("la cinématique a renvoyé l'amr {string}", function (amrValue: string) {
-  getIdTokenProperty("amr").should("deep.equal", amrValue.split(","));
-});
-
-Then(
   "la cinématique a renvoyé un amr contenant {string}",
   function (amrValue: string) {
     getIdTokenProperty("amr").should("include", amrValue);
-  },
-);
-
-Then("la cinématique n'a pas renvoyé d'amr", function () {
-  getIdToken().then((idToken) => {
-    expect(idToken).to.not.have.property("amr");
-  });
-});
-
-Then(
-  "je suis redirigé vers la page erreur du fournisseur de service",
-  function () {
-    cy.url().should("include", "/oidc-callback?error=");
-  },
-);
-
-Then(
-  "le titre de l'erreur fournisseur de service est {string}",
-  function (errorCode: string) {
-    cy.url().should("include", `error=${errorCode}`);
-  },
-);
-
-Then(
-  "la description de l'erreur fournisseur de service est {string}",
-  function (errorDescription: string) {
-    cy.url().then((url) => {
-      const actual = new URL(url).searchParams.get("error_description");
-      expect(actual).to.equal(decodeURIComponent(errorDescription));
-    });
   },
 );
 
@@ -261,39 +144,11 @@ Then(
 );
 
 Then(
-  "le sub transmis au fournisseur de service est le suivant {string}",
-  function (sub: string) {
-    getUserInfoProperty("sub").should("be.equal", sub);
-  },
-);
-
-Then(
-  "le sub transmis au fournisseur de service n'est pas le suivant {string}",
-  function (sub: string) {
-    getUserInfoProperty("sub").should("not.be.equal", sub);
-  },
-);
-
-Then(
-  "le siret transmis au fournisseur de service est le suivant {string}",
-  function (siret: string) {
-    getUserInfoProperty("siret").should("be.equal", siret);
-  },
-);
-
-Then(
   /le idp_id transmis au fournisseur de service est celui du fournisseur d'identité "([^"]+)"/,
   function (idpDescription: string) {
     const { id: idpId } = getIdentityProviderByDescription(idpDescription);
 
     getUserInfoProperty("idp_id").should("be.equal", idpId);
-  },
-);
-
-Given(
-  /je rentre un id qui ne correspond à aucun fournisseur d'identité dans le champ idp_hint/,
-  function () {
-    setIdpHint("not-an-idp-id");
   },
 );
 
@@ -305,44 +160,6 @@ Given(
   },
 );
 
-Given("je rentre {string} dans le champ prompt", function (prompt: string) {
-  if (prompt === "disabled") {
-    removePrompt();
-    return;
-  }
-
-  setPrompt(prompt);
-});
-
-Given(
-  "le fournisseur de service demande un max_age de {int} secondes",
-  function (maxAge: number) {
-    setMaxAge(maxAge);
-  },
-);
-
-Given("je mémorise l'auth_time envoyé au fournisseur de service", function () {
-  getIdTokenProperty("auth_time").as("spAuthTime");
-});
-
-Then(
-  "l'auth_time transmis au fournisseur de service est identique à l'auth_time mémorisé",
-  function () {
-    cy.get<number>("@spAuthTime").then((previousAuthTime) => {
-      getIdTokenProperty("auth_time").should("be.equal", previousAuthTime);
-    });
-  },
-);
-
-When("je révoque le token ProConnect", function () {
-  cy.get("#revoke-token").click();
-});
-
-Then("le token ProConnect est révoqué", function () {
-  // I am on the sp page
-  cy.contains("Se connecter");
-});
-
 When("je redemande les informations de l'usager", function () {
   cy.get("#fetch-userinfo").click();
 });
@@ -350,40 +167,6 @@ When("je redemande les informations de l'usager", function () {
 Then(/je vois l'erreur "([^"]+)"/, function (errorMessage: string) {
   cy.contains(errorMessage);
 });
-
-When(
-  "le fournisseur de service demande l'accès aux données au fournisseur de données",
-  function () {
-    cy.get("#fetch-userdata").click();
-  },
-);
-
-Then(
-  "le fournisseur de données vérifie l'access token fourni par le fournisseur de service",
-  function () {
-    cy.get("#userdata")
-      .invoke("text")
-      .should("be.ok")
-      .then((tokenText) => {
-        const token = JSON.parse(tokenText)[0].response;
-        cy.wrap(token).as("tokenIntrospection");
-      });
-  },
-);
-
-Given(
-  "le fournisseur de service ne fournit pas le paramètre code_challenge_method",
-  function () {
-    removeCodeChallengeMethod();
-  },
-);
-
-Given(
-  "le fournisseur de service utilise le paramètre code_challenge_method {string}",
-  function (codeChallengeMethod: string) {
-    setCodeChallengeMethod(codeChallengeMethod);
-  },
-);
 
 When(
   'je clique sur la checkbox "Mémoriser mon adresse sur cet appareil"',
