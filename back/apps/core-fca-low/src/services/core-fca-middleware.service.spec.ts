@@ -1,6 +1,6 @@
 import { ConfigService } from "#libs/config";
-import { IdentityProviderAdapterMongoService } from "#libs/identity-provider-adapter-mongo";
 import { LoggerService } from "#libs/logger";
+import { IdentityProviderAdapter } from "#libs/oidc-client";
 import {
   OidcCtx,
   OidcProviderGrantIdentityService,
@@ -44,7 +44,7 @@ describe("CoreFcaMiddlewareService", () => {
         },
         { provide: SessionService, useValue: getSessionServiceMock() },
         { provide: ServiceProviderAdapterMongoService, useValue: jest.fn() },
-        { provide: IdentityProviderAdapterMongoService, useValue: jest.fn() },
+        { provide: IdentityProviderAdapter, useValue: jest.fn() },
         {
           provide: OidcProviderGrantIdentityService,
           useValue: grantIdentityMock,

@@ -1,7 +1,7 @@
 import { AccountFcaService } from "#libs/account-fca";
 import { ConfigService } from "#libs/config";
-import { IdentityProviderAdapterMongoService } from "#libs/identity-provider-adapter-mongo";
 import { LoggerService } from "#libs/logger";
+import { IdentityProviderAdapter } from "#libs/oidc-client";
 import { Injectable } from "@nestjs/common";
 import {
   gouvfrDomains,
@@ -16,15 +16,14 @@ import { EmailValidatorConfig } from "../dto";
 export class EmailValidatorService {
   constructor(
     private readonly logger: LoggerService,
-    private readonly identityProviderAdapterMongoService: IdentityProviderAdapterMongoService,
+    private readonly identityProviderAdapter: IdentityProviderAdapter,
     private readonly config: ConfigService,
     private readonly accountFcaService: AccountFcaService,
   ) {}
 
   async validate(email: string) {
     try {
-      const idps =
-        await this.identityProviderAdapterMongoService.getIdpsByEmail(email);
+      const idps = await this.identityProviderAdapter.getIdpsByEmail(email);
       if (idps.length > 0) {
         return { isEmailValid: true };
       }
@@ -73,7 +72,7 @@ export class EmailValidatorService {
   }
 
   private async getIdpDomains() {
-    const idps = await this.identityProviderAdapterMongoService.getList();
+    const idps = await this.identityProviderAdapter.getList();
     const domains = chain(idps)
       .map((idp) => idp.attachedEmailDomains)
       .flatten()
@@ -85,8 +84,7 @@ export class EmailValidatorService {
   }
 
   private async isEmailDomainValid(email: string) {
-    const emailDomain =
-      this.identityProviderAdapterMongoService.getDomainFromEmail(email);
+    const emailDomain = this.identityProviderAdapter.getDomainFromEmail(email);
     if (!emailDomain) return false;
 
     const { domainWhitelist, featureMxResolutionValidation } =

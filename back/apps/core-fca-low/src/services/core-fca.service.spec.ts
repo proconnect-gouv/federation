@@ -1,9 +1,9 @@
 import { Test, TestingModule } from "@nestjs/testing";
 
 import { ConfigService } from "#libs/config";
-import { IdentityProviderAdapterMongoService } from "#libs/identity-provider-adapter-mongo";
 import { LoggerService } from "#libs/logger";
 import { IdentityProviderMetadata } from "#libs/oidc";
+import { IdentityProviderAdapter } from "#libs/oidc-client";
 
 import { getConfigMock } from "#mocks/config";
 import { getLoggerMock } from "#mocks/logger";
@@ -41,13 +41,13 @@ describe("CoreFcaService", () => {
       providers: [
         CoreFcaService,
         ConfigService,
-        IdentityProviderAdapterMongoService,
+        { provide: IdentityProviderAdapter, useValue: {} },
         LoggerService,
       ],
     })
       .overrideProvider(ConfigService)
       .useValue(configServiceMock)
-      .overrideProvider(IdentityProviderAdapterMongoService)
+      .overrideProvider(IdentityProviderAdapter)
       .useValue(identityProviderMock)
       .overrideProvider(LoggerService)
       .useValue(loggerMock)

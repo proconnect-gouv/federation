@@ -2,10 +2,10 @@ import { AccountFcaService } from "#libs/account-fca";
 import { ConfigService } from "#libs/config";
 import { CsrfService } from "#libs/csrf";
 import { EmailVerificationService } from "#libs/email-verification";
-import { IdentityProviderAdapterMongoService } from "#libs/identity-provider-adapter-mongo";
 import { LoggerService, TrackedEvent } from "#libs/logger";
 import { NotificationsService } from "#libs/notifications";
 import { OidcAcrService } from "#libs/oidc-acr";
+import { IdentityProviderAdapter } from "#libs/oidc-client";
 import { OidcProviderService } from "#libs/oidc-provider";
 import { ServiceProviderAdapterMongoService } from "#libs/service-provider-adapter-mongo";
 import { type ISessionService } from "#libs/session";
@@ -48,7 +48,7 @@ export class InteractionController {
     private readonly coreFcaService: CoreFcaService,
     private readonly oidcProvider: OidcProviderService,
     private readonly oidcAcr: OidcAcrService,
-    private readonly identityProvider: IdentityProviderAdapterMongoService,
+    private readonly identityProvider: IdentityProviderAdapter,
     private readonly serviceProvider: ServiceProviderAdapterMongoService,
     private readonly config: ConfigService,
     private readonly notifications: NotificationsService,

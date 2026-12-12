@@ -23,7 +23,7 @@ import { MailerModule } from "#libs/mailer";
 import { MongooseModule } from "#libs/mongoose";
 import { NotificationsModule } from "#libs/notifications";
 import { OidcAcrModule } from "#libs/oidc-acr";
-import { IDENTITY_PROVIDER_SERVICE, OidcClientModule } from "#libs/oidc-client";
+import { IdentityProviderAdapter, OidcClientModule } from "#libs/oidc-client";
 import {
   OidcProviderModule,
   OidcProviderSessionNotFoundExceptionFilter,
@@ -67,7 +67,10 @@ export class AppModule {
         // 3. Load other modules
         CqrsModule,
         AsyncLocalStorageModule,
-        EmailValidatorModule,
+        EmailValidatorModule.register(
+          IdentityProviderAdapterMongoService,
+          IdentityProviderAdapterMongoModule,
+        ),
         SessionModule,
         MongooseModule.forRoot(),
         MailerModule.forRoot(),
@@ -106,7 +109,7 @@ export class AppModule {
       providers: [
         CoreFcaService,
         {
-          provide: IDENTITY_PROVIDER_SERVICE,
+          provide: IdentityProviderAdapter,
           useExisting: IdentityProviderAdapterMongoService,
         },
         CsrfService,

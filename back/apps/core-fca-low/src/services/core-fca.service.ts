@@ -1,7 +1,7 @@
 import { ConfigService } from "#libs/config";
-import { IdentityProviderAdapterMongoService } from "#libs/identity-provider-adapter-mongo";
 import { LoggerService } from "#libs/logger";
 import { IdentityProviderMetadata } from "#libs/oidc";
+import { IdentityProviderAdapter } from "#libs/oidc-client";
 import { AppConfig } from "#src/dto/index";
 import { Injectable } from "@nestjs/common";
 import ipaddr from "ipaddr.js";
@@ -15,7 +15,7 @@ import {
 export class CoreFcaService {
   constructor(
     private readonly config: ConfigService,
-    private readonly identityProvider: IdentityProviderAdapterMongoService,
+    private readonly identityProvider: IdentityProviderAdapter,
     private readonly logger: LoggerService,
   ) {}
 
