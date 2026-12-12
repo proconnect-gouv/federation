@@ -7,7 +7,7 @@ RUN apk add --no-cache curl unzip \
   && unzip /tmp/logcli.zip -d /tmp \
   && install -m 0755 "/tmp/logcli-linux-${TARGETARCH}" /usr/local/bin/logcli
 
-FROM node:26.13.0-alpine
+FROM node:26.14.0-alpine
 
 WORKDIR /var/www/app
 

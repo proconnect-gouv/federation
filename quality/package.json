@@ -51,6 +51,6 @@
     "prettier-plugin-organize-imports": "^4.3.0"
   },
   "engines": {
-    "node": "^26"
+    "node": "^26.14.0"
   }
 }
