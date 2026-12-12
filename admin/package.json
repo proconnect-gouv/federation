@@ -111,7 +111,7 @@
     "typescript": "^5.9.3"
   },
   "engines": {
-    "node": "^26"
+    "node": "^26.14.0"
   },
   "targets": {
     "app": {
