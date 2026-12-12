@@ -3,15 +3,19 @@ import { renderFile } from "ejs";
 import type Redis from "ioredis";
 import MockRedis from "ioredis-mock";
 import { get } from "lodash";
-import { MongoClient } from "mongodb";
+import { MongoClient, type UpdateFilter } from "mongodb";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { join } from "node:path";
+import type { Transport } from "nodemailer";
+import pino from "pino";
 import request, { type Agent } from "supertest";
 
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { Test } from "@nestjs/testing";
 
 import { NestJsDependencyInjectionWrapper } from "#libs/common";
+import { IdentityProviderAdapterMongoService } from "#libs/identity-provider-adapter-mongo";
+import { LoggerService } from "#libs/logger";
 import { OidcClientService } from "#libs/oidc-client";
 import { RedisService } from "#libs/redis";
 import type { SessionConfig } from "#libs/session";
@@ -22,13 +26,28 @@ import {
 
 import { collections } from "#seed/collections";
 import { identityProviders } from "#seed/identity-providers";
+import { serviceProviders } from "#seed/service-providers";
+import { AppModule } from "#src/app.module";
+import type { AppConfig } from "#src/dto/index";
 import TEST_CONFIG from "../apps/core-fca-low/.mocks/config";
-import { AppModule } from "../apps/core-fca-low/src/app.module";
-import type { AppConfig } from "../apps/core-fca-low/src/dto";
-import { AtServiceProvider, followRedirects } from "./service-provider-journey";
+import {
+  AtServiceProvider,
+  followRedirects,
+  MOCK_SP_QUERY,
+  type ServiceProviderQuery,
+} from "./service-provider-journey";
+
+export const COMMUNE_DE_CLAMART_SIRET = "21920023500014";
+
+type BusinessEvent = { event: string; [key: string]: unknown };
+type IdentityProviderDocument =
+  (typeof identityProviders)[keyof typeof identityProviders];
+type SentMail = { html?: string; subject: string; text?: string; to: string };
 
 class TestingBenchBuilder {
-  #identityProviderAccount: IdentityProviderAccount = {};
+  #identityProviderAccount: IdentityProviderAccount = {
+    siret: COMMUNE_DE_CLAMART_SIRET,
+  };
   #withDevelopmentSeed = false;
 
   withDevelopmentSeed() {
@@ -55,10 +74,13 @@ class TestingBenchBuilder {
     try {
       if (this.#withDevelopmentSeed) await insertDevelopmentData(mongo);
       const redis = new MockRedis();
+      const events: BusinessEvent[] = [];
+      const mails: SentMail[] = [];
 
       const configService = {
         configuration: {
           ...TEST_CONFIG,
+          Mailer: { ...TEST_CONFIG.Mailer, smtpUrl: mailCapture(mails) },
           Mongoose: {
             uri: mongo.getUri(),
           },
@@ -99,11 +121,12 @@ class TestingBenchBuilder {
 
       await app.init();
 
+      captureBusinessEvents(app.get(LoggerService), events);
       app.get(OidcClientService).fetch = new IdentityProvidersMock(
         Object.values(identityProviders),
         this.#identityProviderAccount,
       ).fetch;
-      return new TestingBench(app, mongo, redis);
+      return new TestingBench(app, mongo, redis, events, mails);
     } catch (error) {
       try {
         await app?.close();
@@ -113,6 +136,41 @@ class TestingBenchBuilder {
       throw error;
     }
   }
+}
+
+function captureBusinessEvents(logger: LoggerService, events: BusinessEvent[]) {
+  const stream = logger["pino"][pino.symbols.streamSym];
+  const write = stream.write.bind(stream);
+  stream.write = (line: string) => {
+    const entry: unknown = JSON.parse(line);
+    if (
+      typeof entry === "object" &&
+      entry !== null &&
+      "event" in entry &&
+      typeof entry.event === "string"
+    )
+      events.push({ ...entry, event: entry.event });
+    return write(line);
+  };
+}
+
+function mailCapture(mails: SentMail[]): Transport {
+  return {
+    name: "bench",
+    version: "1",
+    send({ data: { html, subject, text, to }, message }, done) {
+      mails.push({
+        ...(html && { html: String(html) }),
+        subject: String(subject),
+        ...(text && { text: String(text) }),
+        to: String(to),
+      });
+      done(null, {
+        envelope: message.getEnvelope(),
+        messageId: `<${mails.length}@bench>`,
+      });
+    },
+  };
 }
 
 // The app warms its provider and client caches on init, so the seed goes in first.
@@ -140,16 +198,53 @@ export class TestingBench {
     readonly app: NestExpressApplication,
     readonly mongo: MongoMemoryReplSet,
     private readonly redis: Redis,
+    readonly events: BusinessEvent[],
+    readonly mails: SentMail[],
   ) {
-    this.agent = request.agent(app.getHttpServer());
+    this.agent = this.newAgent();
   }
 
   get(path: string, query: object = {}) {
     return followRedirects({ agent: this.agent, path, query });
   }
 
-  visitServiceProvider(query: Record<string, string>) {
-    return new AtServiceProvider(this.agent, query);
+  newAgent(): Agent {
+    return request.agent(this.app.getHttpServer());
+  }
+
+  lastEvent(name: string) {
+    return this.events.findLast(({ event }) => event === name);
+  }
+
+  async updateIdentityProvider(
+    uid: string,
+    update: UpdateFilter<IdentityProviderDocument>,
+  ) {
+    const client = await MongoClient.connect(this.mongo.getUri());
+    try {
+      await client
+        .db()
+        .collection<IdentityProviderDocument>("provider")
+        .updateOne({ uid }, update);
+    } finally {
+      await client.close();
+    }
+    await this.app.get(IdentityProviderAdapterMongoService).refreshCache();
+  }
+
+  visitServiceProvider(
+    query: ServiceProviderQuery = {},
+    {
+      agent = this.agent,
+      serviceProvider,
+    }: { agent?: Agent; serviceProvider?: keyof typeof serviceProviders } = {},
+  ) {
+    const seed = serviceProvider && serviceProviders[serviceProvider];
+    return new AtServiceProvider(agent, {
+      ...MOCK_SP_QUERY,
+      ...(seed && { client_id: seed.key, redirect_uri: seed.redirect_uris[0] }),
+      ...query,
+    });
   }
 
   async [Symbol.asyncDispose]() {

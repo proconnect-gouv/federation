@@ -3,12 +3,22 @@ import type { Agent, Response } from "supertest";
 import {
   type IdentityProviderAnswer,
   loginAtIdentityProvider,
+  logoutAtIdentityProvider,
 } from "#mocks/oidc-client";
 
-import { errorPageCode } from "./page-readers";
+import { serviceProviders } from "#seed/service-providers";
+import { tokenRequest } from "./api-common-requests";
+import { errorPageCode, logoutForm } from "./page-readers";
+
+type Claims = { id_token: Record<string, unknown> };
+
+export type ServiceProviderQuery = {
+  [param: string]: Claims | string | undefined;
+  claims?: Claims;
+};
 
 export const MOCK_SP_QUERY = {
-  claims: JSON.stringify({ id_token: { amr: null } }),
+  claims: { id_token: { amr: null } },
   client_id: "6925fb8143c76eded44d32b40c0cb1006065f7f003de52712b78985704f39950",
   nonce: "f23f6cebd994466d1de0975d21471294fd729a2a6e5b16dbf0d6f6247a2f6917",
   redirect_uri: "https://fsa1-low.docker.dev-franceconnect.fr/oidc-callback",
@@ -16,6 +26,15 @@ export const MOCK_SP_QUERY = {
   scope: "openid email given_name usual_name",
   state: "00919d38c2f28fd6aa362042ee987200b8e8fee50a1a04bd34d192e40fe1186b",
 };
+
+function authorizeQuery({ claims, ...query }: ServiceProviderQuery) {
+  return {
+    ...query,
+    claims: JSON.stringify({
+      id_token: { ...MOCK_SP_QUERY.claims.id_token, ...claims?.id_token },
+    }),
+  };
+}
 
 export async function followRedirects({
   agent,
@@ -37,6 +56,25 @@ export async function followRedirects({
       throw new Error(`more than 10 redirects, last to ${location}`);
     response = await agent.get(location);
   }
+}
+
+export async function submitForm({
+  agent,
+  body,
+  path,
+}: {
+  agent: Agent;
+  body: object;
+  path: string;
+}) {
+  const response = await agent.post(path).type("form").send(body);
+  const location = response.headers.location?.replace(
+    /^http:\/\/127\.0\.0\.1:\d+/,
+    "",
+  );
+  return location?.startsWith("/")
+    ? followRedirects({ agent, path: location })
+    : response;
 }
 
 function redirectUrl(response: Response) {
@@ -61,19 +99,88 @@ function unexpected({
 export class AtServiceProvider {
   constructor(
     readonly agent: Agent,
-    private readonly query: Record<string, string>,
+    private readonly query: ServiceProviderQuery,
   ) {}
 
-  async clickProConnect(extraQuery: Record<string, string> = {}) {
-    const response = await this.get("/api/v2/authorize", {
-      ...this.query,
-      ...extraQuery,
-    });
+  atIdentityProvider(response: Response) {
+    return new AtIdentityProvider(this.agent, response);
+  }
+
+  authorize(query: ServiceProviderQuery = {}) {
+    return this.agent
+      .get("/api/v2/authorize")
+      .query(authorizeQuery({ ...this.query, ...query }));
+  }
+
+  async clickProConnect(extraQuery: ServiceProviderQuery = {}) {
+    const response = await this.get(
+      "/api/v2/authorize",
+      authorizeQuery({ ...this.query, ...extraQuery }),
+    );
     return new AtInteraction(this.agent, response);
   }
 
   get(path: string, query: object = {}) {
     return followRedirects({ agent: this.agent, path, query });
+  }
+
+  async logout(
+    idToken: string,
+    { atIdentityProvider = true, postLogoutRedirect = true } = {},
+  ) {
+    const endSession = await this.get("/api/v2/session/end", {
+      id_token_hint: idToken,
+      ...(postLogoutRedirect && {
+        post_logout_redirect_uri: this.#seed().post_logout_redirect_uris[0],
+      }),
+    });
+    const callback =
+      atIdentityProvider &&
+      logoutAtIdentityProvider(redirectUrl(endSession).href);
+    const confirmation = callback
+      ? await this.get(`${callback.pathname}${callback.search}`)
+      : endSession;
+    const form = logoutForm(confirmation.text);
+    if (!form)
+      throw unexpected({
+        expected: "the logout form",
+        response: confirmation,
+      });
+    const response = await submitForm({
+      agent: this.agent,
+      body: { ...form.fields, logout: "yes" },
+      path: form.action,
+    });
+    return { endSession, response };
+  }
+
+  token(code: string, extra: Record<string, string> = {}) {
+    return this.agent
+      .post("/api/v2/token")
+      .type("form")
+      .send({
+        ...tokenRequest,
+        client_id: this.query.client_id,
+        code,
+        redirect_uri: this.query.redirect_uri,
+        ...extra,
+      });
+  }
+
+  userinfo(accessToken: string) {
+    return this.agent
+      .get("/api/v2/userinfo")
+      .set("Authorization", `Bearer ${accessToken}`)
+      .buffer(true);
+  }
+
+  #seed() {
+    const seed = Object.values(serviceProviders).find(
+      ({ key }) => key === this.query.client_id,
+    );
+    if (!seed)
+      throw new Error(`no seeded service provider ${this.query.client_id}`);
+    return seed;
   }
 }
 

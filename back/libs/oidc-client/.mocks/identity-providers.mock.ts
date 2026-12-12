@@ -8,14 +8,19 @@ interface MockedIdentityProvider {
 }
 
 export interface IdentityProviderAnswer {
+  account?: IdentityProviderAccount;
   acr?: string;
   amr?: string[];
 }
 
-export type IdentityProviderAccount = Record<string, string | undefined>;
+export type IdentityProviderAccount = Record<
+  string,
+  boolean | string | undefined
+>;
 
 interface Login {
-  acr: string;
+  account?: IdentityProviderAccount;
+  acr?: string;
   amr?: string[];
   loginHint: string;
   nonce: string;
@@ -31,13 +36,14 @@ export function loginAtIdentityProvider(
   const requested = JSON.parse(url.searchParams.get("claims") ?? "{}").id_token
     ?.acr;
   const {
+    account,
     acr = requested?.value ||
       requested?.values?.[0] ||
-      url.searchParams.get("acr_values")?.split(" ")[0] ||
-      "eidas1",
+      url.searchParams.get("acr_values")?.split(" ")[0],
     amr,
   } = answer;
   const login: Login = {
+    account,
     acr,
     amr,
     loginHint: url.searchParams.get("login_hint"),
@@ -47,6 +53,14 @@ export function loginAtIdentityProvider(
     code: Buffer.from(JSON.stringify(login)).toString("base64url"),
     state: url.searchParams.get("state"),
   };
+}
+
+export function logoutAtIdentityProvider(endSessionUrl: string) {
+  const url = new URL(endSessionUrl);
+  const redirect = new URL(url.searchParams.get("post_logout_redirect_uri"));
+  const state = url.searchParams.get("state");
+  if (state) redirect.searchParams.set("state", state);
+  return redirect;
 }
 
 function loginOf(code: string): Login | undefined {
@@ -83,6 +97,7 @@ export class IdentityProvidersMock {
       case "openid-configuration":
         return json({
           authorization_endpoint: endpoint("authorize"),
+          end_session_endpoint: endpoint("session/end"),
           id_token_signing_alg_values_supported: [
             idp.id_token_signed_response_alg,
           ],
@@ -137,7 +152,7 @@ export class IdentityProvidersMock {
     throw new Error(`unexpected identity provider call: ${url}`);
   };
 
-  #accountOf({ loginHint }: Login) {
+  #accountOf({ account, loginHint }: Login) {
     return {
       email: loginHint,
       given_name: "Angela Claire Louise",
@@ -145,6 +160,7 @@ export class IdentityProvidersMock {
       uid: "1",
       usual_name: "DUBOIS",
       ...this.account,
+      ...account,
     };
   }
 

@@ -1,4 +1,4 @@
-import { errorPageCode, MOCK_SP_QUERY, TestingBench } from "#testing";
+import { errorPageCode, TestingBench } from "#testing";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
@@ -9,7 +9,7 @@ describe("POST /api/v2/redirect-to-idp", () => {
       .withDevelopmentSeed()
       .start();
     // Etant donné que je navigue sur la page fournisseur de service
-    const serviceProvider = bench.visitServiceProvider(MOCK_SP_QUERY);
+    const serviceProvider = bench.visitServiceProvider();
     // Et que je clique sur le bouton ProConnect
     const interaction = await serviceProvider.clickProConnect();
     // Et que je suis redirigé vers la page interaction

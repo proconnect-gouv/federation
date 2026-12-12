@@ -1,4 +1,4 @@
-import { errorPageCode, MOCK_SP_QUERY, TestingBench } from "#testing";
+import { errorPageCode, TestingBench } from "#testing";
 
 describe("TestingBench", () => {
   it("should sign a seeded account in through the faked identity provider", async () => {
@@ -6,9 +6,7 @@ describe("TestingBench", () => {
       .withDevelopmentSeed()
       .start();
 
-    const interaction = await bench
-      .visitServiceProvider(MOCK_SP_QUERY)
-      .clickProConnect();
+    const interaction = await bench.visitServiceProvider().clickProConnect();
     const identityProvider =
       await interaction.continueWithEmail("test@fia1.fr");
     const { response } = await identityProvider.authenticate();
@@ -26,9 +24,7 @@ describe("TestingBench", () => {
       })
       .start();
 
-    const interaction = await bench
-      .visitServiceProvider(MOCK_SP_QUERY)
-      .clickProConnect();
+    const interaction = await bench.visitServiceProvider().clickProConnect();
     const identityProvider = await interaction.continueWithEmail(
       "user-deactivated@fia1.fr",
     );
