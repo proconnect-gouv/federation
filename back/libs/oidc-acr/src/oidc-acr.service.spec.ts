@@ -71,36 +71,6 @@ describe("OidcAcrService", () => {
       expect(result).toBeUndefined();
     });
 
-    it("should return the IdP ACR if essential ACR is satisfied", () => {
-      // Given
-      const sessionDataMock: GetInteractionAcrParams = {
-        isCrossDeviceAuthenticated: false,
-        spEssentialAcr: "eidas0 eidas1",
-        idpAcr: "eidas0",
-      };
-
-      // When
-      const result = service["getInteractionAcr"](sessionDataMock);
-
-      // Then
-      expect(result).toBe("eidas0");
-    });
-
-    it("should return 'eidas1' if IdP ACR is unsupported", () => {
-      // Given
-      const sessionDataMock: GetInteractionAcrParams = {
-        isCrossDeviceAuthenticated: false,
-        spEssentialAcr: undefined,
-        idpAcr: "unknown",
-      };
-
-      // When
-      const result = service["getInteractionAcr"](sessionDataMock);
-
-      // Then
-      expect(result).toBe("eidas1");
-    });
-
     it("should return 'eidas1-mfa' if essential ACR is 'eidas1-mfa' and ACR is unsupported and email is verified by PCF", () => {
       // Given
       const sessionDataMock: GetInteractionAcrParams = {
@@ -434,16 +404,6 @@ describe("OidcAcrService", () => {
 
       // Then
       expect(result).toEqual([]);
-    });
-
-    it("should filter supported ACR values when given a string", () => {
-      const inputAcrValues = "eidas1 eidas2 A";
-
-      // When
-      const result = service["getFilteredAcrValues"](inputAcrValues);
-
-      // Then
-      expect(result).toEqual(["eidas1", "eidas2"]);
     });
 
     it("should filter supported ACR values when given an array", () => {

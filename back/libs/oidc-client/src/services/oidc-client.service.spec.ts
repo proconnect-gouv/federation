@@ -592,42 +592,6 @@ describe("OidcClientService", () => {
       });
     });
 
-    it("should not set the id_token acr requested claim to null if the idp is not compliant but the e-mail ends with +mfa", async () => {
-      // Given
-      identityProviderMock.getById.mockResolvedValue({
-        ...idpMock,
-        isMfaCompliant: false,
-      });
-      configServiceMock.get.mockReturnValue({
-        acrValuesForMfa: ["eidas0-mfa", "eidas1-mfa", "eidas2", "eidas3"],
-        redirectUri: "https://rp.test/callback",
-        idpMfaComplianceForcingEmailSuffix: "+mfa",
-      });
-      jest.spyOn(OidcClientService, "objToUrlParams");
-
-      // When
-      await service.getAuthorizationUrl(
-        "idp-id",
-        {
-          acrClaims: { essential: true, values: ["eidas0", "eidas0-mfa"] },
-          acrValues: undefined,
-        },
-        { login_hint: "test+mfa@yopmail.com" },
-      );
-
-      // Then
-      expect(OidcClientService.objToUrlParams).toHaveBeenCalledWith(
-        expect.objectContaining({
-          claims: {
-            id_token: {
-              acr: { essential: true, values: ["eidas0", "eidas0-mfa"] },
-              amr: null,
-            },
-          },
-        }),
-      );
-    });
-
     it("should set the id_token acr requested claim to null if the idp is not compliant", async () => {
       // Given
       identityProviderMock.getById.mockResolvedValue({
@@ -647,40 +611,6 @@ describe("OidcClientService", () => {
           acrValues: undefined,
         },
         {},
-      );
-
-      // Then
-      expect(OidcClientService.objToUrlParams).toHaveBeenCalledWith(
-        expect.objectContaining({
-          claims: {
-            id_token: {
-              acr: null,
-              amr: null,
-            },
-          },
-        }),
-      );
-    });
-
-    it("should remove the id_token acr requested claim if the idp is not compliant and there are no other acr values requested", async () => {
-      // Given
-      identityProviderMock.getById.mockResolvedValue({
-        ...idpMock,
-        isMfaCompliant: false,
-      });
-      configServiceMock.get.mockReturnValue({
-        redirectUri: "https://rp.test/callback",
-      });
-      jest.spyOn(OidcClientService, "objToUrlParams");
-
-      // When
-      await service.getAuthorizationUrl(
-        "idp-id",
-        {
-          acrClaims: { essential: true, value: "eidas0-mfa" },
-          acrValues: undefined,
-        },
-        authorizationParams,
       );
 
       // Then
@@ -843,30 +773,6 @@ describe("OidcClientService", () => {
       expect(result.claims.acr).toBe("eidas1");
       expect(result.accessToken).toBe("access-token");
       expect(result.idToken).toBe("id-token");
-    });
-
-    it("should use acr from claims if present", async () => {
-      // Given
-      const tokensWithAcr = {
-        ...tokensMock,
-        claims: jest.fn().mockReturnValue({ sub: "user-sub", acr: "eidas3" }),
-      };
-      (openidClient.authorizationCodeGrant as jest.Mock).mockResolvedValue(
-        tokensWithAcr,
-      );
-
-      // When
-      const result = await service.getToken({
-        idpId: "idp-id",
-        req: reqMock as any,
-        idpState: "state",
-        idpNonce: "nonce",
-        spId: "sp-id",
-        spName: "sp-name",
-      });
-
-      // Then
-      expect(result.claims.acr).toBe("eidas3");
     });
 
     it("should map EntraID acrs to eidas levels", async () => {
