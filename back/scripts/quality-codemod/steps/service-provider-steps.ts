@@ -652,11 +652,16 @@ export const steps: StepEntry[] = [
       const journey = t.connected();
       const tokens = t.tokens(journey);
       const tokenRequest = t.request("tokenRequest");
-      t.memory.revocation = t.fresh("revocation");
+      const revocation = t.fresh("revocation");
+      t.memory.revocation = revocation;
       t.memory.accessToken = `${journey.vars.token}.body.access_token`;
+      const request = `await ${t.agent(journey)}.post("/api/v2/token/revocation").type("form").send({ client_id: ${journey.serviceProvider.isDefault ? `${tokenRequest}.client_id` : `${t.seed(journey)}.key`}, client_secret: ${tokenRequest}.client_secret, token: ${t.memory.accessToken} });`;
       return [
         ...tokens,
-        `const ${t.memory.revocation} = await ${t.agent(journey)}.post("/api/v2/token/revocation").type("form").send({ client_id: ${journey.serviceProvider.isDefault ? `${tokenRequest}.client_id` : `${t.seed(journey)}.key`}, client_secret: ${tokenRequest}.client_secret, token: ${t.memory.accessToken} });`,
+        () =>
+          t.memory.checkedRevocation === revocation
+            ? `const ${revocation} = ${request}`
+            : request,
       ];
     },
   },
@@ -665,6 +670,7 @@ export const steps: StepEntry[] = [
     code: (t) => {
       if (!t.memory.revocation) throw new Error("no token is revoked");
       t.assertsRoute("POST /api/v2/token/revocation");
+      t.memory.checkedRevocation = t.memory.revocation;
       return `assert.equal(${t.memory.revocation}.status, 200);`;
     },
   },
