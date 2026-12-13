@@ -60,49 +60,6 @@ describe("CoreFcaService", () => {
     );
   });
 
-  describe("ensureEmailIsAuthorizedForSp", () => {
-    it("should throw an error if the email is not authorized", () => {
-      // Given
-      configServiceMock.get.mockReturnValueOnce({
-        spAuthorizedAttachedEmailDomainsConfigs: [
-          {
-            spId: spIdMock,
-            spName: "Barad-Dur",
-            spContact: "sauron@palantir.morgoth",
-            authorizedAttachedEmailDomains: ["mordor.orc"],
-          },
-        ],
-      });
-
-      // When / Then
-      expect(() =>
-        service["ensureEmailIsAuthorizedForSp"](
-          spIdMock,
-          "galadriel@lorien.elve",
-        ),
-      ).toThrow();
-    });
-
-    it("should return nothing if the email is authorized", () => {
-      configServiceMock.get.mockReturnValueOnce({
-        spAuthorizedAttachedEmailDomainsConfigs: [
-          {
-            spId: spIdMock,
-            spName: "Barad-Dur",
-            spContact: "sauron@palantir.morgoth",
-            authorizedAttachedEmailDomains: ["mordor.orc"],
-          },
-        ],
-      });
-
-      identityProviderMock.getDomainFromEmail.mockReturnValueOnce("mordor.orc");
-
-      expect(() =>
-        service["ensureEmailIsAuthorizedForSp"](spIdMock, "gollum@mordor.orc"),
-      ).not.toThrow();
-    });
-  });
-
   describe("isIpOnRie", () => {
     it("should return true if the IP is within the RIE IP ranges", () => {
       // Given

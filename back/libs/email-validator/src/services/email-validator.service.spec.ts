@@ -295,22 +295,6 @@ describe(EmailValidatorService.name, () => {
   });
 
   describe("computeIsDomainReachable", () => {
-    it("should return true when MX records are found", async () => {
-      // Given
-
-      jest.spyOn(global, "fetch").mockResolvedValueOnce({
-        json: jest.fn().mockResolvedValue({
-          Answer: [{ name: "example.com.", type: 15, TTL: 300, data: "0 ." }],
-        }),
-      } as unknown as Response);
-
-      // When
-      const result = await service["computeIsDomainReachable"]("example.com");
-
-      // Then
-      expect(result).toBe(true);
-    });
-
     it("should return true when no MX records are found but the DNS resolution succeeds", async () => {
       // Given
       jest

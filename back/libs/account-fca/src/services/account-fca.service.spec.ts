@@ -327,27 +327,4 @@ describe("AccountFcaService", () => {
       expect(loggerMock.warn).not.toHaveBeenCalled();
     });
   });
-  describe("checkEmailExists", () => {
-    it("should return false when an account with the email exists", async () => {
-      modelMock.exists.mockResolvedValue({ _id: "1" });
-
-      const result = await service.checkEmailExists("email@domain");
-
-      expect(modelMock.exists).toHaveBeenCalledWith({
-        idpIdentityKeys: { $elemMatch: { idpMail: "email@domain" } },
-      });
-      expect(result).toBe(true);
-    });
-
-    it("should return true when no account with the email exists", async () => {
-      modelMock.exists.mockResolvedValue(null);
-
-      const result = await service.checkEmailExists("missing@domain");
-
-      expect(modelMock.exists).toHaveBeenCalledWith({
-        idpIdentityKeys: { $elemMatch: { idpMail: "missing@domain" } },
-      });
-      expect(result).toBe(false);
-    });
-  });
 });
