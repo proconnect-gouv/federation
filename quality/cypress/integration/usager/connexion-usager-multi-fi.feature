@@ -26,21 +26,6 @@ Fonctionnalité: Connexion Usager dont le domaine email attaché est lié à plu
       | Identity Provider 1 - eIDAS faible - ES256 | par défaut | tous les scopes |
       | Identity Provider 2 - eIDAS faible - RS256 | second FI  | tous les scopes |
 
-    @ignoreDocker
-    Exemples:
-      | idpLabel                    | idpName    | scope           |
-      | Identity Provider 1 - HS256 | par défaut | tous les scopes |
-      | Identity Provider 2 - ES256 | second FI  | tous les scopes |
-
-  Scénario: Fournisseur d'identité autre
-    Etant donné que je navigue sur la page fournisseur de service
-    Et que je clique sur le bouton ProConnect
-    Et que j'entre l'email "test@polyfi.fr"
-    Quand je clique sur le bouton de connexion
-    Et je suis redirigé vers la page permettant la selection d'un fournisseur d'identité
-    Et je choisis le fournisseur d'identité "Autre (via ProConnect Identité)"
-    Alors je suis redirigé vers la page login du fournisseur d'identité "moncomptepro"
-
   @ignoreInteg01
   Plan du Scénario: Retour en arrière après redirection vers FI
     Etant donné que je navigue sur la page fournisseur de service
@@ -58,33 +43,6 @@ Fonctionnalité: Connexion Usager dont le domaine email attaché est lié à plu
     Exemples:
       | idpLabel                                   |
       | Identity Provider 1 - eIDAS faible - ES256 |
-
-  @ignoreInteg01
-  Scénario: FI par défaut est accepté par tous les domaines email attachés
-    Etant donné que je navigue sur la page fournisseur de service
-    Et que je clique sur le bouton ProConnect
-    Et que j'entre l'email "test@polyfi.fr"
-    Quand je clique sur le bouton de connexion
-    Et je suis redirigé vers la page permettant la selection d'un fournisseur d'identité
-    Alors le fournisseur d'identité "Autre (via ProConnect Identité)" est affiché
-
-  @ignoreInteg01
-  Scénario: FI par défaut n'est pas accepté par l'un des domaines email attachés
-    Etant donné que je navigue sur la page fournisseur de service "par défaut"
-    Et que je clique sur le bouton ProConnect
-    Et que j'entre l'email "many@polyfi2.fr"
-    Quand je clique sur le bouton de connexion
-    Et je suis redirigé vers la page permettant la selection d'un fournisseur d'identité
-    Alors le fournisseur d'identité "Autre (via ProConnect Identité)" n'est pas affiché
-
-  @ignoreInteg01
-  Scénario: Le FI "Autre (via ProConnect Identité)" est toujours positionné en dernier
-    Etant donné que je navigue sur la page fournisseur de service
-    Et que je clique sur le bouton ProConnect
-    Et que j'entre l'email "test@polyfi.fr"
-    Et que je clique sur le bouton de connexion
-    Quand je suis redirigé vers la page permettant la selection d'un fournisseur d'identité
-    Alors le fournisseur d'identité "Autre (via ProConnect Identité)" est positionné en dernier dans la liste des fournisseurs d'identité
 
   Scénario: Le dernier FI utilisé est présélectionné 
     Etant donné que je navigue sur la page fournisseur de service

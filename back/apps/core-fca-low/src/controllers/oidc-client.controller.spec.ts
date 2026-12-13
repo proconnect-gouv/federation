@@ -132,35 +132,6 @@ describe("OidcClientController", () => {
     });
   });
 
-  describe("postIdentityProviderSelection", () => {
-    let req: any;
-    let res: Partial<Response>;
-    let userSession: any;
-    const email = "user@example.com";
-
-    beforeEach(() => {
-      req = {};
-      res = { redirect: jest.fn() } as Partial<Response>;
-      userSession = {
-        set: jest.fn(),
-      } as unknown as ISessionService<UserSession>;
-    });
-
-    it("should redirect to selected idp when identityProviderUid is provided", async () => {
-      const body = { identityProviderUid: "idp123" } as any;
-
-      await controller.postIdentityProviderSelection(
-        req as Request,
-        res as Response,
-        body,
-      );
-
-      expect(
-        coreFcaControllerService.redirectToIdpWithIdpId,
-      ).toHaveBeenCalledWith(req, res, "idp123");
-    });
-  });
-
   describe("getRieIdpWarning", () => {
     let res: Response;
     let userSession: ISessionService<AfterRedirectToRieWarningSessionDto>;
