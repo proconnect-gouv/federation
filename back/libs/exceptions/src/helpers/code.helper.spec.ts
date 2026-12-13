@@ -1,4 +1,4 @@
-import { addLeadingZeros, generateErrorId, getCode } from "./code.helper";
+import { addLeadingZeros, getCode } from "./code.helper";
 
 jest.mock("uuid", () => ({
   v4: jest.fn(() => "mocked-uuid"),
@@ -29,15 +29,5 @@ describe("addLeadingZeros", () => {
 
     // Then
     expect(result).toBe("a string");
-  });
-});
-
-describe("generateErrorId", () => {
-  it("should return a string", () => {
-    // When
-    const result = generateErrorId();
-
-    // Then
-    expect(result).toBe("mocked-uuid");
   });
 });

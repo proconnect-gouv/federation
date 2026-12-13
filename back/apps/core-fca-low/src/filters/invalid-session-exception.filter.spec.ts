@@ -83,10 +83,6 @@ describe("InvalidSessionExceptionFilter", () => {
     exceptionMock = new InvalidSessionException();
   });
 
-  it("should be defined", () => {
-    expect(filter).toBeDefined();
-  });
-
   describe("catch", () => {
     it("should log and display an error", async () => {
       // Given

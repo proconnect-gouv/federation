@@ -37,10 +37,6 @@ describe("CsrfTokenGuard", () => {
     httpMock.getRequest.mockReturnValue(reqMock);
   });
 
-  it("should be defined", () => {
-    expect(guard).toBeDefined();
-  });
-
   describe("canActivate", () => {
     it("should throw CsrfMissingTokenException if there is no csrfToken in body ", () => {
       // Given

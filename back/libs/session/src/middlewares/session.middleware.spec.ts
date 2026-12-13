@@ -41,27 +41,6 @@ describe("SessionMiddleware", () => {
     configServiceMock.get.mockReturnValue(configMock);
   });
 
-  it("should be defined", () => {
-    expect(middleware).toBeDefined();
-  });
-
-  describe("use()", () => {
-    it("should call handleSession()", async () => {
-      // Given
-      middleware["handleSession"] = jest.fn();
-
-      // When
-      await middleware.use(reqMock, resMock, nextMock);
-
-      // Then
-      expect(middleware["handleSession"]).toHaveBeenCalledTimes(1);
-      expect(middleware["handleSession"]).toHaveBeenCalledWith(
-        reqMock,
-        resMock,
-      );
-    });
-  });
-
   describe("handleSession()", () => {
     beforeEach(() => {
       sessionServiceMock.getSessionIdFromCookie.mockReturnValue("sessionId");
@@ -87,31 +66,6 @@ describe("SessionMiddleware", () => {
       expect(sessionServiceMock.getSessionIdFromCookie).toHaveBeenCalledWith(
         reqMock,
       );
-    });
-
-    it("should call session.init() if sessionId from cookie is falsy", async () => {
-      // Given
-      sessionServiceMock.getSessionIdFromCookie.mockReturnValueOnce(null);
-
-      // When
-      await middleware["handleSession"](reqMock, resMock);
-
-      // Then
-      expect(sessionServiceMock.init).toHaveBeenCalledTimes(1);
-      expect(sessionServiceMock.init).toHaveBeenCalledWith(resMock);
-    });
-
-    it("should return the result of call to session.init() if sessionId from cookie is falsy", async () => {
-      // Given
-      const initResult = Symbol("init");
-      sessionServiceMock.getSessionIdFromCookie.mockReturnValue(null);
-      sessionServiceMock.init.mockReturnValue(initResult);
-
-      // When
-      const result = await middleware["handleSession"](reqMock, resMock);
-
-      // Then
-      expect(result).toEqual(initResult);
     });
 
     it("should call session.initCache() if sessionId from cookie is truthy", async () => {

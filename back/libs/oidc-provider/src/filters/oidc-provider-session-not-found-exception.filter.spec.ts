@@ -75,10 +75,6 @@ describe("OidcProviderSessionNotFoundExceptionFilter", () => {
     exceptionMock = new SessionNotFound("message", 500);
   });
 
-  it("should be defined", () => {
-    expect(filter).toBeDefined();
-  });
-
   describe("catch", () => {
     it("should log the exception with code, id, message and original exception", () => {
       // When

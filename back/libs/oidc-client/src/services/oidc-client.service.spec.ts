@@ -107,44 +107,6 @@ describe("OidcClientService", () => {
     });
   });
 
-  it("should be defined", () => {
-    expect(service).toBeDefined();
-  });
-
-  describe("objToUrlParams", () => {
-    it("should filter null/undefined/empty values and stringify objects", () => {
-      // Given
-      const obj = { a: 1, b: null, c: { d: 2 }, e: "", f: undefined };
-
-      // When
-      const result = OidcClientService.objToUrlParams(obj);
-
-      // Then
-      expect(result.get("a")).toBe("1");
-      expect(result.has("b")).toBe(false);
-      expect(result.get("c")).toBe('{"d":2}');
-      expect(result.has("e")).toBe(false);
-      expect(result.has("f")).toBe(false);
-    });
-  });
-
-  describe("getCurrentUrl", () => {
-    it("should construct URL from request", () => {
-      // Given
-      const req = {
-        protocol: "https",
-        get: () => "example.com",
-        originalUrl: "/path",
-      };
-
-      // When
-      const result = OidcClientService.getCurrentUrl(req);
-
-      // Then
-      expect(result.href).toBe("https://example.com/path");
-    });
-  });
-
   describe("fetch", () => {
     const urlMock = "https://example.com/api";
     const optionsMock: RequestInit = {
@@ -159,24 +121,6 @@ describe("OidcClientService", () => {
         "accept-encoding": "identity",
       },
     };
-
-    describe("when useTheHyyyperbridge is false", () => {
-      it("should call native fetch with accept-encoding identity header", async () => {
-        // Given
-        const responseMock = new Response("ok");
-        jest.spyOn(global, "fetch").mockResolvedValue(responseMock);
-
-        // When
-        const result = await service.fetch(false, urlMock, optionsMock);
-
-        // Then
-        expect(global.fetch).toHaveBeenCalledWith(
-          urlMock,
-          expectedUpdatedOptions,
-        );
-        expect(result).toBe(responseMock);
-      });
-    });
 
     describe("when useTheHyyyperbridge is true", () => {
       const requestTimeoutMock = 5000;

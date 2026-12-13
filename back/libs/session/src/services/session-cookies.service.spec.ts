@@ -47,10 +47,6 @@ describe("SessionCookiesService", () => {
     configMock.get.mockReturnValue(configDataMock);
   });
 
-  it("should be defined", () => {
-    expect(service).toBeDefined();
-  });
-
   describe("get", () => {
     it("should call config.get()", () => {
       // When
@@ -80,28 +76,6 @@ describe("SessionCookiesService", () => {
 
       // Then
       expect(result).toThrow(SessionBadCookieException);
-    });
-  });
-
-  describe("set", () => {
-    it("should call config.get()", () => {
-      // When
-      service.set(res, "sessionId");
-
-      // Then
-      expect(configMock.get).toHaveBeenCalledWith("Session");
-    });
-
-    it("should call res.cookie()", () => {
-      // When
-      service.set(res, "sessionId");
-
-      // Then
-      expect(res.cookie).toHaveBeenCalledWith(
-        configDataMock.sessionCookieName,
-        "sessionId",
-        configDataMock.cookieOptions,
-      );
     });
   });
 

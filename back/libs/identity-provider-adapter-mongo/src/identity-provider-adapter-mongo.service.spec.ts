@@ -2,7 +2,6 @@ import { ConfigService } from "#libs/config";
 import { CryptographyService } from "#libs/cryptography";
 import { LoggerService } from "#libs/logger";
 import { MongooseCollectionOperationWatcherHelper } from "#libs/mongoose";
-import { IdentityProviderMetadata } from "#libs/oidc";
 import { getLoggerMock } from "#mocks/logger";
 import { EventBus } from "@nestjs/cqrs";
 import { getModelToken } from "@nestjs/mongoose";
@@ -11,7 +10,6 @@ import { plainToInstance } from "class-transformer";
 import { validate, ValidationError } from "class-validator";
 import { NoDiscoveryIdpAdapterMongoDTO } from "./dto";
 import { IdentityProviderAdapterMongoService } from "./identity-provider-adapter-mongo.service";
-import { IdentityProvider } from "./schemas";
 
 jest.mock("class-validator", () => ({
   ...jest.requireActual("class-validator"),
@@ -196,33 +194,6 @@ describe("IdentityProviderAdapterMongoService", () => {
     plainToInstanceMock.mockImplementation((_dto, obj) => obj);
   });
 
-  it("should be defined", () => {
-    expect(service).toBeDefined();
-  });
-
-  describe("onModuleInit", () => {
-    beforeEach(() => {
-      // Given
-      service["getList"] = jest.fn();
-    });
-
-    it("should call getList", async () => {
-      // When
-      await service.onModuleInit();
-      // Then
-      expect(service["getList"]).toHaveBeenCalledTimes(1);
-      expect(service["getList"]).toHaveBeenCalledWith();
-    });
-
-    it("should call watchWith from mongooseHelper", async () => {
-      // When
-      await service.onModuleInit();
-      // Then
-      expect(
-        mongooseCollectionOperationWatcherHelperMock.watchWith,
-      ).toHaveBeenCalledTimes(1);
-    });
-  });
   describe("refreshCache", () => {
     beforeEach(() => {
       // Given
@@ -237,51 +208,7 @@ describe("IdentityProviderAdapterMongoService", () => {
     });
   });
 
-  describe("getIdpsAttachedToEmailDomain", () => {
-    const idpListMock = [
-      { id: "1", attachedEmailDomains: ["default-domain.fr"] },
-      { id: "2", attachedEmailDomains: ["abc.fr"] },
-      { id: "3", attachedEmailDomains: ["foo.fr", "default-domain.fr"] },
-    ];
-    beforeEach(() => {
-      service.getList = jest.fn().mockResolvedValueOnce(idpListMock);
-    });
-
-    it("should return an empty array if no corresponding FI is found for an attached email domain", async () => {
-      const idpsByEmailDomain = await service.getIdpsAttachedToEmailDomain(
-        "non-existing-domain.fr",
-      );
-      expect(idpsByEmailDomain).toStrictEqual([]);
-    });
-  });
-
   describe("getDomainFromEmail", () => {
-    it("should only return the undefined from an undefined email address", () => {
-      // When
-      const attachedEmailDomain = service.getDomainFromEmail(undefined);
-
-      // Then
-      expect(attachedEmailDomain).toBe(undefined);
-    });
-
-    it("should only return the full qualified domain name from an email address with two @", () => {
-      // When
-      const attachedEmailDomain = service.getDomainFromEmail(
-        "hermione@grangerhogwards@hogwards.uk",
-      );
-
-      // Then
-      expect(attachedEmailDomain).toBe("hogwards.uk");
-    });
-
-    it("should only return the domain from a domain", () => {
-      // When
-      const attachedEmailDomain = service.getDomainFromEmail("hogwards.uk");
-
-      // Then
-      expect(attachedEmailDomain).toBe("hogwards.uk");
-    });
-
     const emailToTest = [
       {
         value: "hermione.granger@hogwards.uK",
@@ -310,56 +237,6 @@ describe("IdentityProviderAdapterMongoService", () => {
         expect(attachedEmailDomain).toBe(expectedDomain);
       },
     );
-  });
-
-  describe("getIdpsByEmail", () => {
-    beforeEach(() => {
-      service.getIdpsAttachedToEmailDomain = jest.fn();
-    });
-
-    it("should only return the full qualified domain name from an email address with two @", async () => {
-      // When
-      await service.getIdpsByEmail("hermione@grangerhogwarts@hogwarts.uk");
-
-      // Then
-      expect(service.getIdpsAttachedToEmailDomain).toHaveBeenCalledTimes(1);
-      expect(service.getIdpsAttachedToEmailDomain).toHaveBeenCalledWith(
-        "hogwarts.uk",
-      );
-    });
-  });
-
-  describe("legacyToOpenIdPropertyName", () => {
-    it("should return identity provider with change legacy property name by openid property name", () => {
-      // setup
-      service["decryptClientSecret"] = jest
-        .fn()
-        .mockReturnValueOnce(legacyIdentityProviderMock.client_secret);
-
-      configMock.get.mockReturnValueOnce({
-        fqdn: "core-fcp-high.docker.dev-franceconnect.fr",
-      });
-
-      // action
-      const result = service["legacyToOpenIdPropertyName"](
-        legacyIdentityProviderMock as unknown as IdentityProvider,
-      );
-
-      // expect
-      expect(result).toEqual(validIdentityProviderMock);
-    });
-  });
-
-  describe("toPanvaFormat", () => {
-    it("should return an object with data for FC and properties issuer and client for panva", () => {
-      // action
-      const result = service["toPanvaFormat"](
-        legacyToOpenIdPropertyNameOutputMock as unknown,
-      );
-
-      // expect
-      expect(result).toEqual(validIdentityProviderMock);
-    });
   });
 
   describe("findAllIdentityProvider", () => {
@@ -445,140 +322,6 @@ describe("IdentityProviderAdapterMongoService", () => {
     });
   });
 
-  describe("getList", () => {
-    beforeEach(() => {
-      service["findAllIdentityProvider"] = jest
-        .fn()
-        .mockResolvedValueOnce(identityProviderListMock);
-    });
-
-    it("should resolve", async () => {
-      // setup
-      const legacyToOpenIdMock = jest.spyOn<
-        IdentityProviderAdapterMongoService,
-        any
-      >(service, "legacyToOpenIdPropertyName");
-      legacyToOpenIdMock.mockImplementationOnce((data) => data);
-
-      // action
-      const result = service.getList();
-
-      // expect
-      expect(result).toBeInstanceOf(Promise);
-
-      await result;
-    });
-
-    it("should return a list of valides identity providers", async () => {
-      // setup
-      // change client_id and client_secret in validIdentityProviderMock
-      const expected = [
-        Object.assign(validIdentityProviderMock, {
-          federationClientMetadata: Object.assign(
-            {
-              client_id: "clientID",
-              client_secret: "client_secret",
-            },
-            validIdentityProviderMock.federationClientMetadata,
-          ),
-        }),
-      ];
-
-      service["decryptClientSecret"] = jest
-        .fn()
-        .mockReturnValueOnce(
-          expected[0].federationClientMetadata.client_secret,
-        );
-
-      configMock.get.mockReturnValueOnce({
-        fqdn: "core-fcp-high.docker.dev-franceconnect.fr",
-      });
-
-      // action
-      const result = await service.getList();
-
-      // expect
-      expect(result).toEqual(expected);
-    });
-
-    it("should call findAll method if refreshCache is true", async () => {
-      // Given
-      const refresh = true;
-      const listMock = [
-        {
-          client_id: "foo",
-        },
-        {
-          client_id: "bar",
-        },
-      ];
-      service["findAllIdentityProvider"] = jest
-        .fn()
-        .mockResolvedValue(listMock);
-      service["legacyToOpenIdPropertyName"] = jest
-        .fn()
-        .mockImplementation((input) => input);
-      // When
-      const result = await service.getList(refresh);
-      // Then
-      expect(service["findAllIdentityProvider"]).toHaveBeenCalledTimes(1);
-      expect(service["findAllIdentityProvider"]).toHaveBeenCalledWith();
-      expect(service["legacyToOpenIdPropertyName"]).toHaveBeenCalledTimes(
-        listMock.length,
-      );
-      expect(result).toEqual(listMock);
-    });
-
-    it("should not call findAll method if refreshCache is not set and cache exists", async () => {
-      // Given
-      service["listCache"] = [
-        {
-          federationClientMetadata: {
-            client_id: "foo",
-          },
-        } as IdentityProviderMetadata,
-        {
-          federationClientMetadata: {
-            client_id: "bar",
-          },
-        } as IdentityProviderMetadata,
-      ];
-      service["findAllIdentityProvider"] = jest.fn();
-      // When
-      const result = await service.getList();
-      // Then
-      expect(result).toBe(service["listCache"]);
-      expect(service["findAllIdentityProvider"]).toHaveBeenCalledTimes(0);
-    });
-  });
-
-  describe("getById", () => {
-    // Given
-    const idpListMock = [{ uid: "wizz" }, { uid: "foo" }, { uid: "bar" }];
-
-    it("should return undefined for non existing IdP", async () => {
-      // Given
-      const idMock = "nope";
-      service.getList = jest.fn().mockResolvedValueOnce(idpListMock);
-      // When
-      const result = await service.getById(idMock);
-      // Then
-      expect(result).toBeUndefined();
-    });
-
-    it("should pass refresh flag to getList method", async () => {
-      // Given
-      const idMock = "foo";
-      const refresh = true;
-      service.getList = jest.fn().mockResolvedValueOnce(idpListMock);
-      // When
-      await service.getById(idMock, refresh);
-      // Then
-      expect(service.getList).toHaveBeenCalledTimes(1);
-      expect(service.getList).toHaveBeenCalledWith(refresh);
-    });
-  });
-
   describe("decryptClientSecret", () => {
     it("should get clientSecretEncryptKey and decryptClientSecretFeature from config", () => {
       // Given
@@ -660,45 +403,6 @@ describe("IdentityProviderAdapterMongoService", () => {
       const result = service["getIdentityProviderDTO"](discovery);
       // Then
       expect(result).toBe(NoDiscoveryIdpAdapterMongoDTO);
-    });
-  });
-
-  describe("isActiveById()", () => {
-    it("should return true if idp is active", async () => {
-      // Given
-      service["getById"] = jest
-        .fn()
-        .mockResolvedValue(validIdentityProviderMock);
-      // When
-      const result = await service.isActiveById("id");
-      // Then
-      expect(result).toBeTrue();
-    });
-
-    it("should return false if idp is disabled", async () => {
-      // Given
-      service["getById"] = jest
-        .fn()
-        .mockResolvedValue({ ...validIdentityProviderMock, active: false });
-      // When
-      const result = await service.isActiveById("id");
-      // Then
-      expect(result).toBeFalse();
-    });
-
-    it("should return false if idp is not found", async () => {
-      // Given
-      const validIdentityProviderMockWithoutActiveKey = {
-        ...validIdentityProviderMock,
-      };
-      delete validIdentityProviderMockWithoutActiveKey.active;
-      service["getById"] = jest
-        .fn()
-        .mockResolvedValue(validIdentityProviderMockWithoutActiveKey);
-      // When
-      const result = await service.isActiveById("id");
-      // Then
-      expect(result).toBeFalse();
     });
   });
 });

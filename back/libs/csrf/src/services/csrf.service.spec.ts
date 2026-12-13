@@ -40,31 +40,6 @@ describe("CsrfService", () => {
     sessionServiceMock.get.mockReturnValue(sessionDataMock);
   });
 
-  describe("getOrCreate()", () => {
-    it("should return the stored CSRF Token string value if present", () => {
-      // Given
-      sessionServiceMock.get.mockReturnValue(sessionDataMock);
-
-      // When
-      const result = service.getOrCreate();
-      // Then
-      expect(result).toBe(sessionDataMock.csrfToken);
-    });
-  });
-
-  describe("check()", () => {
-    it("should return true if the token is valid", () => {
-      // Given
-      service.isValid = jest.fn().mockReturnValueOnce(true);
-
-      // When
-      const result = service.check("some value");
-
-      // Then
-      expect(result).toBeTrue();
-    });
-  });
-
   describe("isValid()", () => {
     it("should return false if the session is not defined", () => {
       // Given

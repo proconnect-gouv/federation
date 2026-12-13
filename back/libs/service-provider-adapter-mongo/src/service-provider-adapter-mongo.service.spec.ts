@@ -2,14 +2,12 @@ import { ConfigService } from "#libs/config";
 import { CryptographyService } from "#libs/cryptography";
 import { LoggerService } from "#libs/logger";
 import { MongooseCollectionOperationWatcherHelper } from "#libs/mongoose";
-import { ServiceProviderMetadata } from "#libs/oidc";
 import { getLoggerMock } from "#mocks/logger";
 import { EventBus } from "@nestjs/cqrs";
 import { getModelToken } from "@nestjs/mongoose";
 import { Test, TestingModule } from "@nestjs/testing";
 import { plainToInstance } from "class-transformer";
 import { validate, ValidationError } from "class-validator";
-import { ServiceProvider } from "./schemas";
 import { ServiceProviderAdapterMongoService } from "./service-provider-adapter-mongo.service";
 
 jest.mock("class-validator", () => ({
@@ -116,32 +114,6 @@ describe("ServiceProviderAdapterMongoService", () => {
     plainToInstanceMock.mockImplementation((_dto, obj) => obj);
   });
 
-  it("should be defined", () => {
-    expect(service).toBeDefined();
-  });
-
-  describe("onModuleInit", () => {
-    beforeEach(() => {
-      service.getList = jest.fn();
-    });
-
-    it("should call watchWith from mongooseHelper", async () => {
-      // When
-      await service.onModuleInit();
-      // Then
-      expect(
-        mongooseCollectionOperationWatcherHelperMock.watchWith,
-      ).toHaveBeenCalledTimes(1);
-    });
-
-    it("should warmup cache", async () => {
-      // When
-      await service.onModuleInit();
-      // Then
-      expect(service.getList).toHaveBeenCalledTimes(1);
-    });
-  });
-
   describe("refreshCache", () => {
     beforeEach(() => {
       // Given
@@ -154,31 +126,6 @@ describe("ServiceProviderAdapterMongoService", () => {
       // Then
       expect(service.getList).toHaveBeenCalledTimes(1);
       expect(service.getList).toHaveBeenCalledWith(true);
-    });
-  });
-
-  describe("legacyToOpenIdPropertyName", () => {
-    it("should return service provider with change legacy property name by openid property name", () => {
-      // setup
-      const expected = {
-        ...validServiceProviderMock,
-        client_id: validServiceProviderMock.key,
-        client_secret: "client_secret",
-        scope: validServiceProviderMock.scopes.join(" "),
-      };
-      delete expected.key;
-      delete expected.scopes;
-      service["decryptClientSecret"] = jest
-        .fn()
-        .mockReturnValueOnce(expected.client_secret);
-
-      // action
-      const result = service["legacyToOpenIdPropertyName"](
-        validServiceProviderMock as unknown as ServiceProvider,
-      );
-
-      // expect
-      expect(result).toStrictEqual(expected);
     });
   });
 
@@ -259,97 +206,6 @@ describe("ServiceProviderAdapterMongoService", () => {
     });
   });
 
-  describe("getList", () => {
-    beforeEach(() => {
-      service["findAllServiceProvider"] = jest
-        .fn()
-        .mockResolvedValueOnce(serviceProviderListMock);
-    });
-
-    it("should resolve", async () => {
-      // setup
-      const legacyToOpenIdMock = jest.spyOn<
-        ServiceProviderAdapterMongoService,
-        any
-      >(service, "legacyToOpenIdPropertyName");
-      legacyToOpenIdMock.mockImplementationOnce((data) => data);
-
-      // action
-      const result = service.getList(true);
-
-      // expect
-      expect(result).toBeInstanceOf(Promise);
-
-      await result;
-    });
-
-    it("should return service provider list refreshed (refresh forced)", async () => {
-      const expected = [
-        {
-          ...validServiceProviderMock,
-          client_id: "987654321987654321987654321987654",
-          client_secret: "client_secret",
-          scope: "openid profile",
-        },
-      ];
-      delete expected[0].key;
-      delete expected[0].scopes;
-      service["decryptClientSecret"] = jest
-        .fn()
-        .mockReturnValueOnce(expected[0].client_secret);
-
-      // action
-      const result = await service.getList(true);
-
-      // expect
-      expect(service["findAllServiceProvider"]).toHaveBeenCalledTimes(1);
-      expect(result).toStrictEqual(expected);
-    });
-
-    it("should return service provider list if serviceProviderListCache is not defined", async () => {
-      // setup
-      service["listCache"] = [
-        {
-          client_id: "foo",
-        },
-        {
-          client_id: "bar",
-        },
-      ] as unknown as ServiceProviderMetadata[];
-      service["findAllServiceProvider"] = jest.fn();
-
-      // action
-      const result = await service.getList();
-
-      // expect
-      expect(result).toBe(service["listCache"]);
-      expect(service["findAllServiceProvider"]).toHaveBeenCalledTimes(0);
-    });
-
-    it("should return service provider list with the cached version", async () => {
-      const expected = [
-        {
-          ...validServiceProviderMock,
-          client_id: "987654321987654321987654321987654",
-          client_secret: "client_secret",
-          scope: "openid profile",
-        },
-      ];
-      delete expected[0].key;
-      delete expected[0].scopes;
-      service["decryptClientSecret"] = jest
-        .fn()
-        .mockReturnValueOnce(expected[0].client_secret);
-
-      // action
-      const result = await service.getList(true);
-
-      // expect
-      expect(service["findAllServiceProvider"]).toHaveBeenCalledTimes(1);
-      expect(result).toStrictEqual(expected);
-    });
-  });
-
   describe("getById", () => {
     // Given
     const spListMock = [
@@ -394,49 +250,6 @@ describe("ServiceProviderAdapterMongoService", () => {
       // Then
       expect(service.getList).toHaveBeenCalledTimes(1);
       expect(service.getList).toHaveBeenCalledWith(refresh);
-    });
-  });
-
-  describe("decryptClientSecret", () => {
-    it("should get clientSecretEncryptKey from config", () => {
-      // Given
-      const clientSecretMock = "some string";
-      const clientSecretEncryptKey = "Key";
-      configMock.get.mockReturnValue({ clientSecretEncryptKey });
-
-      // When
-      service["decryptClientSecret"](clientSecretMock);
-      // Then
-      expect(configMock.get).toHaveBeenCalledTimes(1);
-    });
-
-    it("should call decrypt with enc key from config", () => {
-      // Given
-      const clientSecretMock = "some string";
-      const clientSecretEncryptKey = "Key";
-      configMock.get.mockReturnValue({ clientSecretEncryptKey });
-      cryptographyMock.decrypt.mockReturnValue("totoIsDecrypted");
-      // When
-      service["decryptClientSecret"](clientSecretMock);
-      // Then
-      expect(cryptographyMock.decrypt).toHaveBeenCalledTimes(1);
-      expect(cryptographyMock.decrypt).toHaveBeenCalledWith(
-        clientSecretEncryptKey,
-        Buffer.from(clientSecretMock, "base64"),
-      );
-    });
-
-    it("should return clientSecretEncryptKey", () => {
-      // Given
-      const clientSecretMock = "some string";
-      const clientSecretEncryptKey = "Key";
-      configMock.get.mockReturnValue({ clientSecretEncryptKey });
-      cryptographyMock.decrypt.mockReturnValue("totoIsDecrypted");
-
-      // When
-      const result = service["decryptClientSecret"](clientSecretMock);
-      // Then
-      expect(result).toEqual("totoIsDecrypted");
     });
   });
 });

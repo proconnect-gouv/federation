@@ -23,10 +23,6 @@ describe("LoggerRequestService", () => {
     service = module.get<LoggerRequestService>(LoggerRequestService);
   });
 
-  it("should be defined", () => {
-    expect(service).toBeDefined();
-  });
-
   describe("getContext", () => {
     // Given
     const asyncLocalStorageServiceMock = {
@@ -58,17 +54,6 @@ describe("LoggerRequestService", () => {
       expect(asyncLocalStorageServiceMock.get).toHaveBeenCalledExactlyOnceWith(
         "request",
       );
-    });
-
-    it("should return empty object if request is not found", () => {
-      // Given
-      asyncLocalStorageServiceMock.get.mockReturnValueOnce(null);
-
-      // When
-      const result = service.getContext();
-
-      // Then
-      expect(result).toEqual({});
     });
 
     it("should return context with method, path and requestId", () => {

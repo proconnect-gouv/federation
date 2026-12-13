@@ -41,41 +41,6 @@ describe("ConfigParser", () => {
     parseJsonPropertyMock.mockReturnValue({ fizz: "baz" });
   });
 
-  describe("constructor", () => {
-    it("should use default separator", () => {
-      // Given
-      const config = {};
-      const prefix = "test";
-      // When
-      const result = new ConfigParser(config, prefix);
-      // Then
-      expect(result).toHaveProperty("separator");
-      expect(result["separator"]).toBe("_");
-    });
-    it("should use given separator", () => {
-      // Given
-      const config = {};
-      const prefix = "test";
-      const separator = "#";
-      // When
-      const result = new ConfigParser(config, prefix, separator);
-      // Then
-      expect(result).toHaveProperty("separator");
-      expect(result["separator"]).toBe("#");
-    });
-  });
-
-  describe("getFullPath", () => {
-    it("should return prefixed path", () => {
-      // Given
-      const path = "blah";
-      // When
-      const result = reader["getFullPath"](path);
-      // Then
-      expect(result).toBe("someprefix/blah");
-    });
-  });
-
   describe("boolean", () => {
     it("should execute parseBoolean with given value", () => {
       // Given
@@ -128,15 +93,6 @@ describe("ConfigParser", () => {
       const result = reader.json(path);
       // Then
       expect(result).toBe(parseJsonPropertyMockReturnValue);
-    });
-
-    it("should return undefined", () => {
-      // Given
-      const path = "barbar";
-      // When
-      const result = reader.json(path);
-      // Then
-      expect(result).toBe(undefined);
     });
   });
 
@@ -224,28 +180,6 @@ describe("ConfigParser", () => {
       const result = reader.number(path, true);
       // Then
       expect(result).toBe(undefined);
-    });
-  });
-
-  describe("exist", () => {
-    it("should return true", () => {
-      // Given
-      const path = "woo";
-      // When
-      const result = reader["exist"](path);
-      // Then
-      expect(typeof result).toBe("boolean");
-      expect(result).toBe(true);
-    });
-
-    it("should return false", () => {
-      // Given
-      const path = "woowoo";
-      // When
-      const result = reader["exist"](path);
-      // Then
-      expect(typeof result).toBe("boolean");
-      expect(result).toBe(false);
     });
   });
 

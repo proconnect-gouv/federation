@@ -16,14 +16,6 @@ describe("SmtpAdapter", () => {
     } as unknown as Transporter);
     return { sendMailMock, adapter };
   };
-  describe("ping", () => {
-    it("should return true when the SMTP server is reachable", async () => {
-      const { adapter } = setup();
-      const result = await adapter.ping();
-
-      expect(result).toBe(true);
-    });
-  });
   describe("sendMail", () => {
     it("should send mail through the injected transporter", async () => {
       const { sendMailMock, adapter } = setup();

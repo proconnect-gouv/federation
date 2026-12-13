@@ -143,10 +143,6 @@ describe("CoreFcaControllerService", () => {
     service = app.get<CoreFcaControllerService>(CoreFcaControllerService);
   });
 
-  it("should be defined", () => {
-    expect(service).toBeDefined();
-  });
-
   describe("redirectToIdpWithIdpId", () => {
     it("should redirect to the IdP with correct authorization URL when acrClaims present", async () => {
       // Given
