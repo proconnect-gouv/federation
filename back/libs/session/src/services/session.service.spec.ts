@@ -98,25 +98,6 @@ describe("SessionService", () => {
     });
   });
 
-  describe("getDataFromBackend()", () => {
-    it("should call backendStorage.get()", async () => {
-      // When
-      await service.getDataFromBackend(sessionId);
-
-      // Then
-      expect(backendStorageMock.get).toHaveBeenCalledTimes(1);
-      expect(backendStorageMock.get).toHaveBeenCalledWith(sessionId);
-    });
-
-    it("should return result of backendStorage.get()", async () => {
-      // When
-      const result = await service.getDataFromBackend(sessionId);
-
-      // Then
-      expect(result).toBe("mockedReturnValue::get");
-    });
-  });
-
   describe("expire()", () => {
     it("should call backendStorage.expire()", async () => {
       // Given

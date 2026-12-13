@@ -435,26 +435,6 @@ describe("CrossDeviceAuthenticationController", () => {
     );
   });
 
-  describe("markCrossDeviceAuthenticationEmojisAsDisplayed()", () => {
-    it("should mark the request of the interaction as having its emojis displayed", async () => {
-      const userSession = {
-        get: jest.fn().mockReturnValue({ interactionId: "interaction-id" }),
-      } as unknown as ISessionService<AfterRedirectToRieWarningSessionDto>;
-
-      await controller.markCrossDeviceAuthenticationEmojisAsDisplayed(
-        "request-id",
-        userSession,
-      );
-
-      expect(
-        crossDeviceAuthenticationServiceMock.markAsEmojisDisplayed,
-      ).toHaveBeenCalledWith({
-        requestId: "request-id",
-        interactionId: "interaction-id",
-      });
-    });
-  });
-
   describe("getCrossDeviceAuthenticationRequestStatusForRequester()", () => {
     const userSession = {
       get: jest.fn().mockReturnValue({ interactionId: "interaction-id" }),

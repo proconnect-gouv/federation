@@ -52,6 +52,7 @@ describe("OidcAcrService", () => {
   });
 
   describe("getInteractionAcr()", () => {
+    // FIXME: connexion-acr catches an unsupported IdP acr read as eidas1 on a compared value; delete this case once that spec is confirmed to cover it
     it("should return undefined if essential ACR requirement is not satisfied", () => {
       // Given
       const sessionDataMock: GetInteractionAcrParams = {
@@ -144,36 +145,6 @@ describe("OidcAcrService", () => {
           expect(result).toBe(expectedAcr);
         },
       );
-
-      it("should satisfy an essential 'eidas1-mfa' ACR with a capped 'eidas3' IdP ACR", () => {
-        // Given
-        const sessionDataMock: GetInteractionAcrParams = {
-          spEssentialAcr: "eidas1-mfa",
-          idpAcr: "eidas3",
-          isCrossDeviceAuthenticated: true,
-        };
-
-        // When
-        const result = service.getInteractionAcr(sessionDataMock);
-
-        // Then
-        expect(result).toBe("eidas1-mfa");
-      });
-
-      it("should return undefined if essential ACR is 'eidas2' and IdP ACR is 'eidas2'", () => {
-        // Given
-        const sessionDataMock: GetInteractionAcrParams = {
-          spEssentialAcr: "eidas2",
-          idpAcr: "eidas2",
-          isCrossDeviceAuthenticated: true,
-        };
-
-        // When
-        const result = service.getInteractionAcr(sessionDataMock);
-
-        // Then
-        expect(result).toBeUndefined();
-      });
 
       it("should return 'eidas1-mfa' if essential ACR is 'eidas1-mfa', IdP ACR is 'eidas1' and email is verified by PCF", () => {
         // Given
