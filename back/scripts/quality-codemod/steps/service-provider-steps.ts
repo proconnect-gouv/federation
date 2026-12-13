@@ -46,9 +46,9 @@ function logout(t: Test, redirect: boolean) {
     "page",
     () =>
       `${journey.variable}.logout(${journey.vars.token}.body.id_token${options.length ? `, { ${options.join(", ")} }` : ""})`,
-    { route: "POST /api/v2/session/end/confirm" },
+    { journey, route: "POST /api/v2/session/end/confirm" },
   );
-  const loggedOut = t.ref(t.page.stages.at(-1));
+  const loggedOut = t.ref(journey.stages.at(-1));
   journey.loggedOut = `${loggedOut}.response`;
   if (!identityProvider) return [...tokens, page];
   const issuer = identityProviders[

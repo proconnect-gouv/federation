@@ -247,6 +247,7 @@ describe("CoreFcaMiddlewareService", () => {
     expect(spyOverride).not.toHaveBeenCalled();
   });
 
+  // FIXME: no integration spec sends POST /authorize without prompt, so only this case catches the forced prompt, and auth_time with it, being dropped there
   it("should handle silent authentication prompts in handleSilentAuthenticationMiddleware", async () => {
     const mockCtx = { method: "GET", query: {} };
     const spyOverride = jest.spyOn(service as any, "overrideAuthorizePrompt");
