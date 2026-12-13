@@ -1,3 +1,4 @@
+import { serviceProviders } from "#seed/service-providers";
 import {
   authorizeRequest,
   callbackParams,
@@ -55,14 +56,17 @@ describe("GET /api/v2/authorize", () => {
   it("API authorize - localhost autorisé en integ", async () => {
     await using bench = await TestingBench.create()
       .withDevelopmentSeed()
+      .withServiceProvider({
+        ...serviceProviders.mock_sp1,
+        key: "214f336f-fa6d-463a-818b-c80a3e74cd1c",
+        redirect_uris: ["http://localhost:3000/login-callback"],
+      })
       .start();
-    await bench.updateServiceProvider(authorizeRequest.client_id, {
-      $push: { redirect_uris: "http://localhost:3000/login-callback" },
-    });
     // Etant donné que je prépare une requête "authorize"
     const authorizeQuery = {
       ...authorizeRequest,
       // Et que je mets "214f336f-fa6d-463a-818b-c80a3e74cd1c" dans le paramètre "client_id" de la requête
+      client_id: "214f336f-fa6d-463a-818b-c80a3e74cd1c",
       // Et que je mets "http://localhost:3000/login-callback" dans le paramètre "redirect_uri" de la requête
       redirect_uri: "http://localhost:3000/login-callback",
     };
