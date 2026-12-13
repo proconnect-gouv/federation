@@ -5,7 +5,6 @@ import {
   checkMandatoryData,
   checkNoExtraClaims,
   getIdentityProviderByDescription,
-  getIdToken,
   getIdTokenProperty,
   getScopeByDescription,
   getServiceProviderByDescription,
@@ -159,13 +158,6 @@ Then(
   },
 );
 
-Then(
-  "la cinématique a renvoyé le claim {string}",
-  function (claimName: string) {
-    cy.contains(new RegExp('  "' + claimName + '": ".*",', "g"));
-  },
-);
-
 Then("la cinématique a renvoyé l'amr {string}", function (amrValue: string) {
   getIdTokenProperty("amr").should("deep.equal", amrValue.split(","));
 });
@@ -176,12 +168,6 @@ Then(
     getIdTokenProperty("amr").should("include", amrValue);
   },
 );
-
-Then("la cinématique n'a pas renvoyé d'amr", function () {
-  getIdToken().then((idToken) => {
-    expect(idToken).to.not.have.property("amr");
-  });
-});
 
 Then(
   "le titre de l'erreur fournisseur de service est {string}",
