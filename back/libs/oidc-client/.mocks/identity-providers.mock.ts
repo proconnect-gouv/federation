@@ -179,7 +179,9 @@ export class IdentityProvidersMock {
         id,
         alg === "ES256"
           ? jose.JWK.generateSync("EC", "P-256", { alg, use: "sig" })
-          : jose.JWK.generateSync("RSA", 2048, { alg, use: "sig" }),
+          : alg === "HS256"
+            ? jose.JWK.generateSync("oct", 256, { alg, use: "sig" })
+            : jose.JWK.generateSync("RSA", 2048, { alg, use: "sig" }),
       );
     return this.#keys.get(id);
   }
