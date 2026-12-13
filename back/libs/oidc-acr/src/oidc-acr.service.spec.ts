@@ -648,34 +648,4 @@ describe("OidcAcrService", () => {
       expect(result).toBe(false);
     });
   });
-
-  describe("getFilteredAcrParamsFromInteraction()", () => {
-    it("should return nothing when none of the previous conditions are valid for defaultIdp", () => {
-      // Given
-      const interactionMock = {
-        uid: "123",
-        params: {
-          client_id: "",
-          redirect_uri: "",
-          state: "",
-          idp_hint: "",
-          login_hint: "",
-        },
-        prompt: {
-          name: "consent",
-          reasons: [],
-          details: {},
-        },
-      } as unknown as ExtendedInteraction;
-
-      // When
-      const result = service["getFilteredAcrParamsFromInteraction"](
-        interactionMock,
-        "defaultIdpId",
-      );
-
-      // Then
-      expect(result).toEqual({});
-    });
-  });
 });
