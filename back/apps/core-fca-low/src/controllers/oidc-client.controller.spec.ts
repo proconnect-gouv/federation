@@ -9,7 +9,6 @@ import { ISessionService, SessionService } from "#libs/session";
 import { getLoggerMock } from "#mocks/logger";
 import { Test, TestingModule } from "@nestjs/testing";
 import { type Request, type Response } from "express";
-import { UserSession } from "../dto";
 import { AfterRedirectToRieWarningSessionDto } from "../dto/user-session/after-redirect-to-rie-warning-session.dto";
 import {
   CoreFcaControllerService,
