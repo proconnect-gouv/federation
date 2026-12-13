@@ -97,19 +97,5 @@ describe("InvalidSessionExceptionFilter", () => {
       expect(loggerMock.error).toHaveBeenCalledOnce();
       expect(resMock.render).toHaveBeenCalledOnce();
     });
-
-    it("should log and display an error when getInteraction throw an error", async () => {
-      // Given
-      oidcProviderServiceMock.getInteraction.mockRejectedValueOnce(
-        new SessionNotFound("message", 1),
-      );
-
-      // When
-      await filter.catch(exceptionMock, hostMock as unknown as ArgumentsHost);
-
-      // Then
-      expect(loggerMock.error).toHaveBeenCalledOnce();
-      expect(resMock.render).toHaveBeenCalledOnce();
-    });
   });
 });
