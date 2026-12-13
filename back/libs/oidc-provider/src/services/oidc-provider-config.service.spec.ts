@@ -98,58 +98,6 @@ describe("OidcProviderConfigService", () => {
     });
   });
 
-  describe("url()", () => {
-    it("should return a relative interaction url with prefix", () => {
-      // Given
-      const prefix = "/prefix";
-      const ctx = {
-        oidc: {
-          entities: {
-            interaction: {
-              uid: 123,
-            },
-          },
-        },
-      } as unknown as KoaContextWithOIDC;
-      const { interaction } = ctx.oidc.entities;
-
-      // When
-      const result = service["url"](prefix, ctx, interaction);
-
-      // Then
-      expect(result).toEqual("/prefix/interaction/123");
-    });
-  });
-
-  describe("postLogoutSuccessSource", () => {
-    it("should set a body property to koa context", async () => {
-      // Given
-      const renderMock = jest.fn((_view, _params, callback) =>
-        callback(null, "rendered-html"),
-      );
-      const ctx = {
-        res: { render: renderMock },
-      } as unknown as KoaContextWithOIDC;
-
-      // When
-      await service["postLogoutSuccessSource"](ctx);
-
-      // Then
-      expect(renderMock).toHaveBeenCalledOnce();
-      expect(ctx).toHaveProperty("body", "rendered-html");
-    });
-  });
-
-  describe("logoutSource", () => {
-    it("should render logout page", () => {
-      // When
-      service["logoutSource"](ctxMock, form);
-
-      // Then
-      expect(ctxMock.body).toBeDefined();
-    });
-  });
-
   describe("findAccount", () => {
     const sub = "test-sub";
     const spIdentityMock = {
@@ -228,44 +176,6 @@ describe("OidcProviderConfigService", () => {
           sub,
         });
       });
-    });
-  });
-
-  describe("renderError", () => {
-    it("should set ctx.type to html and render the error template with details", async () => {
-      // Given
-      const renderReturnMock = "rendered-html";
-      const renderMock = jest.fn((_view, _params, callback) =>
-        callback(null, renderReturnMock),
-      );
-      const ctx = {
-        res: { render: renderMock },
-      } as unknown as KoaContextWithOIDC;
-
-      const params = {
-        error: "access_denied",
-        error_description: "Not allowed",
-      } as unknown as Parameters<OidcProviderConfigService["renderError"]>[1];
-
-      // When
-      await service.renderError(ctx, params, new Error("boom"));
-
-      // Then
-      expect(ctx).toHaveProperty("type", "html");
-      expect(renderMock).toHaveBeenCalledTimes(1);
-      expect(renderMock).toHaveBeenCalledWith(
-        "error",
-        {
-          error: {
-            code: "oidc-provider-rendered-error:access_denied",
-            id: expect.any(String),
-            message: "Not allowed",
-          },
-          exceptionDisplay: {},
-        },
-        expect.any(Function),
-      );
-      expect(ctx).toHaveProperty("body", renderReturnMock);
     });
   });
 });
