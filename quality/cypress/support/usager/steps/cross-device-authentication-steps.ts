@@ -24,19 +24,8 @@ When(
   },
 );
 
-When(
-  "je me connecte au FI RIE avec l'email {string} et le niveau de sécurité {string}",
-  function (email: string, acr: string) {
-    loginToRieIdp(email, acr);
-  },
-);
-
 When("je clique sur le bouton {string}", function (buttonText: string) {
   cy.contains("button", buttonText).click();
-});
-
-Then("le bouton {string} n'est pas affiché", function (buttonText: string) {
-  cy.contains("button", buttonText).should("not.exist");
 });
 
 Then(

@@ -142,6 +142,7 @@ export const steps: StepEntry[] = [
       const dates = t.import("#testing", "xdaRequestDates");
       return [
         () => `assert.equal(${requestIds}(${response()}.text).length, 1);`,
+        () => `assert.equal(${dates}(${response()}.text).length, 1);`,
         () =>
           `assert.ok(${dates}(${response()}.text).every((date) => !Number.isNaN(Date.parse(date))));`,
       ];

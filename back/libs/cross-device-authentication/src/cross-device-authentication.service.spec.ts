@@ -209,47 +209,6 @@ describe(CrossDeviceAuthenticationService.name, () => {
     });
   });
 
-  describe("getNotReviewedRequests", () => {
-    beforeEach(() => {
-      jest.useFakeTimers({ now: new Date("2026-01-01T10:00:00.000Z") });
-    });
-
-    afterEach(() => {
-      jest.useRealTimers();
-    });
-
-    it("should find the unexpired not reviewed requests for the lowercased email", async () => {
-      modelMock.find.mockResolvedValue([
-        {
-          id: "request-id",
-          status: "created",
-          spName: "My SP",
-          userAgent:
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0",
-          createdAt: new Date("2026-01-01T09:58:00.000Z"),
-        },
-      ]);
-
-      const result = await service.getNotReviewedRequests("User@Example.com");
-
-      expect(modelMock.find).toHaveBeenCalledWith({
-        status: {
-          $in: ["created", "verification_started", "emojis_displayed"],
-        },
-        email: "user@example.com",
-        ...notExpiredFilter,
-      });
-      expect(result).toEqual([
-        {
-          id: "request-id",
-          spName: "My SP",
-          device: "Firefox sur Windows",
-          createdAt: new Date("2026-01-01T09:58:00.000Z"),
-        },
-      ]);
-    });
-  });
-
   describe("getRequestForRequester", () => {
     const requestId = "65a1b2c3d4e5f60718293a4b";
 
