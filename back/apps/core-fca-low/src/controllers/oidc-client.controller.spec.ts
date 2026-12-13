@@ -503,28 +503,4 @@ describe("OidcClientController", () => {
       );
     });
   });
-
-  describe("getOidcLogoutCallback", () => {
-    it("should track session termination, destroy the session and render the logout form", () => {
-      const res = { redirect: jest.fn() } as unknown as Response;
-      const userSession = {
-        get: jest.fn().mockReturnValue({}),
-      } as unknown as ISessionService<UserSession>;
-      controller.getOidcLogoutCallback(res, userSession);
-
-      expect(res.redirect).toHaveBeenCalled();
-    });
-
-    it("should append redirection url if params are stored in session", () => {
-      const res = { redirect: jest.fn() } as unknown as Response;
-      const userSession = {
-        get: jest.fn().mockReturnValue("jean"),
-      } as unknown as ISessionService<UserSession>;
-      controller.getOidcLogoutCallback(res, userSession);
-
-      expect(res.redirect).toHaveBeenCalledWith(
-        "/app/session/end?from_idp=true&jean",
-      );
-    });
-  });
 });

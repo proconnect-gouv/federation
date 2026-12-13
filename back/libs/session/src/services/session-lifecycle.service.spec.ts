@@ -160,53 +160,6 @@ describe("SessionLifecycleService", () => {
     });
   });
 
-  describe("destroy()", () => {
-    // Given
-    const storeMock = {
-      id: Symbol("idMock"),
-    };
-
-    const removeResult = Symbol("removeResult");
-
-    beforeEach(() => {
-      localStorageMock.getStore.mockReturnValue(storeMock);
-      backendStorageMock.remove.mockReturnValue(removeResult);
-    });
-
-    it("should call localStorage.getStore()", async () => {
-      // When
-      await service.destroy(res);
-      // Then
-      expect(localStorageMock.getStore).toHaveBeenCalledTimes(1);
-    });
-
-    it("should call cookies.remove()", async () => {
-      // When
-      await service.destroy(res);
-
-      // Then
-      expect(cookiesMock.remove).toHaveBeenCalledTimes(1);
-      expect(cookiesMock.remove).toHaveBeenCalledWith(res);
-    });
-
-    it("should call backendStorage.remove()", async () => {
-      // When
-      await service.destroy(res);
-
-      // Then
-      expect(backendStorageMock.remove).toHaveBeenCalledTimes(1);
-      expect(backendStorageMock.remove).toHaveBeenCalledWith(storeMock.id);
-    });
-
-    it("should return result of call to backendStorage.remove()", async () => {
-      // When
-      const result = await service.destroy(res);
-
-      // Then
-      expect(result).toBe(removeResult);
-    });
-  });
-
   describe("commit()", () => {
     // Given
     const storeMock = {

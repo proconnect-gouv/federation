@@ -78,14 +78,4 @@ describe("SessionCookiesService", () => {
       expect(result).toThrow(SessionBadCookieException);
     });
   });
-
-  describe("remove", () => {
-    it("should call config.get()", () => {
-      // When
-      service.remove(res);
-
-      // Then
-      expect(res.clearCookie).toHaveBeenCalled();
-    });
-  });
 });

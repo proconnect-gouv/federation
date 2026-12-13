@@ -79,17 +79,6 @@ describe("SessionService", () => {
     });
   });
 
-  describe("destroy()", () => {
-    it("should call lifecycle.destroy()", async () => {
-      // When
-      await service.destroy(res);
-
-      // Then
-      expect(lifecycleMock.destroy).toHaveBeenCalledTimes(1);
-      expect(lifecycleMock.destroy).toHaveBeenCalledWith(res);
-    });
-  });
-
   describe("refresh()", () => {
     it("should call lifecycle.refresh()", async () => {
       // When

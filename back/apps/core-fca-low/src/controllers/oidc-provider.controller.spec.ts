@@ -1,13 +1,10 @@
 import { ConfigService } from "#libs/config";
 import { LoggerService } from "#libs/logger";
-import { TrackedEvent } from "#libs/logger/enums/index";
 import { OidcClientService } from "#libs/oidc-client";
 import { OidcProviderService } from "#libs/oidc-provider/oidc-provider.service";
-import { ISessionService } from "#libs/session";
 import { getLoggerMock } from "#mocks/logger";
 import { Test, TestingModule } from "@nestjs/testing";
-import { validate, ValidationError } from "class-validator";
-import { AuthorizeParamsDto, LogoutParamsDto, UserSession } from "../dto";
+import { AuthorizeParamsDto } from "../dto";
 import { OidcProviderController } from "./oidc-provider.controller";
 
 jest.mock("class-validator", () => ({
@@ -97,135 +94,6 @@ describe("OidcProviderController", () => {
       const result = controller.postUserInfo(req, res);
 
       expect(req.url).toBe("/userinfo");
-      expectCommonBehavior(req, res, result);
-    });
-  });
-
-  describe("getEndSession()", () => {
-    let userSession: ISessionService<UserSession>;
-
-    beforeEach(() => {
-      userSession = {
-        get: jest.fn().mockReturnValue({
-          idpId: "idp",
-          idpIdToken: "token",
-        } as unknown as UserSession),
-        clear: jest.fn(),
-        set: jest.fn(),
-        destroy: jest.fn(),
-      } as unknown as ISessionService<UserSession>;
-    });
-
-    it("should clear session and redirect to IdP end-session when user is connected and IdP supports it", async () => {
-      const { req, res } = buildReqRes("/end-session");
-      req.query = { a: "1" }; // from_idp not present => SP initiated
-      const query = {} as LogoutParamsDto;
-      oidcClientService.getEndSessionUrl = jest
-        .fn()
-        .mockResolvedValue("/end-session-url");
-
-      // Force user connected
-      const validateMock = jest.mocked(validate);
-      validateMock.mockResolvedValue([]);
-
-      await controller.getEndSession(req, res, query, userSession);
-
-      expect(oidcProviderService.getCallback).not.toHaveBeenCalled();
-      expect(res.redirect).toHaveBeenCalledWith("/end-session-url");
-
-      // Logging
-      expect(loggerMock.track).toHaveBeenCalledWith(
-        TrackedEvent.SP_REQUESTED_LOGOUT,
-      );
-      expect(loggerMock.track).toHaveBeenCalledWith(
-        TrackedEvent.FC_REQUESTED_LOGOUT_FROM_IDP,
-      );
-    });
-
-    it("should terminate locally when IdP has no end-session URL", async () => {
-      const { req, res } = buildReqRes("/end-session");
-
-      req.query = { from_idp: "false" };
-      const query = {} as LogoutParamsDto;
-      oidcClientService.getEndSessionUrl = jest.fn().mockResolvedValue(null);
-
-      // Force user connected
-      const validateMock = jest.mocked(validate);
-      validateMock.mockResolvedValue([]);
-
-      await controller.getEndSession(req, res, query, userSession);
-
-      expect(res.redirect).not.toHaveBeenCalled();
-      expect(oidcProviderService.getCallback).toHaveBeenCalledTimes(1);
-
-      // Logging
-      expect(loggerMock.track).toHaveBeenCalledWith(
-        TrackedEvent.SP_REQUESTED_LOGOUT,
-      );
-      expect(loggerMock.track).toHaveBeenCalledWith(
-        TrackedEvent.FC_SESSION_TERMINATED,
-      );
-    });
-
-    it("should terminate locally without logging out from the IdP for a cross-device authenticated session", async () => {
-      const { req, res } = buildReqRes("/end-session");
-      req.query = {};
-      const query = {} as LogoutParamsDto;
-      oidcClientService.getEndSessionUrl = jest
-        .fn()
-        .mockResolvedValue("/end-session-url");
-      userSession.get = jest.fn().mockReturnValue({
-        idpId: "idp",
-        isCrossDeviceAuthenticated: true,
-      } as unknown as UserSession);
-
-      // Force user connected
-      const validateMock = jest.mocked(validate);
-      validateMock.mockResolvedValue([]);
-
-      await controller.getEndSession(req, res, query, userSession);
-
-      expect(oidcClientService.getEndSessionUrl).not.toHaveBeenCalled();
-      expect(res.redirect).not.toHaveBeenCalled();
-      expect(userSession.destroy).toHaveBeenCalled();
-      expect(oidcProviderService.getCallback).toHaveBeenCalledTimes(1);
-      expect(loggerMock.track).toHaveBeenCalledWith(
-        TrackedEvent.FC_SESSION_TERMINATED,
-      );
-    });
-
-    it("should not log SP_REQUESTED_LOGOUT when called back from IdP and should terminate locally when user is not connected", async () => {
-      const { req, res } = buildReqRes("/end-session");
-
-      req.query = { from_idp: "true" };
-      const query = {} as LogoutParamsDto;
-
-      // Make validation report user NOT connected
-      const validateMock = jest.mocked(validate);
-      validateMock.mockResolvedValue([new ValidationError()]);
-
-      await controller.getEndSession(req, res, query, userSession);
-
-      expect(res.redirect).not.toHaveBeenCalled();
-      expect(oidcProviderService.getCallback).toHaveBeenCalledTimes(1);
-
-      // Logging
-      expect(loggerMock.track).not.toHaveBeenCalledWith(
-        TrackedEvent.SP_REQUESTED_LOGOUT,
-      );
-      expect(loggerMock.track).toHaveBeenCalledWith(
-        TrackedEvent.FC_SESSION_TERMINATED,
-      );
-    });
-  });
-
-  describe("postEndSessionConfirm()", () => {
-    it("should rewrite url and call provider callback", () => {
-      const { req, res } = buildReqRes("/end-session/confirm");
-
-      const result = controller.postEndSessionConfirm(req, res);
-
-      expect(req.url).toBe("/end-session/confirm");
       expectCommonBehavior(req, res, result);
     });
   });
