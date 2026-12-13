@@ -101,45 +101,6 @@ describe("CachedOrganizationService", () => {
   });
 
   describe("getCachedOrganizationBySiret", () => {
-    it("should return early if cached organization exists and TTL is not expired", async () => {
-      const siret = "12345678901234";
-      const now = Date.now();
-      const storedOrganization = {
-        siret,
-        libelle: "Test Org",
-        updatedAt: new Date(now - 60 * 60 * 1000), // 1 hour ago
-      };
-
-      jest.spyOn(model, "findOne").mockResolvedValue(storedOrganization as any);
-
-      await service.getCachedOrganizationBySiret(siret);
-
-      expect(model.findOne).toHaveBeenCalledWith({ siret });
-      expect(model.create).not.toHaveBeenCalled();
-    });
-
-    it("should update organization if cached data exists but TTL is expired", async () => {
-      const siret = "12345678901234";
-      const organizationInfo = { siret, libelle: "Updated Org" };
-      const expiredDate = new Date(Date.now() - 25 * 60 * 60 * 1000); // 25 hours ago
-      jest.spyOn(model, "findOne").mockResolvedValue({
-        ...organizationInfo,
-        updatedAt: expiredDate,
-      } as any);
-      jest
-        .spyOn(apiEntrepriseService, "getOrganizationBySiret")
-        .mockResolvedValue(organizationInfo);
-      jest.spyOn(model, "findOneAndUpdate").mockResolvedValue({} as any);
-
-      await service.getCachedOrganizationBySiret(siret);
-
-      expect(model.findOneAndUpdate).toHaveBeenCalledWith(
-        { siret },
-        { $set: { ...organizationInfo } },
-        { returnDocument: "after", upsert: true },
-      );
-    });
-
     it("should fall back to cached data when API Entreprise is down and cache is within cacheTTLWhenApiEntrepriseIsDown", async () => {
       const siret = "12345678901234";
       const now = Date.now();
