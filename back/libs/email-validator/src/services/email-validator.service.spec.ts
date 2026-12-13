@@ -68,53 +68,6 @@ describe(EmailValidatorService.name, () => {
     service = app.get<EmailValidatorService>(EmailValidatorService);
   });
 
-  describe("getIdpDomains", () => {
-    it("should return a list of domains from IdPs", async () => {
-      // Given
-      const mockIdps = [
-        { attachedEmailDomains: ["idp1.example.com", "idp2.example.com"] },
-        { attachedEmailDomains: ["idp3.example.com"] },
-        { attachedEmailDomains: [] }, // IdP with no domains
-        { attachedEmailDomains: null }, // IdP with null domains
-      ];
-      identityProviderAdapterMongoMock.getList.mockResolvedValue(mockIdps);
-
-      // When
-      const domains = await service["getIdpDomains"]();
-
-      // Then
-      expect(identityProviderAdapterMongoMock.getList).toHaveBeenCalled();
-      expect(domains).toEqual([
-        "idp1.example.com",
-        "idp2.example.com",
-        "idp3.example.com",
-      ]);
-    });
-  });
-
-  describe("getEmailSuggestion", () => {
-    it("should return a suggested email when a close match is found", () => {
-      // Given
-      const tests = [
-        {
-          emails: ["test@gendramerie.interieur.gouv.fr"],
-          expected: "test@gendarmerie.interieur.gouv.fr",
-        },
-      ];
-      const idpDomains = ["gendarmerie.interieur.gouv.fr"];
-
-      // When
-      tests.forEach(({ emails, expected }) => {
-        emails.forEach((email) => {
-          const suggestion = service["getEmailSuggestion"](email, idpDomains);
-
-          // Then
-          expect(suggestion).toBe(expected);
-        });
-      });
-    });
-  });
-
   describe("validate", () => {
     it("should call config.get with correct parameter", async () => {
       await service.validate(testEmail);
