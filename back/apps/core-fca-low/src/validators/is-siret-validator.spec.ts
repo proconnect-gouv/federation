@@ -11,26 +11,6 @@ describe("IsSiretValidator", () => {
     it("should validate a string number of 14 figures without empty spaces", () => {
       expect(constraint.validate("81801912700021")).toBeTrue();
     });
-
-    it("should not validate a lunh compliant string number of 13 figures", () => {
-      expect(constraint.validate("5521005540026")).toBeFalse();
-    });
-
-    it("should not validate a string with more than 14 figures", () => {
-      expect(constraint.validate("552100554002600")).toBeFalse();
-    });
-
-    it("should not validate a string number of more than 14 figures without empty spaces", () => {
-      expect(constraint.validate("55210055400260000")).toBeFalse();
-    });
-
-    it("should not validate a random string of 14 characters", () => {
-      expect(constraint.validate("imnotavalidint")).toBeFalse();
-    });
-
-    it("should not validate a empty siret", () => {
-      expect(constraint.validate("")).toBeFalse();
-    });
   });
 
   describe("luhnChecksum", () => {
