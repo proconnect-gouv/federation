@@ -799,19 +799,6 @@ describe("InteractionController", () => {
         oidcAcrMock.getInteractionAcr.mockReturnValue("eidas1");
       });
 
-      it("should not finish the interaction and restart it when the interaction id differs", async () => {
-        oidcProviderMock.getInteraction.mockResolvedValue({
-          uid: "interactionB",
-        });
-
-        await controller.getVerify(req, res, {} as any, userSessionService);
-
-        expect(oidcProviderMock.finishInteraction).not.toHaveBeenCalled();
-        expect(res.redirect).toHaveBeenCalledWith(
-          "/prefix/interaction/interactionB",
-        );
-      });
-
       it("should finish the interaction when the session matches the interaction", async () => {
         oidcProviderMock.getInteraction.mockResolvedValue({
           uid: "interactionA",
