@@ -27,6 +27,10 @@ export const steps: StepEntry[] = [
       return [
         `assert.equal(${tokenIntrospection}.active, true);`,
         `assert.deepEqual(Object.keys(${tokenIntrospection}).sort(), ${t.js(VALID_TOKEN_INTROSPECTION_KEYS)});`,
+        `assert.equal(typeof ${tokenIntrospection}.iss, "string");`,
+        `assert.notEqual(${tokenIntrospection}.iss, "");`,
+        `assert.equal(typeof ${tokenIntrospection}.token_type, "string");`,
+        `assert.notEqual(${tokenIntrospection}.token_type, "");`,
       ];
     },
   },
