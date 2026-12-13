@@ -295,6 +295,7 @@ describe("OidcAcrService", () => {
       expect(result).not.toBe(idpAmr);
     });
 
+    // FIXME: connexion-claims catches an amr claiming mail without verification; only this case catches a duplicated mail entry, which no flow produces
     it("should return idpAmr unchanged if email is verified by PCF but 'mail' is already present", () => {
       // Given
       const sessionDataMock: UserSession = {
@@ -325,6 +326,7 @@ describe("OidcAcrService", () => {
   });
 
   describe("computeCanAcrBeSatisfiedByPcf", () => {
+    // FIXME: no integration spec has a service provider require eidas2 with an eidas1 IdP, so only this case catches the essential acr check reduced to a non-empty check
     it("should return false when eidas1-mfa is missing", () => {
       const result = service.computeCanAcrBeSatisfiedByPcf({
         spEssentialAcr: "openid",
@@ -334,6 +336,7 @@ describe("OidcAcrService", () => {
 
       expect(result).toBe(false);
     });
+    // FIXME: no caller passes an empty spEssentialAcr, so this case pins a branch no flow reaches
     it("should return false when spEssentialAcr is empty", () => {
       const result = service.computeCanAcrBeSatisfiedByPcf({
         spEssentialAcr: undefined,
