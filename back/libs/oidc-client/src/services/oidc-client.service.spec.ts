@@ -13,7 +13,10 @@ import * as rxjs from "rxjs";
 import { getSessionServiceMock } from "#mocks/session";
 
 import { HyyyperbridgeMessageType } from "#libs/hyyyperbridge";
+import { IdentityProviderMetadata } from "#libs/oidc";
 import { SessionService } from "#libs/session";
+import { CoreFcaConfig } from "#src";
+import TEST_CONFIG from "../../../../apps/core-fca-low/.mocks/config";
 import {
   AuthorizationResponseErrorException,
   HyyyperbridgeCsmrException,
@@ -62,14 +65,36 @@ describe("OidcClientService", () => {
     federationClientMetadata: {
       client_id: "client-id",
       client_secret: "client-secret",
+      id_token_encrypted_response_alg: "RSA-OAEP",
+      id_token_encrypted_response_enc: "A256GCM",
       id_token_signed_response_alg: "RS256",
+      response_types: ["code"],
+      revocation_endpoint_auth_method: "client_secret_post",
+      token_endpoint_auth_method: "client_secret_post",
+      userinfo_encrypted_response_alg: "RSA-OAEP",
+      userinfo_encrypted_response_enc: "A256GCM",
       userinfo_signed_response_alg: "RS256",
     },
-    supportEmail: "support@test.com",
-    name: "IDP Name",
-    title: "IDP Title",
+    federationServerMetadata: {
+      authorization_endpoint: "https://idp.test/authorize",
+      end_session_endpoint: "https://idp.test/logout",
+      issuer: "https://idp.test",
+      jwks_uri: "https://idp.test/jwks",
+      token_endpoint: "https://idp.test/token",
+      userinfo_endpoint: "https://idp.test/userinfo",
+    },
+    isBlockingForUnlistedEmailDomainsEnabled: false,
+    isEntraID: false,
     isMfaCompliant: true,
-  };
+    isRoutingEnabled: false,
+    name: "IDP Name",
+    siret: "21340126800130",
+    supportEmail: "support@test.com",
+    title: "IDP Title",
+    uid: "idp-uid",
+    url: "https://idp.test",
+    useTheHyyyperbridge: false,
+  } satisfies IdentityProviderMetadata;
 
   const brokerMock = {
     send: jest.fn(),
@@ -510,9 +535,13 @@ describe("OidcClientService", () => {
       (openidClient.buildAuthorizationUrl as jest.Mock).mockReturnValue(
         new URL("https://auth.test"),
       );
-      configServiceMock.get.mockReturnValue({
-        redirectUri: "https://rp.test/cb",
-      });
+      const config = {
+        App: TEST_CONFIG.App,
+        OidcClient: TEST_CONFIG.OidcClient,
+      } satisfies Partial<CoreFcaConfig>;
+      configServiceMock.get.mockImplementation(
+        (key: keyof typeof config) => config[key],
+      );
     });
 
     it("should return authorization URL with nonce and state and acrClaims", async () => {
@@ -541,9 +570,6 @@ describe("OidcClientService", () => {
       identityProviderMock.getById.mockResolvedValue({
         ...idpMock,
         isMfaCompliant: false,
-      });
-      configServiceMock.get.mockReturnValue({
-        redirectUri: "https://rp.test/callback",
       });
       jest.spyOn(OidcClientService, "objToUrlParams");
 
