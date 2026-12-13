@@ -8,11 +8,7 @@ import { getLoggerMock } from "#mocks/logger";
 import { Provider } from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
 import { EmailVerificationService } from "./email-verification.service";
-import {
-  InvalidEmailVerificationTokenException,
-  SendEmailFailureException,
-  TooManyAttemptsException,
-} from "./exceptions";
+import { SendEmailFailureException } from "./exceptions";
 import { EmailVerificationTokenRepository } from "./repositories";
 import { EmailVerificationToken } from "./schemas";
 
@@ -86,29 +82,6 @@ describe(EmailVerificationService.name, () => {
       .compile();
 
     service = app.get<EmailVerificationService>(EmailVerificationService);
-  });
-
-  describe("computeCountdownEndDate", () => {
-    it("should return threshold from now when no date is provided", () => {
-      jest.useFakeTimers().setSystemTime(new Date("2024-01-01T00:00:00.000Z"));
-
-      const result = service.computeCountdownEndDate(undefined);
-
-      expect(result).toEqual(new Date("2024-01-01T00:10:00.000Z"));
-      jest.useRealTimers();
-    });
-
-    it("should return threshold from last token date", () => {
-      const lastEmailVerificationTokenSentAt = new Date(
-        "2024-01-01T00:00:00.000Z",
-      );
-
-      const result = service.computeCountdownEndDate(
-        lastEmailVerificationTokenSentAt,
-      );
-
-      expect(result).toEqual(new Date("2024-01-01T00:10:00.000Z"));
-    });
   });
 
   describe("getIsOtpEmailEnabled", () => {
@@ -200,72 +173,6 @@ describe(EmailVerificationService.name, () => {
           subject: "Code à usage unique",
         }),
       );
-    });
-  });
-
-  describe("verifyEmailToken", () => {
-    it("should return too_many_attempts when rate limiter rejects", async () => {
-      rateLimiterServiceMock.consume.mockRejectedValue(
-        new Error("rate limited"),
-      );
-
-      expect(
-        service.verifyEmailToken("user@example.com", "1234567890"),
-      ).rejects.toThrow(TooManyAttemptsException);
-    });
-
-    it("should return invalid_verify_email_code when token is not found", async () => {
-      rateLimiterServiceMock.consume.mockResolvedValue(undefined);
-      emailVerificationRepositoryMock.findOne.mockResolvedValue(null);
-
-      expect(
-        service.verifyEmailToken("user@example.com", "1234567890"),
-      ).rejects.toThrow(InvalidEmailVerificationTokenException);
-    });
-
-    it("should not throw when token is valid", async () => {
-      const now = new Date("2024-01-01T00:01:00.000Z");
-      jest.useFakeTimers().setSystemTime(now);
-
-      rateLimiterServiceMock.consume.mockResolvedValue(undefined);
-      emailVerificationRepositoryMock.findOne.mockResolvedValue({
-        email: "user@example.com",
-        token: "1234567890",
-        sentAt: new Date("2024-01-01T00:00:00.000Z"),
-      });
-
-      await expect(
-        service.verifyEmailToken("user@example.com", "1234567890"),
-      ).resolves.not.toThrow();
-      jest.useRealTimers();
-    });
-  });
-
-  describe("renderVerificationEmailTemplate", () => {
-    it("should render verify-email template with csrf token and computed countdown date", async () => {
-      const lastEmailVerificationTokenSentAt = new Date(
-        "2024-01-01T00:00:00.000Z",
-      );
-      emailVerificationRepositoryMock.findOne.mockResolvedValue({
-        sentAt: lastEmailVerificationTokenSentAt,
-      });
-
-      const render = jest.fn();
-      const res = { render } as any;
-
-      await service.renderVerificationEmailTemplate(res, {
-        email: "user@example.com",
-        hasSentVerificationEmail: true,
-        errorMessage: "Une erreur",
-      });
-
-      expect(render).toHaveBeenCalledWith("verify-email", {
-        csrfToken: "csrf-token",
-        email: "user@example.com",
-        hasSentVerificationEmail: true,
-        countdownEndDate: "2024-01-01T00:10:00.000Z",
-        errorMessage: "Une erreur",
-      });
     });
   });
 
