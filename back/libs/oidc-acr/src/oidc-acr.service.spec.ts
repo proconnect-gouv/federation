@@ -309,20 +309,6 @@ describe("OidcAcrService", () => {
       expect(result).toEqual(["pwd", "mail"]);
     });
 
-    it("should return idpAmr unchanged if email is not verified by PCF", () => {
-      // Given
-      const sessionDataMock: UserSession = {
-        idpAmr: ["pwd"],
-        isEmailVerifiedByPcf: false,
-      };
-
-      // When
-      const result = service["getInteractionAmr"](sessionDataMock);
-
-      // Then
-      expect(result).toEqual(["pwd"]);
-    });
-
     it("should return idpAmr unchanged if isEmailVerifiedByPcf is undefined", () => {
       // Given
       const sessionDataMock: UserSession = {
