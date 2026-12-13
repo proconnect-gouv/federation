@@ -484,9 +484,13 @@ export class Test {
   advance(
     name: StageName,
     call: () => string,
-    { raw = false, route }: { raw?: boolean; route?: string } = {},
+    {
+      journey = name === "interaction" ? this.editablePage() : this.page,
+      raw = false,
+      route,
+    }: { journey?: Journey; raw?: boolean; route?: string } = {},
   ): Line {
-    const journey = name === "interaction" ? this.editablePage() : this.page;
+    this.#page = journey;
     const stage: Stage = {
       name,
       objectUsed: false,
