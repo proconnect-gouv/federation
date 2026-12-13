@@ -5,8 +5,8 @@ import { cloneDeep } from "lodash";
 import { HttpStatus, Injectable } from "@nestjs/common";
 
 import { ConfigService } from "#libs/config";
-import { IdentityProviderAdapterMongoService } from "#libs/identity-provider-adapter-mongo";
 import { LoggerService } from "#libs/logger";
+import { IdentityProviderAdapter } from "#libs/oidc-client";
 
 import { ApiEntrepriseConfig } from "#libs/api-entreprise";
 import { CachedOrganizationService } from "#libs/cached-organization";
@@ -25,7 +25,7 @@ import {
 export class IdentitySanitizer {
   constructor(
     private readonly logger: LoggerService,
-    private readonly identityProvider: IdentityProviderAdapterMongoService,
+    private readonly identityProvider: IdentityProviderAdapter,
     private readonly config: ConfigService,
     private readonly cachedOrganizationService: CachedOrganizationService,
   ) {}

@@ -10,8 +10,8 @@ import {
   renderErrorPage,
 } from "#libs/exceptions/helpers/index";
 import { ErrorPageParams } from "#libs/exceptions/types/error-page-params";
-import { IdentityProviderAdapterMongoService } from "#libs/identity-provider-adapter-mongo";
 import { LoggerService, TrackedEvent } from "#libs/logger";
+import { IdentityProviderAdapter } from "#libs/oidc-client";
 import {
   OidcCtx,
   OidcProviderConfig,
@@ -32,7 +32,7 @@ export class CoreFcaMiddlewareService {
     protected readonly config: ConfigService,
     protected readonly oidcProvider: OidcProviderService,
     protected readonly sessionService: SessionService,
-    protected readonly identityProvider: IdentityProviderAdapterMongoService,
+    protected readonly identityProvider: IdentityProviderAdapter,
     protected readonly grantIdentity: OidcProviderGrantIdentityService,
   ) {}
 

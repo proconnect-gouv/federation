@@ -1,6 +1,6 @@
 import { ConfigService } from "#libs/config";
 import { LoggerService } from "#libs/logger";
-import { IDENTITY_PROVIDER_SERVICE } from "#libs/oidc-client/tokens/index";
+import { IdentityProviderAdapter } from "#libs/oidc-client";
 import { getConfigMock } from "#mocks/config";
 import { getLoggerMock } from "#mocks/logger";
 import { Test, TestingModule } from "@nestjs/testing";
@@ -84,7 +84,7 @@ describe("OidcClientService", () => {
         OidcClientService,
         ConfigService,
         LoggerService,
-        { provide: IDENTITY_PROVIDER_SERVICE, useValue: identityProviderMock },
+        { provide: IdentityProviderAdapter, useValue: identityProviderMock },
         {
           provide: "HyyyperbridgeBroker",
           useValue: brokerMock,

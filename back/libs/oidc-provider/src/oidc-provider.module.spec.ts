@@ -11,6 +11,8 @@ class MockIdentityProviderAdapterService {
   getList = jest.fn();
   isActiveById = jest.fn();
   refreshCache = jest.fn();
+  getDomainFromEmail = jest.fn();
+  getIdpsByEmail = jest.fn();
 }
 
 class MockServiceProviderAdapterService {

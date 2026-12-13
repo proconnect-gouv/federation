@@ -1,10 +1,10 @@
 import { AccountFcaService } from "#libs/account-fca";
 import { ConfigService } from "#libs/config";
 import { CsrfService } from "#libs/csrf";
-import { IdentityProviderAdapterMongoService } from "#libs/identity-provider-adapter-mongo";
 import { LoggerService } from "#libs/logger";
 import { NotificationsService } from "#libs/notifications";
 import { OidcAcrService } from "#libs/oidc-acr";
+import { IdentityProviderAdapter } from "#libs/oidc-client";
 import { OidcProviderService } from "#libs/oidc-provider";
 import { ServiceProviderAdapterMongoService } from "#libs/service-provider-adapter-mongo";
 import { ISessionService, SessionService } from "#libs/session";
@@ -105,7 +105,7 @@ describe("InteractionController", () => {
         AccountFcaService,
         CoreFcaService,
         OidcProviderService,
-        IdentityProviderAdapterMongoService,
+        { provide: IdentityProviderAdapter, useValue: {} },
         ServiceProviderAdapterMongoService,
         ConfigService,
         CoreFcaControllerService,
@@ -125,7 +125,7 @@ describe("InteractionController", () => {
       .useValue(oidcProviderMock)
       .overrideProvider(OidcAcrService)
       .useValue(oidcAcrMock)
-      .overrideProvider(IdentityProviderAdapterMongoService)
+      .overrideProvider(IdentityProviderAdapter)
       .useValue(identityProviderMock)
       .overrideProvider(CoreFcaControllerService)
       .useValue(coreFcaControllerMock)
