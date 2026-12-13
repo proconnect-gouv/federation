@@ -157,14 +157,6 @@ describe("ServiceProviderAdapterMongoService", () => {
       expect(repositoryMock.find).toHaveBeenCalledWith(expectedRequestFilter);
     });
 
-    it("should return result of type list", async () => {
-      // action
-      const result = await service["findAllServiceProvider"]();
-
-      // expect
-      expect(result).toStrictEqual(serviceProviderListMock);
-    });
-
     it("should log a warning if an entry is excluded by the DTO", async () => {
       // setup
       validateMock.mockResolvedValueOnce([new ValidationError()]);

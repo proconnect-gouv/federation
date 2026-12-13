@@ -20,7 +20,6 @@ import {
   setLoginHint,
   setMaxAge,
   setPrompt,
-  setRedirectUri,
   setScope,
 } from "../../common/helpers";
 
@@ -76,13 +75,6 @@ Given(
   "le fournisseur de service envoie le login_hint {string}",
   function (loginHint: string) {
     setLoginHint(loginHint);
-  },
-);
-
-Given(
-  "le fournisseur de service envoie la redirect_uri {string}",
-  function (redirectUri: string) {
-    setRedirectUri(redirectUri);
   },
 );
 
