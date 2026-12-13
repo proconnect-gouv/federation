@@ -49,10 +49,16 @@ class TestingBenchBuilder {
   #identityProviderAccount: IdentityProviderAccount = {
     siret: COMMUNE_DE_CLAMART_SIRET,
   };
+  #identityProviders: IdentityProviderDocument[] = [];
   #withDevelopmentSeed = false;
 
   withDevelopmentSeed() {
     this.#withDevelopmentSeed = true;
+    return this;
+  }
+
+  withIdentityProvider(identityProvider: IdentityProviderDocument) {
+    this.#identityProviders.push(identityProvider);
     return this;
   }
 
@@ -79,6 +85,8 @@ class TestingBenchBuilder {
     let app: NestExpressApplication | undefined;
     try {
       if (this.#withDevelopmentSeed) await insertDevelopmentData(mongo);
+      if (this.#identityProviders.length)
+        await insertIdentityProviders(mongo, this.#identityProviders);
       const redis = new MockRedis();
       const events: BusinessEvent[] = [];
       const mails: SentMail[] = [];
@@ -130,7 +138,7 @@ class TestingBenchBuilder {
 
       captureBusinessEvents(app.get(LoggerService), events);
       app.get(OidcClientService).fetch = new IdentityProvidersMock(
-        Object.values(identityProviders),
+        [...Object.values(identityProviders), ...this.#identityProviders],
         this.#identityProviderAccount,
       ).fetch;
       return new TestingBench(app, mongo, redis, events, mails);
@@ -189,6 +197,21 @@ async function insertDevelopmentData(mongo: MongoMemoryReplSet) {
       await db
         .collection(name)
         .insertMany(Object.values(entries).map((entry) => ({ ...entry })));
+  } finally {
+    await client.close();
+  }
+}
+
+async function insertIdentityProviders(
+  mongo: MongoMemoryReplSet,
+  documents: IdentityProviderDocument[],
+) {
+  const client = await MongoClient.connect(mongo.getUri());
+  try {
+    await client
+      .db()
+      .collection("provider")
+      .insertMany(documents.map((document) => ({ ...document })));
   } finally {
     await client.close();
   }
