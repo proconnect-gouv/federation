@@ -18,7 +18,6 @@ import { IdentityProviderAdapterMongoService } from "#libs/identity-provider-ada
 import { LoggerService } from "#libs/logger";
 import { OidcClientService } from "#libs/oidc-client";
 import { RedisService } from "#libs/redis";
-import { ServiceProviderAdapterMongoService } from "#libs/service-provider-adapter-mongo";
 import type { SessionConfig } from "#libs/session";
 import {
   type IdentityProviderAccount,
@@ -53,6 +52,7 @@ class TestingBenchBuilder {
     siret: COMMUNE_DE_CLAMART_SIRET,
   };
   #identityProviders: IdentityProviderDocument[] = [];
+  #serviceProviders: ServiceProviderDocument[] = [];
   #withDevelopmentSeed = false;
 
   withDevelopmentSeed() {
@@ -75,6 +75,11 @@ class TestingBenchBuilder {
     return this;
   }
 
+  withServiceProvider(serviceProvider: ServiceProviderDocument) {
+    this.#serviceProviders.push(serviceProvider);
+    return this;
+  }
+
   async start() {
     // NOTE(douglasduteil): a MongoMemoryReplSet is required to use mongo Change Streams
     // ```
@@ -89,7 +94,9 @@ class TestingBenchBuilder {
     try {
       if (this.#withDevelopmentSeed) await insertDevelopmentData(mongo);
       if (this.#identityProviders.length)
-        await insertIdentityProviders(mongo, this.#identityProviders);
+        await insertDocuments(mongo, "provider", this.#identityProviders);
+      if (this.#serviceProviders.length)
+        await insertDocuments(mongo, "client", this.#serviceProviders);
       const redis = new MockRedis();
       const events: BusinessEvent[] = [];
       const mails: SentMail[] = [];
@@ -205,15 +212,16 @@ async function insertDevelopmentData(mongo: MongoMemoryReplSet) {
   }
 }
 
-async function insertIdentityProviders(
+async function insertDocuments(
   mongo: MongoMemoryReplSet,
-  documents: IdentityProviderDocument[],
+  collection: string,
+  documents: object[],
 ) {
   const client = await MongoClient.connect(mongo.getUri());
   try {
     await client
       .db()
-      .collection("provider")
+      .collection(collection)
       .insertMany(documents.map((document) => ({ ...document })));
   } finally {
     await client.close();
@@ -263,22 +271,6 @@ export class TestingBench {
       await client.close();
     }
     await this.app.get(IdentityProviderAdapterMongoService).refreshCache();
-  }
-
-  async updateServiceProvider(
-    key: string,
-    update: UpdateFilter<ServiceProviderDocument>,
-  ) {
-    const client = await MongoClient.connect(this.mongo.getUri());
-    try {
-      await client
-        .db()
-        .collection<ServiceProviderDocument>("client")
-        .updateOne({ key }, update);
-    } finally {
-      await client.close();
-    }
-    await this.app.get(ServiceProviderAdapterMongoService).refreshCache();
   }
 
   visitServiceProvider(
