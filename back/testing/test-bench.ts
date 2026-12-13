@@ -157,7 +157,7 @@ function captureBusinessEvents(logger: LoggerService, events: BusinessEvent[]) {
       typeof entry.event === "string"
     )
       events.push({ ...entry, event: entry.event });
-    return write(line);
+    return process.env.CI ? true : write(line);
   };
 }
 

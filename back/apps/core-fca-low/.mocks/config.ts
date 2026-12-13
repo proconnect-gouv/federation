@@ -86,7 +86,7 @@ const TEST_CONFIG: CoreFcaConfig = {
     requestTimeout: 6000,
     urls: ["amqp://fca-rie_user:fca-rie_user@172.16.6.1:5672/fca-rie"],
   },
-  Logger: { threshold: process.env.CI ? "silent" : "debug" },
+  Logger: { threshold: "debug" },
   OidcProvider: {
     allowedPrompt: ["login", "consent", "none"],
     forcedPrompt: ["login"],
