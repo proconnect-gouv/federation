@@ -12,12 +12,10 @@ import {
   getUserInfoProperty,
   getUserInfoSignatureAlgorithmByDescription,
   isUsingFCBasicAuthorization,
-  removeCodeChallengeMethod,
   removeFromRequestedClaims,
   removePrompt,
   setAsRequestedClaims,
   setAsVoluntaryClaims,
-  setCodeChallengeMethod,
   setIdpHint,
   setLoginHint,
   setMaxAge,
@@ -112,14 +110,6 @@ Given(
 
 When("je clique sur le bouton ProConnect", function () {
   cy.get("button#custom-connection").click({ force: true });
-
-  if (isUsingFCBasicAuthorization()) {
-    checkFCBasicAuthorization();
-  }
-});
-
-When("je clique sur le bouton ProConnect PKCE", function () {
-  cy.get("button#login-pkce").click();
 
   if (isUsingFCBasicAuthorization()) {
     checkFCBasicAuthorization();
@@ -360,20 +350,6 @@ Then(
         const token = JSON.parse(tokenText)[0].response;
         cy.wrap(token).as("tokenIntrospection");
       });
-  },
-);
-
-Given(
-  "le fournisseur de service ne fournit pas le paramètre code_challenge_method",
-  function () {
-    removeCodeChallengeMethod();
-  },
-);
-
-Given(
-  "le fournisseur de service utilise le paramètre code_challenge_method {string}",
-  function (codeChallengeMethod: string) {
-    setCodeChallengeMethod(codeChallengeMethod);
   },
 );
 
