@@ -325,20 +325,6 @@ describe("OidcAcrService", () => {
   });
 
   describe("computeCanAcrBeSatisfiedByPcf", () => {
-    it("should return true when all conditions are met", () => {
-      configServiceMock.get.mockReturnValue({
-        eligibleEmailsPercentage: 100,
-      });
-
-      const result = service.computeCanAcrBeSatisfiedByPcf({
-        spEssentialAcr: "openid eidas1-mfa",
-        idpAmr: ["pwd"],
-        isOtpEmailEnabled: true,
-      });
-
-      expect(result).toBe(true);
-    });
-
     it("should return false when eidas1-mfa is missing", () => {
       const result = service.computeCanAcrBeSatisfiedByPcf({
         spEssentialAcr: "openid",

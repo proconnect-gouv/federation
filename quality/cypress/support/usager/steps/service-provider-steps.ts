@@ -38,20 +38,6 @@ Given(
 );
 
 Given(
-  "le fournisseur de service requiert le claim {string} avec la valeur {string}",
-  function (claim: string, value: string) {
-    setAsRequestedClaims(claim, value);
-  },
-);
-
-Given(
-  "le fournisseur de service requiert le claim {string} avec les valeurs {string}",
-  function (claim: string, values: string) {
-    setAsRequestedClaims(claim, values.split(" "));
-  },
-);
-
-Given(
   "le fournisseur de service envoie le login_hint {string}",
   function (loginHint: string) {
     setLoginHint(loginHint);
@@ -134,10 +120,6 @@ Then(
     cy.contains(`"acr": "${acrValue}"`);
   },
 );
-
-Then("la cinématique a renvoyé l'amr {string}", function (amrValue: string) {
-  getIdTokenProperty("amr").should("deep.equal", amrValue.split(","));
-});
 
 Then(
   "la cinématique a renvoyé un amr contenant {string}",

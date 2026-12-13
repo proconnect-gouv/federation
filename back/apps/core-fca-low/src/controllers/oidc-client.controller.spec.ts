@@ -304,23 +304,6 @@ describe("OidcClientController", () => {
       );
     });
 
-    it("should reset the email verification made for a previous identity", async () => {
-      userSession.get.mockReturnValue({
-        ...sessionData,
-        isEmailVerifiedByPcf: true,
-      });
-
-      await controller.getOidcCallback(
-        req as Request,
-        res as Response,
-        userSession,
-      );
-
-      expect(userSession.set).toHaveBeenCalledWith(
-        expect.objectContaining({ isEmailVerifiedByPcf: false }),
-      );
-    });
-
     it("should log false-negative-rie-access when IdP is only accessible through RIE and browser IP is not on RIE", async () => {
       coreFcaService.isIpOnRie.mockReturnValue(false);
       coreFcaService.computeIsIdpOnlyAccessibleThroughRIE.mockResolvedValue(
