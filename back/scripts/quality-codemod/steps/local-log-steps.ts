@@ -13,10 +13,16 @@ export const steps: StepEntry[] = [
     expression:
       /^l'événement "([^"]+)" (est|n'est pas) journalisé(?: avec )?((?:"[^"]+" "(?:[^"]*)"(?: et )?)+)?$/,
     code: (t, name, logged, info) => {
-      const userinfo =
-        t.literal(name) === "SP_REQUESTED_FC_USERINFO"
-          ? t.userinfo(t.connected())
-          : [];
+      const userinfo: string[] = [];
+      if (t.literal(name) === "SP_REQUESTED_FC_USERINFO") {
+        const journey = t.connected();
+        const lines = t.userinfo(journey);
+        if (lines.length)
+          userinfo.push(
+            ...lines,
+            `assert.equal(${journey.vars.userinfo}.status, 200);`,
+          );
+      }
       if (logged !== "est")
         return `assert.equal(${event(t, t.literal(name))}, undefined);`;
       const pairs =
