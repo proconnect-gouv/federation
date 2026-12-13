@@ -10,14 +10,12 @@ import { OidcClientConfig, OidcClientService } from "#libs/oidc-client";
 import { OidcProviderService } from "#libs/oidc-provider";
 import { SessionService } from "#libs/session";
 import { AppConfig, UserSession } from "#src/dto/index";
-import { Routes } from "#src/enums/index";
 import { CoreFcaService } from "#src/services/core-fca.service";
 
 import { getConfigMock } from "#mocks/config";
 import { getLoggerMock } from "#mocks/logger";
 import { getSessionServiceMock } from "#mocks/session";
 
-import { NoIdpException } from "../exceptions";
 import { CoreFcaControllerService } from "./core-fca-controller.service";
 
 describe("CoreFcaControllerService", () => {
@@ -239,73 +237,6 @@ describe("CoreFcaControllerService", () => {
 
       // Then
       expect(resMock.redirect).toHaveBeenCalledWith("/api/v2/rie-idp-warning");
-    });
-  });
-
-  describe("redirectToIdpWithEmail", () => {
-    const email = "user@example.com";
-
-    it("should validate email, store hint, and throw when no IdP matches", async () => {
-      (
-        coreFcaServiceMock.selectIdpsFromEmail as jest.Mock
-      ).mockResolvedValueOnce([]);
-      (emailValidatorServiceMock.validate as jest.Mock).mockResolvedValueOnce({
-        isEmailValid: true,
-      });
-
-      await expect(
-        service.redirectToIdpWithEmail(reqMock, resMock, email, true),
-      ).rejects.toThrow(NoIdpException);
-
-      expect(emailValidatorServiceMock.validate).toHaveBeenCalledWith(email);
-      expect(sessionServiceMock.set).toHaveBeenCalledWith("User", {
-        rememberMe: true,
-        idpLoginHint: email,
-      });
-      expect(resMock.redirect).not.toHaveBeenCalled();
-    });
-
-    it("should validate email, store hint, and redirect to selection when multiple IdPs match", async () => {
-      (
-        coreFcaServiceMock.selectIdpsFromEmail as jest.Mock
-      ).mockResolvedValueOnce([{ uid: "idp1" }, { uid: "idp2" }]);
-      (emailValidatorServiceMock.validate as jest.Mock).mockResolvedValueOnce({
-        isEmailValid: true,
-      });
-
-      await service.redirectToIdpWithEmail(reqMock, resMock, email, false);
-
-      expect(emailValidatorServiceMock.validate).toHaveBeenCalledWith(email);
-      expect(sessionServiceMock.set).toHaveBeenCalledWith("User", {
-        rememberMe: false,
-        idpLoginHint: email,
-      });
-      expect(resMock.redirect).toHaveBeenCalledWith(
-        "/app" + Routes.IDENTITY_PROVIDER_SELECTION,
-      );
-    });
-
-    it("should validate email, store hint, and delegate to redirectToIdpWithIdpId when a single IdP matches", async () => {
-      (
-        coreFcaServiceMock.selectIdpsFromEmail as jest.Mock
-      ).mockResolvedValueOnce([{ uid: "unique-idp" }]);
-      (emailValidatorServiceMock.validate as jest.Mock).mockResolvedValueOnce({
-        isEmailValid: true,
-      });
-
-      const spy = jest
-        .spyOn(service, "redirectToIdpWithIdpId")
-        .mockResolvedValueOnce(undefined);
-
-      await service.redirectToIdpWithEmail(reqMock, resMock, email, true);
-
-      expect(emailValidatorServiceMock.validate).toHaveBeenCalledWith(email);
-      expect(sessionServiceMock.set).toHaveBeenCalledWith("User", {
-        rememberMe: true,
-        idpLoginHint: email,
-      });
-      expect(spy).toHaveBeenCalledWith(reqMock, resMock, "unique-idp");
-      expect(resMock.redirect).not.toHaveBeenCalled();
     });
   });
 });

@@ -45,6 +45,7 @@ type IdentityProviderDocument =
 type SentMail = { html?: string; subject: string; text?: string; to: string };
 
 class TestingBenchBuilder {
+  #defaultIdpId = TEST_CONFIG.App.defaultIdpId;
   #identityProviderAccount: IdentityProviderAccount = {
     siret: COMMUNE_DE_CLAMART_SIRET,
   };
@@ -57,6 +58,11 @@ class TestingBenchBuilder {
 
   withIdentityProviderAccount(account: IdentityProviderAccount) {
     this.#identityProviderAccount = account;
+    return this;
+  }
+
+  withoutDefaultIdentityProvider() {
+    this.#defaultIdpId = "";
     return this;
   }
 
@@ -80,6 +86,7 @@ class TestingBenchBuilder {
       const configService = {
         configuration: {
           ...TEST_CONFIG,
+          App: { ...TEST_CONFIG.App, defaultIdpId: this.#defaultIdpId },
           Mailer: { ...TEST_CONFIG.Mailer, smtpUrl: mailCapture(mails) },
           Mongoose: {
             uri: mongo.getUri(),

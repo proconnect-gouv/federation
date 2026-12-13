@@ -97,50 +97,6 @@ describe("CoreFcaService", () => {
   });
 
   describe("selectIdpsFromEmail", () => {
-    it("should return the default idp if no idp is mapped", async () => {
-      // Given
-      const mockDefaultIdp = {
-        uid: "default-idp",
-      } as unknown as IdentityProviderMetadata;
-
-      configServiceMock.get.mockReturnValue({
-        defaultIdpId: "default-idp",
-        spAuthorizedAttachedEmailDomainsConfigs: [],
-        idpRoutingForcingEmailSuffix: "+proconnect",
-      });
-
-      identityProviderMock.getDomainFromEmail.mockReturnValueOnce(
-        "hogwarts.uk",
-      );
-      identityProviderMock.getById.mockResolvedValueOnce(mockDefaultIdp);
-      identityProviderMock.getIdpsByEmail.mockResolvedValueOnce([]);
-
-      // When
-      const response = await service.selectIdpsFromEmail("hogwarts.uk");
-
-      // Then
-      expect(response).toEqual([mockDefaultIdp]);
-    });
-
-    it("should return no idps if no idp is mapped for attached email domain and no default idp is set", async () => {
-      // Given
-      configServiceMock.get.mockReturnValue({
-        defaultIdpId: "",
-        idpRoutingForcingEmailSuffix: "+proconnect",
-      });
-
-      identityProviderMock.getDomainFromEmail.mockReturnValueOnce(
-        "hogwarts.uk",
-      );
-      identityProviderMock.getIdpsByEmail.mockResolvedValueOnce([]);
-
-      // When
-      const response = await service.selectIdpsFromEmail("hogwarts.uk");
-
-      // Then
-      expect(response).toEqual([]);
-    });
-
     it("should return the idps mapped and filter those with routing disabled", async () => {
       // Given
       configServiceMock.get.mockReturnValueOnce({
