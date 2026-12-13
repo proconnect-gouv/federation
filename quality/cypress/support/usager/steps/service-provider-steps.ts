@@ -196,13 +196,6 @@ Then("la cinématique n'a pas renvoyé d'amr", function () {
 });
 
 Then(
-  "je suis redirigé vers la page erreur du fournisseur de service",
-  function () {
-    cy.url().should("include", "/oidc-callback?error=");
-  },
-);
-
-Then(
   "le titre de l'erreur fournisseur de service est {string}",
   function (errorCode: string) {
     cy.url().should("include", `error=${errorCode}`);
