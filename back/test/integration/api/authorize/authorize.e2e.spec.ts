@@ -51,6 +51,35 @@ describe("GET /api/v2/authorize", () => {
     });
   }
 
+  // Migrated from https://github.com/proconnect-gouv/federation/blob/4e6e810b4164b268b80573a985ee85a1c94e59b1/quality/cypress/integration/api/api-authorize.feature#L20-L29
+  it("API authorize - localhost autorisé en integ", async () => {
+    await using bench = await TestingBench.create()
+      .withDevelopmentSeed()
+      .start();
+    await bench.updateServiceProvider(authorizeRequest.client_id, {
+      $push: { redirect_uris: "http://localhost:3000/login-callback" },
+    });
+    // Etant donné que je prépare une requête "authorize"
+    const authorizeQuery = {
+      ...authorizeRequest,
+      // Et que je mets "214f336f-fa6d-463a-818b-c80a3e74cd1c" dans le paramètre "client_id" de la requête
+      // Et que je mets "http://localhost:3000/login-callback" dans le paramètre "redirect_uri" de la requête
+      redirect_uri: "http://localhost:3000/login-callback",
+    };
+    // Quand je lance la requête
+    const response = await bench.get("/api/v2/authorize", authorizeQuery);
+    // Alors le statut de la réponse est 200
+    assert.equal(response.status, 200);
+    // Et l'entête de la réponse a une propriété "content-type" contenant "text/html"
+    assert.equal(response.type, "text/html");
+    // Et le corps de la réponse contient une page web
+    assert.ok(response.text.includes("<html"));
+    // Et je suis redirigé vers la page interaction
+    assert.ok(
+      response.text.includes('data-testid="interaction-connection-button"'),
+    );
+  });
+
   for (const row of [
     // Migrated from https://github.com/proconnect-gouv/federation/blob/pc-497/quality/cypress/integration/api/api-authorize.feature#L31-L42
     { prompt: "login" },

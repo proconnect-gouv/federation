@@ -18,6 +18,7 @@ import { IdentityProviderAdapterMongoService } from "#libs/identity-provider-ada
 import { LoggerService } from "#libs/logger";
 import { OidcClientService } from "#libs/oidc-client";
 import { RedisService } from "#libs/redis";
+import { ServiceProviderAdapterMongoService } from "#libs/service-provider-adapter-mongo";
 import type { SessionConfig } from "#libs/session";
 import {
   type IdentityProviderAccount,
@@ -43,6 +44,8 @@ type BusinessEvent = { event: string; [key: string]: unknown };
 type IdentityProviderDocument =
   (typeof identityProviders)[keyof typeof identityProviders];
 type SentMail = { html?: string; subject: string; text?: string; to: string };
+type ServiceProviderDocument =
+  (typeof serviceProviders)[keyof typeof serviceProviders];
 
 class TestingBenchBuilder {
   #defaultIdpId = TEST_CONFIG.App.defaultIdpId;
@@ -260,6 +263,22 @@ export class TestingBench {
       await client.close();
     }
     await this.app.get(IdentityProviderAdapterMongoService).refreshCache();
+  }
+
+  async updateServiceProvider(
+    key: string,
+    update: UpdateFilter<ServiceProviderDocument>,
+  ) {
+    const client = await MongoClient.connect(this.mongo.getUri());
+    try {
+      await client
+        .db()
+        .collection<ServiceProviderDocument>("client")
+        .updateOne({ key }, update);
+    } finally {
+      await client.close();
+    }
+    await this.app.get(ServiceProviderAdapterMongoService).refreshCache();
   }
 
   visitServiceProvider(
