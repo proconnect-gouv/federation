@@ -269,6 +269,7 @@ describe("OidcProviderService", () => {
       );
     });
 
+    // FIXME: integration specs only compare auth_time values with each other, so only this case catches an auth_time in milliseconds
     it("should set the login time to the time of the authentication at the IdP", async () => {
       // Given
       sessionServiceMock.get.mockReset().mockReturnValueOnce({
