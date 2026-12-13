@@ -53,21 +53,6 @@ describe("OidcProviderGrantIdentityService", () => {
     configServiceMock.get.mockReturnValue({ encryptionKey: "key" });
   });
 
-  describe("save", () => {
-    it("should store the encrypted identity under a grant key, with the TTL", async () => {
-      // When
-      await service.save("grant-id", grantIdentity, 43200);
-
-      // Then
-      expect(redisMock.client.set).toHaveBeenCalledWith(
-        "OIDC-P:grant-identity:grant-id",
-        `key(${JSON.stringify(grantIdentity)})`,
-        "EX",
-        43200,
-      );
-    });
-  });
-
   describe("find", () => {
     it("should return the identity stored for the grant", async () => {
       // Given

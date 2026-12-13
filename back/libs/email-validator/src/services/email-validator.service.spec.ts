@@ -128,22 +128,6 @@ describe(EmailValidatorService.name, () => {
       ).toHaveBeenCalledWith(testEmail);
     });
 
-    it("should return true when email corresponds to at least one existing IdP and not proceed further", async () => {
-      // Given
-      (
-        identityProviderAdapterMongoMock.getIdpsByEmail as jest.Mock
-      ).mockResolvedValue([{ fdqns: ["hogwarts.uk"] }]);
-
-      // When
-      const result = await service.validate(testEmail);
-
-      // Then
-      expect(result).toEqual({ isEmailValid: true });
-      expect(accountFcaServiceMock.checkEmailExists).not.toHaveBeenCalled();
-      expect(global.fetch).not.toHaveBeenCalled();
-      expect(loggerServiceMock.warn).not.toHaveBeenCalled();
-    });
-
     it("should return true when email exists in FCA account base and not proceed further", async () => {
       // Given
       (

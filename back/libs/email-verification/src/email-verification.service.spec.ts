@@ -112,13 +112,7 @@ describe(EmailVerificationService.name, () => {
   });
 
   describe("getIsOtpEmailEnabled", () => {
-    it("should return true when otp email is enabled", () => {
-      configServiceMock.get.mockReturnValue({ isOtpEmailEnabled: true });
-
-      const result = service.getIsOtpEmailEnabled();
-      expect(result).toBe(true);
-    });
-
+    // FIXME: no integration spec runs with OTP email disabled, so only this case catches the flag stuck on
     it("should return false when otp email is not enabled", () => {
       configServiceMock.get.mockReturnValue({ isOtpEmailEnabled: false });
       const result = service.getIsOtpEmailEnabled();

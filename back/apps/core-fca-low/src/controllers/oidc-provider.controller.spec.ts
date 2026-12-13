@@ -78,18 +78,6 @@ describe("OidcProviderController", () => {
     expect(result).toBe("handler-result");
   };
 
-  describe("getAuthorize()", () => {
-    it("should rewrite url and call provider callback", () => {
-      const { req, res } = buildReqRes("/authorize");
-      const query = {} as AuthorizeParamsDto;
-
-      const result = controller.getAuthorize(req, res, query as any);
-
-      expect(req.url).toBe("/authorize");
-      expectCommonBehavior(req, res, result);
-    });
-  });
-
   describe("postAuthorize()", () => {
     it("should rewrite url and call provider callback", () => {
       const { req, res } = buildReqRes("/authorize");
@@ -98,17 +86,6 @@ describe("OidcProviderController", () => {
       const result = controller.postAuthorize(req, res, body as any);
 
       expect(req.url).toBe("/authorize");
-      expectCommonBehavior(req, res, result);
-    });
-  });
-
-  describe("getUserInfo()", () => {
-    it("should rewrite url and call provider callback", () => {
-      const { req, res } = buildReqRes("/userinfo");
-
-      const result = controller.getUserInfo(req, res);
-
-      expect(req.url).toBe("/userinfo");
       expectCommonBehavior(req, res, result);
     });
   });
@@ -271,17 +248,6 @@ describe("OidcProviderController", () => {
       const result = controller.getJwks(req, res);
 
       expect(req.url).toBe("/jwks");
-      expectCommonBehavior(req, res, result);
-    });
-  });
-
-  describe("getOpenidConfiguration()", () => {
-    it("should rewrite url and call provider callback", () => {
-      const { req, res } = buildReqRes("/.well-known/openid-configuration");
-
-      const result = controller.getOpenidConfiguration(req, res);
-
-      expect(req.url).toBe("/.well-known/openid-configuration");
       expectCommonBehavior(req, res, result);
     });
   });

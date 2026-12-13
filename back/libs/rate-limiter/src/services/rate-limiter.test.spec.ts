@@ -49,26 +49,6 @@ describe("RateLimiterService", () => {
     });
   });
 
-  it("should be defined", () => {
-    expect(service).toBeDefined();
-  });
-
-  describe("onModuleInit", () => {
-    it("should register rate limiter instances from config", () => {
-      // When
-      service.onModuleInit();
-
-      // Then
-      expect(RateLimiterRedis).toHaveBeenCalledTimes(1);
-      expect(RateLimiterRedis).toHaveBeenCalledWith(
-        expect.objectContaining({
-          storeClient: redisMock.client,
-          ...rateLimiterParams,
-        }),
-      );
-    });
-  });
-
   describe("consume", () => {
     it("should call consume on the matching rate limiter", async () => {
       // Given

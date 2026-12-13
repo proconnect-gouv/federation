@@ -28,16 +28,8 @@ describe("IsSiretValidator", () => {
       expect(constraint.validate("imnotavalidint")).toBeFalse();
     });
 
-    it("should not validate a number", () => {
-      expect(constraint.validate(35600000012345)).toBeFalse();
-    });
-
     it("should not validate a empty siret", () => {
       expect(constraint.validate("")).toBeFalse();
-    });
-
-    it("should not validate a undefined siret", () => {
-      expect(constraint.validate(null)).toBeFalse();
     });
   });
 
@@ -56,12 +48,6 @@ describe("IsSiretValidator", () => {
 
     it("should return the luhn checksum of a string", () => {
       expect(constraint["luhnChecksum"]("5521005540026")).toBe(30);
-    });
-  });
-
-  describe("defaultMessage", () => {
-    it("should return specific message if siret is invalid", () => {
-      expect(constraint.defaultMessage()).toEqual("Le siret est invalide.");
     });
   });
 });

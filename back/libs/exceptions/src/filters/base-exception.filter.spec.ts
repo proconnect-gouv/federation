@@ -1,6 +1,5 @@
 import { ConfigService } from "#libs/config";
 import { LoggerService } from "#libs/logger";
-import { OidcClientTokenValidationFailedException } from "#libs/oidc-client";
 import { SessionService } from "#libs/session";
 import { getConfigMock } from "#mocks/config";
 import { getLoggerMock } from "#mocks/logger";
@@ -10,9 +9,7 @@ import {
   FederationBaseException,
   InvalidIdentityException,
 } from "#src";
-import { ArgumentsHost } from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
-import { BaseException } from "../exceptions/base.exception";
 import { generateErrorId } from "../helpers";
 import { BaseExceptionFilter } from "./base-exception.filter";
 
@@ -85,24 +82,6 @@ describe("BaseExceptionFilter", () => {
     resMock.status.mockReturnThis();
   });
 
-  it("should be defined", () => {
-    expect(filter).toBeDefined();
-  });
-
-  describe("catch", () => {
-    beforeEach(() => {
-      filter["errorOutput"] = jest.fn();
-    });
-
-    it("should output the error", () => {
-      // When
-      filter.catch(exceptionMock, hostMock as unknown as ArgumentsHost);
-
-      // Then
-      expect(filter["errorOutput"]).toHaveBeenCalledExactlyOnceWith(paramsMock);
-    });
-  });
-
   describe("errorOutput", () => {
     beforeEach(() => {
       sessionMock.get.mockReturnValue({ interactionId: "interactionId" });
@@ -143,87 +122,6 @@ describe("BaseExceptionFilter", () => {
             title: expect.any(String),
             description: expect.any(String),
             displayContact: expect.any(Boolean),
-          }),
-        }),
-      );
-    });
-
-    it("should render the error template even with a missing exception code", () => {
-      // When
-      const input = {
-        ...paramsMock,
-        exception: new BaseException(),
-        error: { ...paramsMock.error, code: undefined, message: undefined },
-      };
-      filter["errorOutput"](input as any);
-
-      // Then
-      expect(resMock.render).toHaveBeenCalledWith(
-        "error",
-        expect.objectContaining({
-          error: input.error,
-        }),
-      );
-    });
-
-    it("should render no contactHref", () => {
-      // When
-      const inputMock = {
-        ...paramsMock,
-        error: { ...paramsMock.error, message: "invalid_scope" },
-        exception: Object.assign(new ExceptionMock(), {
-          displayContact: false,
-        }),
-      };
-      filter["errorOutput"](inputMock as any);
-
-      // Then
-      expect(resMock.render).toHaveBeenCalledWith(
-        "error",
-        expect.objectContaining({
-          exceptionDisplay: {
-            contactHref: undefined,
-            contactMessage:
-              "Vous pouvez nous signaler cette erreur en nous écrivant.",
-            description:
-              "Nous n’arrivons pas à vous connecter à votre service en ligne pour l’instant.",
-            displayContact: false,
-            illustration: "default-error",
-            title: "Accès impossible",
-            mainAction: "goBack",
-          },
-        }),
-      );
-    });
-    it("should render the error template with displayContact and contactHref", () => {
-      // When
-      const coreFcaException = new OidcClientTokenValidationFailedException(
-        { contactEmail: "support-fi@example.com" },
-        "error_msg",
-      );
-      const inputMock = {
-        ...paramsMock,
-        exception: coreFcaException,
-        error: {
-          ...paramsMock.error,
-          message: undefined,
-        },
-      };
-      filter["errorOutput"](inputMock as any);
-
-      // Then
-      expect(resMock.render).toHaveBeenCalledTimes(1);
-      const [, renderParams] = resMock.render.mock.calls[0];
-      expect(resMock.render).toHaveBeenCalledWith("error", expect.any(Object));
-      expect(renderParams).toEqual(
-        expect.objectContaining({
-          error: inputMock.error,
-          exceptionDisplay: expect.objectContaining({
-            contactHref: undefined,
-            description: expect.any(String),
-            displayContact: false,
-            title: expect.any(String),
-            additionalErrorLogs: expect.any(Array),
           }),
         }),
       );

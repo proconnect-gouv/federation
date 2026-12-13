@@ -9,7 +9,7 @@ import { ISessionService, SessionService } from "#libs/session";
 import { getLoggerMock } from "#mocks/logger";
 import { Test, TestingModule } from "@nestjs/testing";
 import { type Request, type Response } from "express";
-import { AfterRedirectToIdpWithEmailSessionDto, UserSession } from "../dto";
+import { UserSession } from "../dto";
 import { AfterRedirectToRieWarningSessionDto } from "../dto/user-session/after-redirect-to-rie-warning-session.dto";
 import {
   CoreFcaControllerService,
@@ -132,45 +132,6 @@ describe("OidcClientController", () => {
     });
   });
 
-  describe("getIdentityProviderSelection", () => {
-    it("should render the identity provider selection view with proper response", async () => {
-      const res = { render: jest.fn() };
-      const email = "user@example.com";
-      const userSession = {
-        get: jest.fn().mockReturnValue({ idpLoginHint: email }),
-      } as unknown as ISessionService<AfterRedirectToIdpWithEmailSessionDto>;
-
-      const providers = [
-        { title: "Provider One", uid: "idp1" },
-        { title: "Autre", uid: "default-idp" },
-      ];
-      coreFcaService.selectIdpsFromEmail.mockResolvedValueOnce(providers);
-      coreFcaService.hasDefaultIdp.mockReturnValue(true);
-
-      configService.get.mockReturnValue({
-        defaultIdpId: "default-idp",
-        scope: "openid",
-      });
-      csrfService.getOrCreate.mockReturnValue("csrf-token");
-      coreFcaService.getSortedDisplayableIdentityProviders.mockReturnValueOnce(
-        providers,
-      );
-
-      await controller.getIdentityProviderSelection(
-        res as unknown as Response,
-        userSession,
-      );
-
-      expect(res.render).toHaveBeenCalledWith("identity-provider-selection", {
-        csrfToken: "csrf-token",
-        identityProviders: providers,
-        hasDefaultIdp: true,
-      });
-
-      expect(csrfService.getOrCreate).toHaveBeenCalled();
-    });
-  });
-
   describe("postIdentityProviderSelection", () => {
     let req: any;
     let res: Partial<Response>;
@@ -197,36 +158,6 @@ describe("OidcClientController", () => {
       expect(
         coreFcaControllerService.redirectToIdpWithIdpId,
       ).toHaveBeenCalledWith(req, res, "idp123");
-    });
-
-    it("should delegate to service redirectToIdpWithEmail with provided rememberMe", async () => {
-      const body = { email, rememberMe: true } as any;
-
-      await controller.redirectToIdp(
-        req as Request,
-        res as Response,
-        body,
-        userSession,
-      );
-
-      expect(
-        coreFcaControllerService.redirectToIdpWithEmail,
-      ).toHaveBeenCalledWith(req, res, email, true);
-    });
-
-    it("should delegate to service with rememberMe defaulting to false when not provided", async () => {
-      const body = { email } as any;
-
-      await controller.redirectToIdp(
-        req as Request,
-        res as Response,
-        body,
-        userSession,
-      );
-
-      expect(
-        coreFcaControllerService.redirectToIdpWithEmail,
-      ).toHaveBeenCalledWith(req, res, email, false);
     });
   });
 

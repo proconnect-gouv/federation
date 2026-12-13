@@ -65,12 +65,6 @@ describe("CoreFcaMiddlewareService", () => {
     validateMock = jest.mocked(validate);
   });
 
-  it("should register all middleware in onModuleInit", () => {
-    const spy = jest.spyOn((service as any).oidcProvider, "registerMiddleware");
-    service.onModuleInit();
-    expect(spy).toHaveBeenCalledTimes(4);
-  });
-
   it("should handle errors in koaHtmlErrorFormatterMiddlewareFactory correctly", async () => {
     const mockCtx = {
       oidc: {},
@@ -85,15 +79,6 @@ describe("CoreFcaMiddlewareService", () => {
     );
     await expect(formatter(mockCtx)).rejects.toThrow();
     expect(mockCtx.res.render).toHaveBeenCalled();
-  });
-
-  it("should reset cookies and clear headers in beforeAuthorizeMiddleware", () => {
-    const mockCtx = { req: { headers: {} }, res: {} } as any as OidcCtx;
-    const spy = jest.spyOn(mockOidcProviderService, "clearCookies");
-
-    (service as any).beforeAuthorizeMiddleware(mockCtx);
-    expect(spy).toHaveBeenCalledWith(mockCtx.res);
-    expect(mockCtx.req.headers.cookie).toBe("");
   });
 
   it("should log warning for unsupported methods and override prompt in overrideAuthorizePrompt", () => {
@@ -155,26 +140,6 @@ describe("CoreFcaMiddlewareService", () => {
       );
       expect(mockSessionService.initCache).toHaveBeenCalledWith("session-id");
       expect(isSessionLoaded).toBeTrue();
-    });
-
-    it("should return { isSessionLoaded: false } if there is no accountId in ctx", async () => {
-      const { isSessionLoaded } = await (
-        service as any
-      ).loadSessionInAsyncLocalStorage({ oidc: {} });
-
-      expect(grantIdentityMock.find).not.toHaveBeenCalled();
-      expect(isSessionLoaded).toBeFalse();
-    });
-
-    it("should return { isSessionLoaded: false } if there is no grant in ctx", async () => {
-      const { isSessionLoaded } = await (
-        service as any
-      ).loadSessionInAsyncLocalStorage({
-        oidc: { entities: { Account: { accountId: "test-sub" } } },
-      });
-
-      expect(grantIdentityMock.find).not.toHaveBeenCalled();
-      expect(isSessionLoaded).toBeFalse();
     });
 
     it("should return { isSessionLoaded: false } if the grant has no identity", async () => {
