@@ -5,6 +5,7 @@ import MockRedis from "ioredis-mock";
 import { get } from "lodash";
 import { MongoClient, type UpdateFilter } from "mongodb";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
+import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import type { Transport } from "nodemailer";
 import pino from "pino";
@@ -39,6 +40,7 @@ import {
 
 export const COMMUNE_DE_CLAMART_SIRET = "21920023500014";
 
+type BenchMongo = { getUri(): string; stop(): Promise<unknown> };
 type BusinessEvent = { event: string; [key: string]: unknown };
 type IdentityProviderDocument =
   (typeof identityProviders)[keyof typeof identityProviders];
@@ -87,9 +89,7 @@ class TestingBenchBuilder {
     //   at Connection.sendCommand (node_modules/mongodb/src/cmap/connection.ts:559:17)
     //   ...
     // see https://www.mongodb.com/docs/v8.0/changeStreams/#availability
-    const mongo = await MongoMemoryReplSet.create({
-      replSet: { count: 1 },
-    });
+    const mongo = await benchMongo(process.env.TESTING_BENCH_MONGO_URI);
     let app: NestExpressApplication | undefined;
     try {
       if (this.#withDevelopmentSeed) await insertDevelopmentData(mongo);
@@ -163,6 +163,28 @@ class TestingBenchBuilder {
   }
 }
 
+async function benchMongo(sharedUri?: string): Promise<BenchMongo> {
+  if (!sharedUri) {
+    const replSet = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
+    return { getUri: () => replSet.getUri(), stop: () => replSet.stop() };
+  }
+  const url = new URL(sharedUri);
+  url.pathname = randomUUID();
+  const uri = url.href;
+  return {
+    getUri: () => uri,
+    async stop() {
+      const client = await MongoClient.connect(uri);
+      try {
+        const collections = await client.db().collections();
+        await Promise.all(collections.map((collection) => collection.drop()));
+      } finally {
+        await client.close();
+      }
+    },
+  };
+}
+
 function captureBusinessEvents(logger: LoggerService, events: BusinessEvent[]) {
   const stream = logger["pino"][pino.symbols.streamSym];
   const write = stream.write.bind(stream);
@@ -199,7 +221,7 @@ function mailCapture(mails: SentMail[]): Transport {
 }
 
 // The app warms its provider and client caches on init, so the seed goes in first.
-async function insertDevelopmentData(mongo: MongoMemoryReplSet) {
+async function insertDevelopmentData(mongo: BenchMongo) {
   const client = await MongoClient.connect(mongo.getUri());
   try {
     const db = client.db();
@@ -213,7 +235,7 @@ async function insertDevelopmentData(mongo: MongoMemoryReplSet) {
 }
 
 async function insertDocuments(
-  mongo: MongoMemoryReplSet,
+  mongo: BenchMongo,
   collection: string,
   documents: object[],
 ) {
@@ -237,7 +259,7 @@ export class TestingBench {
 
   constructor(
     readonly app: NestExpressApplication,
-    readonly mongo: MongoMemoryReplSet,
+    readonly mongo: BenchMongo,
     readonly redis: Redis,
     readonly events: BusinessEvent[],
     readonly mails: SentMail[],

@@ -1,7 +1,10 @@
 import type { Config } from "jest";
+import "mongodb-memory-server";
 import { compilerOptions } from "./tsconfig.json";
 
 const config: Config = {
+  globalSetup: "./jest-global-setup.ts",
+  globalTeardown: "./jest-global-teardown.ts",
   setupFiles: ["./jest-setup-file.ts"],
   setupFilesAfterEnv: ["jest-extended/all"],
   coverageProvider: "babel",
