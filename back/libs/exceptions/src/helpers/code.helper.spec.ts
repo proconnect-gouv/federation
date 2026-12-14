@@ -1,9 +1,5 @@
 import { addLeadingZeros, getCode } from "./code.helper";
 
-jest.mock("uuid", () => ({
-  v4: jest.fn(() => "mocked-uuid"),
-}));
-
 describe("getCode", () => {
   it("should return the correct value for 1 digit code and 1 digit scope", () => {
     // Given
