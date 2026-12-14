@@ -8,8 +8,7 @@ import {
   spCallback,
 } from "#testing";
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
-import { setTimeout } from "node:timers/promises";
+import { describe, it, mock } from "node:test";
 
 describe("GET /api/v2/authorize", () => {
   for (const row of [
@@ -228,7 +227,9 @@ describe("GET /api/v2/authorize", () => {
     const token = await serviceProvider.token(signedIn.code);
     const idToken = jwtPayload(token.body.id_token);
     const spAuthTime = idToken.auth_time;
-    await setTimeout(1100);
+    mock.timers.enable({ apis: ["Date"], now: Date.now() + 1100 });
+    // `_clock` is never read: `using` only resets the mocked Date when this test ends.
+    using _clock = mock.timers;
     // Et que je navigue sur la page fournisseur de service "second FS"
     const serviceProvider2 = bench.visitServiceProvider(
       {
@@ -284,7 +285,9 @@ describe("GET /api/v2/authorize", () => {
     assert.equal(userinfo.status, 200);
     // l'auth_time est en secondes : 2 secondes d'attente garantissent un écart supérieur à 1 seconde
     // Et que j'attends 2 secondes
-    await setTimeout(2000);
+    mock.timers.enable({ apis: ["Date"], now: Date.now() + 2000 });
+    // `_clock` is never read: `using` only resets the mocked Date when this test ends.
+    using _clock = mock.timers;
     // Et que je navigue sur la page fournisseur de service "second FS"
     const serviceProvider2 = bench.visitServiceProvider(
       {
