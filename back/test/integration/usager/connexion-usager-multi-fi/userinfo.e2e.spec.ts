@@ -25,11 +25,35 @@ const integ01IdentityProvider = (name: string, title: string, alg: string) => {
 };
 
 describe("GET /api/v2/userinfo", () => {
-  for (const idp of [
-    // Migrated from https://github.com/proconnect-gouv/federation/blob/8835f4a5523598314f2bf01d1e45d8ee03574527/quality/cypress/integration/usager/connexion-usager-multi-fi.feature#L4-L32
-    integ01IdentityProvider("fia1v2", "Identity Provider 1 - HS256", "HS256"),
-    // Migrated from https://github.com/proconnect-gouv/federation/blob/8835f4a5523598314f2bf01d1e45d8ee03574527/quality/cypress/integration/usager/connexion-usager-multi-fi.feature#L4-L33
-    integ01IdentityProvider("fia2v2", "Identity Provider 2 - ES256", "ES256"),
+  for (const { idp, titles } of [
+    {
+      // Migrated from https://github.com/proconnect-gouv/federation/blob/8835f4a5523598314f2bf01d1e45d8ee03574527/quality/cypress/integration/usager/connexion-usager-multi-fi.feature#L4-L32
+      idp: integ01IdentityProvider(
+        "fia1v2",
+        "Identity Provider 1 - HS256",
+        "HS256",
+      ),
+      titles: [
+        "Identity Provider 1 - eIDAS faible - ES256",
+        "Identity Provider 1 - HS256",
+        "Identity Provider 2 - eIDAS faible - RS256",
+        "Autre (via ProConnect Identité)",
+      ],
+    },
+    {
+      // Migrated from https://github.com/proconnect-gouv/federation/blob/8835f4a5523598314f2bf01d1e45d8ee03574527/quality/cypress/integration/usager/connexion-usager-multi-fi.feature#L4-L33
+      idp: integ01IdentityProvider(
+        "fia2v2",
+        "Identity Provider 2 - ES256",
+        "ES256",
+      ),
+      titles: [
+        "Identity Provider 1 - eIDAS faible - ES256",
+        "Identity Provider 2 - eIDAS faible - RS256",
+        "Identity Provider 2 - ES256",
+        "Autre (via ProConnect Identité)",
+      ],
+    },
   ]) {
     it(`Connexion d'un usager au FI ${idp.title}`, async () => {
       await using bench = await TestingBench.create()
@@ -55,6 +79,10 @@ describe("GET /api/v2/userinfo", () => {
       );
       assert.equal(page.status, 200);
       assert.equal(pagePath(page), "/api/v2/identity-provider-selection");
+      assert.deepEqual(
+        identityProviderChoices(page.text).map(({ title }) => title),
+        titles,
+      );
       // Alors le bouton "Continuer" est "désactivé"
       // Quand je clique sur le fournisseur d'identité "<idpLabel>"
       const choice = identityProviderChoices(page.text).find(
