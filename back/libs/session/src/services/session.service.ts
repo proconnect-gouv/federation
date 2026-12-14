@@ -21,9 +21,9 @@ export class SessionService {
    *
    * Usual methods to get and set data in session
    */
-  get<T>(moduleName?: string): T;
+  get<T>(moduleName: string): T;
   get<T>(moduleName: string, key: keyof T): T[keyof T];
-  get<T>(moduleName?: string, key?: keyof T): T | T[keyof T] {
+  get<T>(moduleName: string, key?: keyof T): T | T[keyof T] {
     return this.localStorage.get<T>(moduleName, key);
   }
 
