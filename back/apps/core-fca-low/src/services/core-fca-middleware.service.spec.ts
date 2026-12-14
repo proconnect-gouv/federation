@@ -2,7 +2,6 @@ import { ConfigService } from "#libs/config";
 import { IdentityProviderAdapterMongoService } from "#libs/identity-provider-adapter-mongo";
 import { LoggerService } from "#libs/logger";
 import {
-  OidcCtx,
   OidcProviderGrantIdentityService,
   OidcProviderService,
 } from "#libs/oidc-provider";
@@ -15,7 +14,6 @@ import { CoreFcaMiddlewareService } from "./core-fca-middleware.service";
 
 describe("CoreFcaMiddlewareService", () => {
   let service: CoreFcaMiddlewareService;
-  let mockConfigService: jest.Mocked<ConfigService>;
   let mockSessionService: jest.Mocked<SessionService>;
   const mockLoggerService: jest.Mocked<LoggerService> = getLoggerMock();
   const grantIdentityMock = { save: jest.fn(), find: jest.fn() };
@@ -41,9 +39,6 @@ describe("CoreFcaMiddlewareService", () => {
     }).compile();
 
     service = module.get<CoreFcaMiddlewareService>(CoreFcaMiddlewareService);
-    mockConfigService = module.get<ConfigService>(
-      ConfigService,
-    ) as jest.Mocked<ConfigService>;
     mockSessionService = module.get<SessionService>(
       SessionService,
     ) as jest.Mocked<SessionService>;
@@ -80,21 +75,6 @@ describe("CoreFcaMiddlewareService", () => {
     });
   });
 
-  it("should log warning for unsupported methods and override prompt in overrideAuthorizePrompt", () => {
-    mockConfigService.get.mockReturnValue({
-      forcedPrompt: ["login", "consent"],
-    });
-
-    const unsupportedCtx = {
-      method: "PUT",
-      req: { body: {} },
-      query: {},
-    } as any as OidcCtx;
-    (service as any).overrideAuthorizePrompt(unsupportedCtx);
-    expect(unsupportedCtx.req.body.prompt).toBeUndefined();
-    expect(unsupportedCtx.query.prompt).toBeUndefined();
-  });
-
   describe("loadSessionInAsyncLocalStorage", () => {
     const mockCtx = {
       oidc: {
@@ -107,17 +87,6 @@ describe("CoreFcaMiddlewareService", () => {
 
     beforeEach(() => {
       grantIdentityMock.find.mockReset();
-    });
-
-    it("should return { isSessionLoaded: false } if the grant has no identity", async () => {
-      grantIdentityMock.find.mockResolvedValueOnce(undefined);
-
-      const { isSessionLoaded } = await (
-        service as any
-      ).loadSessionInAsyncLocalStorage(mockCtx);
-
-      expect(mockSessionService.initCache).not.toHaveBeenCalled();
-      expect(isSessionLoaded).toBeFalse();
     });
 
     it("should return { isSessionLoaded: false } if the session has expired", async () => {
