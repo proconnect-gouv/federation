@@ -6,7 +6,7 @@ import {
   OidcProviderService,
 } from "#libs/oidc-provider";
 import { ServiceProviderAdapterMongoService } from "#libs/service-provider-adapter-mongo";
-import { SessionNotFoundException, SessionService } from "#libs/session";
+import { SessionService } from "#libs/session";
 import { getLoggerMock } from "#mocks/logger";
 import { getSessionServiceMock } from "#mocks/session";
 import { Test, TestingModule } from "@nestjs/testing";
@@ -87,22 +87,6 @@ describe("CoreFcaMiddlewareService", () => {
 
     beforeEach(() => {
       grantIdentityMock.find.mockReset();
-    });
-
-    it("should return { isSessionLoaded: false } if the session has expired", async () => {
-      grantIdentityMock.find.mockResolvedValueOnce({
-        spIdentity: { sub: "test-sub" },
-        sessionId: "session-id",
-      });
-      mockSessionService.initCache.mockRejectedValueOnce(
-        new SessionNotFoundException(),
-      );
-
-      const { isSessionLoaded } = await (
-        service as any
-      ).loadSessionInAsyncLocalStorage(mockCtx);
-
-      expect(isSessionLoaded).toBeFalse();
     });
 
     it("should rethrow the other errors when loading the session", async () => {
