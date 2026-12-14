@@ -2,7 +2,6 @@ import { ConfigService } from "#libs/config";
 import { Injectable } from "@nestjs/common";
 import { Request, Response } from "express";
 import { SessionConfig } from "../dto";
-import { SessionBadCookieException } from "../exceptions";
 
 @Injectable()
 export class SessionCookiesService {
@@ -11,13 +10,7 @@ export class SessionCookiesService {
   get(req: Request): string | undefined {
     const { sessionCookieName } = this.config.get<SessionConfig>("Session");
 
-    const sessionId = req.signedCookies[sessionCookieName];
-
-    if (sessionId && typeof sessionId !== "string") {
-      throw new SessionBadCookieException();
-    }
-
-    return sessionId;
+    return req.signedCookies[sessionCookieName];
   }
 
   set(res: Response, sessionId: string): void {
