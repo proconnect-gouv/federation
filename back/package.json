@@ -117,7 +117,7 @@
     "@types/express": "^5.0.6",
     "@types/express-session": "^1.19.0",
     "@types/jest": "^29.5.4",
-    "@types/lodash": "^4.17.24",
+    "@types/lodash": "^4.17.28",
     "@types/node": "^22.5.5",
     "@types/nodemailer": "^8.0.1",
     "@types/oidc-provider": "^8.8.1",
