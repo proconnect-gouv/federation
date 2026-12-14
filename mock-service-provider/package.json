@@ -23,7 +23,7 @@
   "devDependencies": {
     "@tsconfig/strictest": "^2.0.9",
     "@types/express": "^5.0.6",
-    "@types/express-session": "^1.18.1",
+    "@types/express-session": "^1.19.0",
     "@types/ejs": "^3.1.5",
     "@types/lodash-es": "^4.17.12",
     "@types/node": "^24.13.6",
