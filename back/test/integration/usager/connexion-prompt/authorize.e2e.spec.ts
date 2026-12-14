@@ -3,6 +3,7 @@ import {
   MOCK_SP_QUERY,
   TestingBench,
   callbackParams,
+  jwtPayload,
   spCallback,
 } from "#testing";
 import assert from "node:assert/strict";
@@ -48,6 +49,10 @@ describe("GET /api/v2/authorize", () => {
     assert.equal(
       spCallback(interaction2.response.headers.location).redirectUri,
       serviceProviders.mock_sp2.redirect_uris[0],
+    );
+    assert.equal(
+      callbackParams(interaction2.response.headers.location).get("error"),
+      null,
     );
     // Et je suis connecté au fournisseur de service
     const token2 = await serviceProvider2.token(
@@ -115,6 +120,46 @@ describe("GET /api/v2/authorize", () => {
     assert.equal(
       callbackParams(response.headers.location).get("error_description"),
       "unsupported prompt value requested",
+    );
+  });
+
+  it("Sans prompt, le fournisseur de service reçoit l'auth_time de l'authentification", async () => {
+    await using bench = await TestingBench.create()
+      .withDevelopmentSeed()
+      .start();
+    const serviceProvider = bench.visitServiceProvider();
+    const interaction = await serviceProvider.clickProConnect();
+    const identityProvider =
+      await interaction.continueWithEmail("test@fia1.fr");
+    const signedIn = await identityProvider.authenticate();
+    const token = await serviceProvider.token(signedIn.code);
+    assert.deepEqual(
+      {
+        authTimeType: typeof jwtPayload(token.body.id_token).auth_time,
+        status: token.status,
+      },
+      { authTimeType: "number", status: 200 },
+    );
+  });
+});
+
+describe("POST /api/v2/authorize", () => {
+  it("Sans prompt, le fournisseur de service reçoit l'auth_time de l'authentification", async () => {
+    await using bench = await TestingBench.create()
+      .withDevelopmentSeed()
+      .start();
+    const serviceProvider = bench.visitServiceProvider();
+    const interaction = await serviceProvider.submitProConnect();
+    const identityProvider =
+      await interaction.continueWithEmail("test@fia1.fr");
+    const signedIn = await identityProvider.authenticate();
+    const token = await serviceProvider.token(signedIn.code);
+    assert.deepEqual(
+      {
+        authTimeType: typeof jwtPayload(token.body.id_token).auth_time,
+        status: token.status,
+      },
+      { authTimeType: "number", status: 200 },
     );
   });
 });

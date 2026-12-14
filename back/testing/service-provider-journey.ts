@@ -154,6 +154,15 @@ export class AtServiceProvider {
     return { endSession, response };
   }
 
+  async submitProConnect() {
+    const response = await submitForm({
+      agent: this.agent,
+      body: authorizeQuery(this.query),
+      path: "/api/v2/authorize",
+    });
+    return new AtInteraction(this.agent, response);
+  }
+
   token(code: string, extra: Record<string, string> = {}) {
     return this.agent
       .post("/api/v2/token")
