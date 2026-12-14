@@ -1,61 +1,15 @@
-import { HttpStatus } from "@nestjs/common";
-import ejs from "ejs";
-import fs from "fs";
-import glob from "glob";
-import { format } from "prettier";
-import { BaseException } from "../../exceptions";
-import { ExceptionClass } from "../../types";
-import MarkdownGenerator from "./markdown-generator";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import Runner from "./runner";
 
-const mockedFormat = jest.mocked(format);
-
-jest.mock("fs");
-jest.mock("console");
-jest.mock("ejs");
-jest.mock("prettier", () => ({
-  format: jest.fn().mockResolvedValue(""),
-}));
-jest.mock("./markdown-generator");
-
 describe("Runner", () => {
-  beforeEach(() => {
-    jest.resetAllMocks();
-    jest.restoreAllMocks();
-  });
-
-  const path = "/my/file/is/here.exception.ts";
-  describe("extractException", () => {
-    it("should return the path of the exception and the Class extending BaseException from a module", () => {
-      // Given
-      const MockAbstractFunction = jest.fn();
-      class MockException extends BaseException {}
-      const module = {
-        MockException,
-        MockAbstractFunction,
-      } as unknown as ExceptionClass;
-      // When
-      const result = Runner.extractException({ path, module });
-      // Then
-      expect(result).toStrictEqual({
-        path,
-        Exception: MockException,
-      });
-    });
-
-    it("should return undefined if no exception is found in module", () => {
-      // Given
-      const MockAbstractFunction = jest.fn();
-      const module = {
-        MockAbstractFunction,
-      } as unknown as ExceptionClass;
-      // When
-      const result = Runner.extractException({ path, module });
-      // Then
-      expect(result).not.toBeDefined();
-    });
-  });
-
   describe("hasValidString", () => {
     it("should return true if param is a valid string", () => {
       // Given
@@ -102,308 +56,138 @@ describe("Runner", () => {
     });
   });
 
-  describe("hasValidException", () => {
-    it("should return true if param is positive number", () => {
-      // Given
-      const paramMock = {
-        hasValidScope: true,
-        hasValidCode: true,
-        hasValidHttpStatusCode: true,
-        hasValidError: true,
-        hasValidErrorDescription: true,
-      };
-
-      // When
-      const result = Runner.hasValidException(paramMock);
-
-      // Then
-      expect(result).toStrictEqual(true);
-    });
-
-    it("should return false if hasValidScope is false", () => {
-      // Given
-      const paramMock = {
-        hasValidScope: false,
-        hasValidCode: true,
-        hasValidHttpStatusCode: true,
-        hasValidError: true,
-        hasValidErrorDescription: true,
-      };
-
-      // When
-      const result = Runner.hasValidException(paramMock);
-
-      // Then
-      expect(result).toStrictEqual(false);
-    });
-
-    it("should return false if hasValidCode is false", () => {
-      // Given
-      const paramMock = {
-        hasValidScope: true,
-        hasValidCode: false,
-        hasValidHttpStatusCode: true,
-        hasValidError: true,
-        hasValidErrorDescription: true,
-      };
-
-      // When
-      const result = Runner.hasValidException(paramMock);
-
-      // Then
-      expect(result).toStrictEqual(false);
-    });
-
-    it("should return false if hasValidHttpStatusCode is false", () => {
-      // Given
-      const paramMock = {
-        hasValidScope: true,
-        hasValidCode: true,
-        hasValidHttpStatusCode: false,
-        hasValidError: true,
-        hasValidErrorDescription: true,
-      };
-
-      // When
-      const result = Runner.hasValidException(paramMock);
-
-      // Then
-      expect(result).toStrictEqual(false);
-    });
-  });
-
-  describe("hasValidNumber", () => {
-    it("should return true if param is positive number", () => {
-      // Given
-      const paramMock = 2;
-
-      // When
-      const result = Runner.hasValidNumber(paramMock);
-
-      // Then
-      expect(result).toStrictEqual(true);
-    });
-    it("should return false if param is a negative number", () => {
-      // Given
-      const paramMock = -1;
-
-      // When
-      const result = Runner.hasValidNumber(paramMock);
-
-      // Then
-      expect(result).toStrictEqual(false);
-    });
-  });
-
-  describe("inflateException", () => {
-    it("should return null if Exception has invalid scope and/or code", () => {
-      // Given
-      const expected = null;
-      // When
-      class MockException extends BaseException {}
-      const result = Runner.inflateException({
-        path,
-        Exception: MockException,
-      });
-      // Then
-      expect(result).toStrictEqual(expected);
-    });
-
-    it("should return the path of the error, the class of Error if Exception has valid SCOPE and CODE", () => {
-      // When
-      class MockException extends BaseException {
-        public code = 1;
-        public scope = 1;
-        public error = "error";
-        public error_description = "error description";
-        public http_status_code = HttpStatus.INTERNAL_SERVER_ERROR;
-      }
-      const result = Runner.inflateException({
-        path,
-        Exception: MockException,
-      });
-      // Then
-      expect(result).toStrictEqual({
-        path,
-        Exception: MockException,
-      });
-    });
-
-    it("should return the path and class even if SCOPE = 0 and CODE = 0", () => {
-      // When
-      class MockException extends BaseException {
-        public code = 0;
-        public scope = 0;
-        public error = "error";
-        public error_description = "error description";
-        public http_status_code = HttpStatus.INTERNAL_SERVER_ERROR;
-      }
-      const result = Runner.inflateException({
-        path,
-        Exception: MockException,
-      });
-      // Then
-      expect(result).toStrictEqual({
-        path,
-        Exception: MockException,
-      });
-    });
-  });
-
   describe("renderFile", () => {
-    // Given
-    const file = "none.file";
-    const dataMock = [];
-    const renderFileResult = [Symbol("renderFileResult")];
-
-    const renderFileMockErrorImplementation = (
-      _a: string,
-      _b: unknown,
-      callback,
-    ) => callback("error");
-
-    const renderFileMockSuccesImplementation = (
-      _a: string,
-      _b: unknown,
-      callback,
-    ) => callback(null, renderFileResult);
-
-    it("should reject the promise caused by invalid params", async () => {
-      // Given
-      jest
-        .spyOn(ejs, "renderFile")
-        .mockImplementationOnce(renderFileMockErrorImplementation);
-      // Then
-      await expect(Runner.renderFile(file, dataMock)).rejects.toEqual("error");
-    });
-    it("should return result from ejs renderFile", async () => {
-      // Given
-      jest
-        .spyOn(ejs, "renderFile")
-        .mockImplementationOnce(renderFileMockSuccesImplementation);
-      // When
-      const result = await Runner.renderFile(file, dataMock);
-      // Then
-      expect(result).toEqual(renderFileResult);
-    });
-  });
-
-  describe("loadExceptions", () => {
-    it("should return an array of instances of ExceptionDocumentationInterface", async () => {
-      // Given
-      const paths = [
-        "libs/exceptions/src/cli/export-exceptions/fixtures/module.exception.fixture",
-        "libs/exceptions/src/cli/export-exceptions/fixtures/module-2.exception.fixture",
-      ];
-
-      // When
-      const result = await Runner.loadExceptions(paths);
-      // Then
-      expect(result).toStrictEqual([
-        {
-          scope: 1,
-          code: 2,
-          http_status_code: 500,
-          errorCode: "010002",
-          exception: "ImportFixture",
-          path: paths[0],
-          error: "error",
-          error_description: "error description",
-        },
-        {
-          scope: 2,
-          code: 2,
-          http_status_code: 500,
-          errorCode: "020002",
-          exception: "ImportFixture2",
-          path: paths[1],
-          error: "error",
-          error_description: "error description",
-        },
-      ]);
-    });
-  });
-
-  describe("getExceptionsFilesPath", () => {
-    it("should call return glob.sync result", () => {
-      // Given
-      jest
-        .spyOn(glob, "sync")
-        .mockReturnValue(["/my/file/is/here.exception.ts"]);
-      const pattern = "/**/*.exception.ts";
-      // When
-      const result = Runner.getExceptionsFilesPath(["/"], pattern);
-      // Then
-
-      expect(result).toEqual(["/my/file/is/here.exception.ts"]);
+    it("should reject when the template file does not exist", async () => {
+      await expect(
+        Runner.renderFile(join(__dirname, "view/missing.ejs"), {}),
+      ).rejects.toMatchObject({ code: "ENOENT" });
     });
   });
 
   describe("run", () => {
-    // Given
-    const getExceptionsFilesPathResult = [];
-    const loadExceptionsResult = [{ scope: 2 }, { scope: 4 }, { scope: 6 }];
-    const markdownGenerateResult = [];
-    const renderFileResult = "";
-    const generatorSpy = jest.spyOn(MarkdownGenerator, "generate");
+    const initialCwd = process.cwd();
+    let workdir: string;
 
     beforeEach(() => {
-      generatorSpy.mockImplementation(() => markdownGenerateResult);
-      mockedFormat.mockResolvedValue(renderFileResult);
-      jest.spyOn(fs, "writeFileSync").mockImplementation(() => {});
+      workdir = mkdtempSync(join(tmpdir(), "export-exceptions-"));
+      mkdirSync(join(workdir, "_doc"));
+      process.chdir(workdir);
       jest.spyOn(console, "log").mockImplementation(() => {});
-
-      Runner.renderFile = jest.fn().mockResolvedValue(renderFileResult);
-      Runner.loadExceptions = jest.fn().mockResolvedValue(loadExceptionsResult);
-      Runner.getExceptionsFilesPath = jest
-        .fn()
-        .mockImplementation(() => getExceptionsFilesPathResult);
     });
 
-    it("should call loadExceptions with getExceptionsFilesPath result", async () => {
-      // When
-      await Runner.run();
-      // Then
-      expect(Runner.loadExceptions).toHaveBeenCalledTimes(1);
-      expect(Runner.loadExceptions).toHaveBeenCalledWith(
-        getExceptionsFilesPathResult,
+    afterEach(() => {
+      jest.restoreAllMocks();
+      process.chdir(initialCwd);
+      rmSync(workdir, { recursive: true });
+    });
+
+    const writeExceptionModule = (path: string, source: string) => {
+      const baseException = join(__dirname, "../../exceptions/base.exception");
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(
+        path,
+        `import { BaseException } from ${JSON.stringify(baseException)};\n${source}`,
       );
-    });
+    };
 
-    it("should call generate with loadExceptions result", async () => {
-      // When
-      await Runner.run();
-      // Then
-      expect(generatorSpy).toHaveBeenCalledTimes(1);
-      expect(generatorSpy).toHaveBeenNthCalledWith(1, [
-        { scope: 2 },
-        { scope: 6 },
-      ]);
-    });
-
-    it("should call renderFile with generate result", async () => {
+    it("should document the valid exceptions of libs and apps in _doc/erreurs.md", async () => {
       // Given
-      const projectRootPath = "../";
-      // When
-      await Runner.run();
-      // Then
-      expect(Runner.renderFile).toHaveBeenCalledTimes(1);
-      expect(Runner.renderFile).toHaveBeenNthCalledWith(1, expect.any(String), {
-        markdown: markdownGenerateResult,
-        projectRootPath,
-        title: "Codes d’erreur généraux",
-      });
-    });
-
-    it("should call fs.writeFileSync with renderFile result", async () => {
-      // When
-      await Runner.run();
-      // Then
-      expect(fs.writeFileSync).toHaveBeenCalledTimes(1);
-      expect(fs.writeFileSync).toHaveBeenCalledWith(
-        "_doc/erreurs.md",
-        renderFileResult,
+      writeExceptionModule(
+        "libs/alpha/alpha-late.exception.ts",
+        `export const ALPHA_HINT = "exported before the exception";
+export class AlphaLateException extends BaseException {
+  public code = 2;
+  public error = "alpha_late";
+  public error_description = "alpha failed late";
+  public http_status_code = 400;
+  public scope = 1;
+}`,
       );
+      writeExceptionModule(
+        "libs/alpha/alpha-early.exception.ts",
+        `export class AlphaEarlyException extends BaseException {
+  public code = 1;
+  public error = "alpha_early";
+  public error_description = "alpha failed early";
+  public scope = 1;
+}`,
+      );
+      writeExceptionModule(
+        "apps/zero/zero.exception.ts",
+        `export class ZeroException extends BaseException {
+  public code = 0;
+  public error = "zero_error";
+  public error_description = "zero failed";
+  public scope = 0;
+}`,
+      );
+      writeExceptionModule(
+        "libs/oidc-runtime/runtime.exception.ts",
+        `export class OidcRuntimeException extends BaseException {
+  public code = 1;
+  public error = "runtime_error";
+  public error_description = "runtime failed";
+  public scope = 4;
+}`,
+      );
+      writeExceptionModule(
+        "libs/alpha/look-alike.exception.ts",
+        `export class LookAlikeException {
+  public code = 9;
+  public error = "look_alike";
+  public error_description = "not a BaseException";
+  public http_status_code = 500;
+  public scope = 1;
+}`,
+      );
+      writeExceptionModule(
+        "libs/alpha/negative-scope.exception.ts",
+        `export class NegativeScopeException extends BaseException {
+  public code = 3;
+  public scope = -1;
+}`,
+      );
+      writeExceptionModule(
+        "libs/alpha/missing-code.exception.ts",
+        `export class MissingCodeException extends BaseException {
+  public code = null;
+  public scope = 1;
+}`,
+      );
+      writeExceptionModule(
+        "libs/alpha/unknown-status.exception.ts",
+        `export class UnknownStatusException extends BaseException {
+  public code = 4;
+  public http_status_code = 999;
+  public scope = 1;
+}`,
+      );
+
+      // When
+      await Runner.run();
+
+      // Then
+      expect({
+        doc: readFileSync(join(workdir, "_doc/erreurs.md"), "utf8"),
+        logs: jest.mocked(console.log).mock.calls,
+      }).toStrictEqual({
+        doc: `# Codes d’erreur généraux
+
+## @fc/zero
+
+| Code d'erreur                                   | Classe                                          | Code HTTP | error      | error_description |
+| ----------------------------------------------- | ----------------------------------------------- | --------- | ---------- | ----------------- |
+| [<b>000000</b>](../apps/zero/zero.exception.ts) | [ZeroException](../apps/zero/zero.exception.ts) | 500       | zero_error | zero failed       |
+
+## @fc/alpha
+
+| Code d'erreur                                           | Classe                                                        | Code HTTP | error       | error_description  |
+| ------------------------------------------------------- | ------------------------------------------------------------- | --------- | ----------- | ------------------ |
+| [<b>010001</b>](../libs/alpha/alpha-early.exception.ts) | [AlphaEarlyException](../libs/alpha/alpha-early.exception.ts) | 500       | alpha_early | alpha failed early |
+| [<b>010002</b>](../libs/alpha/alpha-late.exception.ts)  | [AlphaLateException](../libs/alpha/alpha-late.exception.ts)   | 400       | alpha_late  | alpha failed late  |
+`,
+        logs: [["Generating documentation for exceptions..."]],
+      });
     });
   });
 });
