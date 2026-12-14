@@ -14,6 +14,7 @@ import request, { type Agent } from "supertest";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { Test } from "@nestjs/testing";
 
+import { ApiEntrepriseClientService } from "#libs/api-entreprise";
 import { NestJsDependencyInjectionWrapper } from "#libs/common";
 import { IdentityProviderAdapterMongoService } from "#libs/identity-provider-adapter-mongo";
 import { LoggerService } from "#libs/logger";
@@ -49,6 +50,7 @@ type ServiceProviderDocument =
   (typeof serviceProviders)[keyof typeof serviceProviders];
 
 class TestingBenchBuilder {
+  #apiEntrepriseEstablishments: Record<string, object> | undefined;
   #defaultIdpId = TEST_CONFIG.App.defaultIdpId;
   #identityProviderAccount: IdentityProviderAccount = {
     siret: COMMUNE_DE_CLAMART_SIRET,
@@ -56,6 +58,11 @@ class TestingBenchBuilder {
   #identityProviders: IdentityProviderDocument[] = [];
   #serviceProviders: ServiceProviderDocument[] = [];
   #withDevelopmentSeed = false;
+
+  withApiEntreprise(establishments: Record<string, object>) {
+    this.#apiEntrepriseEstablishments = establishments;
+    return this;
+  }
 
   withDevelopmentSeed() {
     this.#withDevelopmentSeed = true;
@@ -104,6 +111,10 @@ class TestingBenchBuilder {
       const configService = {
         configuration: {
           ...TEST_CONFIG,
+          ApiEntreprise: {
+            ...TEST_CONFIG.ApiEntreprise,
+            shouldMockApi: !this.#apiEntrepriseEstablishments,
+          },
           App: { ...TEST_CONFIG.App, defaultIdpId: this.#defaultIdpId },
           Mailer: { ...TEST_CONFIG.Mailer, smtpUrl: mailCapture(mails) },
           Mongoose: {
@@ -147,6 +158,10 @@ class TestingBenchBuilder {
       await app.init();
 
       captureBusinessEvents(app.get(LoggerService), events);
+      if (this.#apiEntrepriseEstablishments)
+        app.get(ApiEntrepriseClientService).fetch = apiEntrepriseFake(
+          this.#apiEntrepriseEstablishments,
+        );
       app.get(OidcClientService).fetch = new IdentityProvidersMock(
         [...Object.values(identityProviders), ...this.#identityProviders],
         this.#identityProviderAccount,
@@ -182,6 +197,30 @@ async function benchMongo(sharedUri?: string): Promise<BenchMongo> {
         await client.close();
       }
     },
+  };
+}
+
+function apiEntrepriseFake(
+  establishments: Record<string, object>,
+): typeof fetch {
+  const { baseUrl, organizationSiret, token } = TEST_CONFIG.ApiEntreprise;
+  return async (input) => {
+    const request = new Request(input);
+    const url = new URL(request.url);
+    const siret = url.pathname.match(
+      /^\/v3\/insee\/sirene\/etablissements\/(\d{14})$/,
+    )?.[1];
+    if (
+      url.origin !== new URL(baseUrl).origin ||
+      request.headers.get("Authorization") !== `Bearer ${token}` ||
+      !url.searchParams.get("context") ||
+      !url.searchParams.get("object") ||
+      url.searchParams.get("recipient") !== organizationSiret ||
+      !siret ||
+      !(siret in establishments)
+    )
+      throw new Error(`Unrouted API Entreprise request: ${request.url}`);
+    return Response.json({ data: establishments[siret] });
   };
 }
 
