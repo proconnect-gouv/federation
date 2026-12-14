@@ -10,12 +10,10 @@ export function getSessionServiceMock() {
     destroy: jest.fn(),
     commit: jest.fn(),
     duplicate: jest.fn(),
-    refresh: jest.fn(),
 
     getSessionIdFromCookie: jest.fn(),
 
     getDataFromBackend: jest.fn(),
-    expire: jest.fn(),
     setAlias: jest.fn(),
     getAlias: jest.fn(),
   };

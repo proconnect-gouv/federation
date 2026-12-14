@@ -189,43 +189,6 @@ describe("SessionBackendStorageService", () => {
     });
   });
 
-  describe("expire()", () => {
-    const key = "key";
-    const ttl = 100;
-
-    beforeEach(() => {
-      service["getSessionKey"] = jest.fn().mockReturnValue(key);
-    });
-
-    it("should call getSessionKey()", async () => {
-      // When
-      await service.expire(sessionId, ttl);
-
-      // Then
-      expect(service["getSessionKey"]).toHaveBeenCalledWith(sessionId);
-    });
-
-    it("should call redis.client.expire()", async () => {
-      // When
-      await service.expire(sessionId, ttl);
-
-      // Then
-      expect(redisMock.client.expire).toHaveBeenCalledWith(key, ttl);
-    });
-
-    it("should return the result of redis.client.expire()", async () => {
-      // Given
-      const result = 1;
-      redisMock.client.expire.mockResolvedValue(result);
-
-      // When
-      const response = await service.expire(sessionId, ttl);
-
-      // Then
-      expect(response).toBe(result);
-    });
-  });
-
   describe("save()", () => {
     const key = "key";
     const data = { foo: "bar" };

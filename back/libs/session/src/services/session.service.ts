@@ -62,10 +62,6 @@ export class SessionService {
     return this.lifecycle.duplicate(res);
   }
 
-  refresh(req: Request, res: Response): Promise<string> {
-    return this.lifecycle.refresh(req, res);
-  }
-
   /**
    * Cookies methods
    */
@@ -78,10 +74,6 @@ export class SessionService {
    */
   getDataFromBackend<T = unknown>(sessionId: string): Promise<T | never> {
     return this.backendStorage.get<T>(sessionId);
-  }
-
-  expire(sessionId: string, ttl: number): Promise<number> {
-    return this.backendStorage.expire(sessionId, ttl);
   }
 
   setAlias(alias: string, sessionId: string): Promise<RedisQueryResult[]> {

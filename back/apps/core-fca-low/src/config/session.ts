@@ -47,7 +47,6 @@ const sessionConfig: SessionConfig = {
   sessionCookieName: "pc_session_id",
   lifetime: 12 * 60 * 60, // 12h
   sessionIdLength: 64,
-  slidingExpiration: false,
   middlewareExcludedRoutes: [],
   middlewareIncludedRoutes: sessionMiddlewareIncludedRoutes,
   templateExposed: {

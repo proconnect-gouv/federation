@@ -225,7 +225,6 @@ const TEST_CONFIG: CoreFcaConfig = {
     sessionCookieName: "pc_session_id",
     lifetime: 12 * 60 * 60,
     sessionIdLength: 64,
-    slidingExpiration: false,
     middlewareExcludedRoutes: [],
     middlewareIncludedRoutes: sessionMiddlewareIncludedRoutes,
     templateExposed: { User: { spName: true, idpName: true } },

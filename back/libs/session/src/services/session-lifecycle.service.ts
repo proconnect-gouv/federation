@@ -1,7 +1,7 @@
 import { ConfigService } from "#libs/config";
 import { CryptographyService } from "#libs/cryptography";
 import { Injectable } from "@nestjs/common";
-import { Request, Response } from "express";
+import { Response } from "express";
 import { cloneDeep } from "lodash";
 import { v4 as uuid } from "uuid";
 import { SessionConfig } from "../dto";
@@ -88,18 +88,6 @@ export class SessionLifecycleService {
     });
 
     return data;
-  }
-
-  async refresh(req: Request, res: Response): Promise<string> {
-    const { lifetime } = this.config.get<SessionConfig>("Session");
-
-    const sessionId = this.cookies.get(req);
-
-    await this.backendStorage.expire(sessionId, lifetime);
-
-    this.cookies.set(res, sessionId);
-
-    return sessionId;
   }
 
   async destroy(res: Response) {
