@@ -52,6 +52,7 @@ class TestingBenchBuilder {
     siret: COMMUNE_DE_CLAMART_SIRET,
   };
   #identityProviders: IdentityProviderDocument[] = [];
+  #redisOfflineQueue = true;
   #serviceProviders: ServiceProviderDocument[] = [];
   #withDevelopmentSeed = false;
 
@@ -72,6 +73,11 @@ class TestingBenchBuilder {
 
   withoutDefaultIdentityProvider() {
     this.#defaultIdpId = "";
+    return this;
+  }
+
+  withoutRedisOfflineQueue() {
+    this.#redisOfflineQueue = false;
     return this;
   }
 
@@ -97,7 +103,9 @@ class TestingBenchBuilder {
         await insertDocuments(mongo, "provider", this.#identityProviders);
       if (this.#serviceProviders.length)
         await insertDocuments(mongo, "client", this.#serviceProviders);
-      const redis = new MockRedis();
+      const redis = new MockRedis({
+        enableOfflineQueue: this.#redisOfflineQueue,
+      });
       const events: BusinessEvent[] = [];
       const mails: SentMail[] = [];
 
