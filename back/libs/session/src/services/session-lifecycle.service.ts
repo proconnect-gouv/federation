@@ -99,24 +99,27 @@ export class SessionLifecycleService {
   }
 
   async commit(): Promise<boolean> {
-    const { data, id, sync } = this.localStorage.getStore();
+    const store = this.localStorage.getStore();
+    const { data, id, sync } = store;
 
     if (!id) {
       throw new SessionCannotCommitUndefinedSession();
     }
 
-    if (!sync) {
-      const status = await this.backendStorage.save(id, data);
-
-      this.localStorage.setStore({
-        data,
-        id,
-        sync: status,
-      });
-
-      return status;
+    if (sync) {
+      return true;
     }
 
-    return true;
+    store.sync = true;
+    try {
+      const saved = await this.backendStorage.save(id, data);
+      if (!saved) {
+        store.sync = false;
+      }
+      return saved;
+    } catch (error) {
+      store.sync = false;
+      throw error;
+    }
   }
 }

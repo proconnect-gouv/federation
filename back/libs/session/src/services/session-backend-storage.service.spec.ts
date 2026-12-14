@@ -193,7 +193,10 @@ describe("SessionBackendStorageService", () => {
     const key = "key";
     const data = { foo: "bar" };
     const serialized = "serialized";
-    const multiExecResult = [0, 1];
+    const multiExecResult = [
+      [null, "OK"],
+      [null, 1],
+    ];
 
     beforeEach(() => {
       service["getSessionKey"] = jest.fn().mockReturnValue(key);
@@ -245,12 +248,26 @@ describe("SessionBackendStorageService", () => {
       );
     });
 
-    it("should return the result of multi.exec()", async () => {
+    it("should return true when every command of the transaction succeeds", async () => {
       // When
       const response = await service.save(sessionId, data);
 
       // Then
       expect(response).toBe(true);
+    });
+
+    it("should return false when a command of the transaction fails", async () => {
+      // Given
+      redisMultiMock.exec.mockResolvedValue([
+        [null, "OK"],
+        [new Error("OOM"), null],
+      ]);
+
+      // When
+      const response = await service.save(sessionId, data);
+
+      // Then
+      expect(response).toBe(false);
     });
   });
 

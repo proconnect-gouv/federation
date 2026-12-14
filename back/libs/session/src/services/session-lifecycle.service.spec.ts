@@ -87,6 +87,19 @@ describe("SessionLifecycleService", () => {
   });
 
   describe("commit()", () => {
+    // Given
+    let storeMock: { data: symbol; id: symbol; sync: boolean };
+
+    beforeEach(() => {
+      storeMock = {
+        data: Symbol("dataMock"),
+        id: Symbol("idMock"),
+        sync: false,
+      };
+      localStorageMock.getStore.mockReturnValue(storeMock);
+      backendStorageMock.save.mockResolvedValue(true);
+    });
+
     it("should throw if session id is falsy", async () => {
       // Given
       localStorageMock.getStore.mockReturnValueOnce({ id: undefined });
@@ -95,6 +108,68 @@ describe("SessionLifecycleService", () => {
       await expect(service.commit()).rejects.toThrow(
         SessionCannotCommitUndefinedSession,
       );
+    });
+
+    it("should mark the store synced and return true when the save succeeds", async () => {
+      // When
+      const result = await service.commit();
+
+      // Then
+      expect({ result, sync: storeMock.sync }).toEqual({
+        result: true,
+        sync: true,
+      });
+    });
+
+    it("should keep the store unsynced when the session changes while the save is pending", async () => {
+      // Given
+      let currentStore = storeMock;
+      localStorageMock.getStore.mockImplementation(() => currentStore);
+      localStorageMock.setStore.mockImplementation((store) => {
+        currentStore = store;
+      });
+      let finishSave: (saved: boolean) => void;
+      backendStorageMock.save.mockReturnValue(
+        new Promise((resolve) => {
+          finishSave = resolve;
+        }),
+      );
+
+      // When
+      const committing = service.commit();
+      currentStore.sync = false;
+      finishSave(true);
+      await committing;
+
+      // Then
+      expect(currentStore.sync).toBe(false);
+    });
+
+    it("should leave the store unsynced and rethrow when the save throws", async () => {
+      // Given
+      const error = new Error("EXECABORT");
+      backendStorageMock.save.mockRejectedValue(error);
+
+      // When
+      const committing = service.commit();
+
+      // Then
+      await expect(committing).rejects.toBe(error);
+      expect(storeMock.sync).toBe(false);
+    });
+
+    it("should leave the store unsynced and return false when the save fails", async () => {
+      // Given
+      backendStorageMock.save.mockResolvedValue(false);
+
+      // When
+      const result = await service.commit();
+
+      // Then
+      expect({ result, sync: storeMock.sync }).toEqual({
+        result: false,
+        sync: false,
+      });
     });
   });
 });
