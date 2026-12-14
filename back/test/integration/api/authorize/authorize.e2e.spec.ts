@@ -5,6 +5,7 @@ import {
   errorPageCode,
   errorPageMessage,
   linkHref,
+  submitForm,
   TestingBench,
 } from "#testing";
 import assert from "node:assert/strict";
@@ -437,4 +438,22 @@ describe("GET /api/v2/authorize", () => {
       );
     });
   }
+});
+
+describe("POST /api/v2/authorize", () => {
+  it("API authorize - Cas nominal en POST", async () => {
+    await using bench = await TestingBench.create()
+      .withDevelopmentSeed()
+      .start();
+    const response = await submitForm({
+      agent: bench.agent,
+      body: authorizeRequest,
+      path: "/api/v2/authorize",
+    });
+    assert.equal(response.status, 200);
+    assert.equal(response.type, "text/html");
+    assert.ok(
+      response.text.includes('data-testid="interaction-connection-button"'),
+    );
+  });
 });
