@@ -43,9 +43,4 @@ export class RateLimiterService {
     const rateLimiter = this.getRateLimiter(keyPrefix);
     return rateLimiter.consume(key);
   }
-
-  reset(keyPrefix: RateLimiterKeyPrefix, key: string) {
-    const rateLimiter = this.getRateLimiter(keyPrefix);
-    return rateLimiter.delete(key);
-  }
 }
