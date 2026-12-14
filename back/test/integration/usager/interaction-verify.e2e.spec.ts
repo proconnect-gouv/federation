@@ -1,4 +1,12 @@
-import { TestingBench, errorPageCode, errorPageMessage } from "#testing";
+import { identityProviders } from "#seed/identity-providers";
+import {
+  MOCK_SP_QUERY,
+  TestingBench,
+  callbackParams,
+  errorPageCode,
+  errorPageMessage,
+  spCallback,
+} from "#testing";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
@@ -57,6 +65,65 @@ describe("GET /api/v2/interaction/:uid/verify", () => {
     assert.deepEqual(
       { code: errorPageCode(response.text), status: response.status },
       { code: "Y000500", status: 500 },
+    );
+  });
+
+  it("should send the user back to the interaction page when the identity provider was disabled since sign in", async () => {
+    await using bench = await TestingBench.create()
+      .withDevelopmentSeed()
+      .start();
+    const serviceProvider = bench.visitServiceProvider();
+    const interaction = await serviceProvider.clickProConnect();
+    const identityProvider =
+      await interaction.continueWithEmail("test@fia1.fr");
+    await identityProvider.authenticate();
+    const authorize = await serviceProvider.authorize();
+    const interaction2 = new URL(authorize.headers.location, "http://localhost")
+      .pathname;
+    await bench.agent.get(interaction2);
+    await bench.updateIdentityProvider(identityProviders.mock_idp1.uid, {
+      $set: { active: false },
+    });
+
+    const response = await bench.agent.get(`${interaction2}/verify`);
+
+    assert.deepEqual(
+      { location: response.headers.location, status: response.status },
+      { location: interaction2, status: 302 },
+    );
+    assert.ok(bench.lastEvent("FC_IDP_DISABLED"));
+  });
+
+  it("should send login_required to the service provider when the identity provider was disabled since sign in under prompt=none", async () => {
+    await using bench = await TestingBench.create()
+      .withDevelopmentSeed()
+      .start();
+    const serviceProvider = bench.visitServiceProvider();
+    const interaction = await serviceProvider.clickProConnect();
+    const identityProvider =
+      await interaction.continueWithEmail("test@fia1.fr");
+    await identityProvider.authenticate();
+    await bench.updateIdentityProvider(identityProviders.mock_idp1.uid, {
+      $set: { active: false },
+    });
+
+    const { response } = await bench
+      .visitServiceProvider({ prompt: "none" })
+      .clickProConnect();
+
+    assert.deepEqual(
+      {
+        error: callbackParams(response.headers.location).get("error"),
+        errorDescription: callbackParams(response.headers.location).get(
+          "error_description",
+        ),
+        redirectUri: spCallback(response.headers.location).redirectUri,
+      },
+      {
+        error: "login_required",
+        errorDescription: "end-user authentication is required",
+        redirectUri: MOCK_SP_QUERY.redirect_uri,
+      },
     );
   });
 });
