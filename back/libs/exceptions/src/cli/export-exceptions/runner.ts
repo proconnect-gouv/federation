@@ -3,7 +3,8 @@ import ejs from "ejs";
 import fs from "fs";
 import glob from "glob";
 import { pathToFileURL } from "node:url";
-import { format } from "prettier";
+import * as prettierMarkdown from "prettier/plugins/markdown";
+import { format } from "prettier/standalone";
 import { BaseException } from "../../exceptions/base.exception";
 import { getCode } from "../../helpers";
 import {
@@ -174,7 +175,10 @@ export default class Runner {
 
     fs.writeFileSync(
       "_doc/erreurs.md",
-      await format(mainPage, { filepath: "_doc/erreurs.md" }),
+      await format(mainPage, {
+        parser: "markdown",
+        plugins: [prettierMarkdown],
+      }),
     );
   }
 }
