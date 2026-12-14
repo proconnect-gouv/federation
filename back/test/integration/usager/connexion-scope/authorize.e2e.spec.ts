@@ -69,14 +69,14 @@ describe("GET /api/v2/authorize", () => {
         // Et que le fournisseur de service requiert l'accès aux informations des scopes "obligatoires et belonging_population"
         scope: "openid uid given_name usual_name email belonging_population",
       },
-      { serviceProvider: "FSA3-LOW" },
+      { serviceProvider: "mock_sp3" },
     );
     // Quand je clique sur le bouton ProConnect
     const { response } = await serviceProvider.clickProConnect();
     // Alors je suis redirigé vers la page erreur du fournisseur de service
     assert.equal(
       spCallback(response.headers.location).redirectUri,
-      serviceProviders["FSA3-LOW"].redirect_uris[0],
+      serviceProviders.mock_sp3.redirect_uris[0],
     );
     assert.ok(spCallback(response.headers.location).params.has("error"));
     // Et le titre de l'erreur fournisseur de service est "invalid_scope"

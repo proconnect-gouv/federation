@@ -91,7 +91,7 @@ export const serviceProviders = {
   },
 
   // -- FSA - FSA3-LOW - Activated - RS256 - encrypted response - not autorized to request amr claim
-  "FSA3-LOW": {
+  mock_sp3: {
     name: "FSA - FSA3-LOW",
     title: "FSA - FSA3-LOW Title",
     redirect_uris: [
