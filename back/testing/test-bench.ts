@@ -58,6 +58,7 @@ class TestingBenchBuilder {
   #identityProviders: IdentityProviderDocument[] = [];
   #serviceProviders: ServiceProviderDocument[] = [];
   #withDevelopmentSeed = false;
+  #withFailingMailer = false;
 
   withApiEntreprise(establishments: Record<string, object>) {
     this.#apiEntrepriseEstablishments = establishments;
@@ -66,6 +67,11 @@ class TestingBenchBuilder {
 
   withDevelopmentSeed() {
     this.#withDevelopmentSeed = true;
+    return this;
+  }
+
+  withFailingMailer() {
+    this.#withFailingMailer = true;
     return this;
   }
 
@@ -116,7 +122,10 @@ class TestingBenchBuilder {
             shouldMockApi: !this.#apiEntrepriseEstablishments,
           },
           App: { ...TEST_CONFIG.App, defaultIdpId: this.#defaultIdpId },
-          Mailer: { ...TEST_CONFIG.Mailer, smtpUrl: mailCapture(mails) },
+          Mailer: {
+            ...TEST_CONFIG.Mailer,
+            smtpUrl: mailCapture(mails, this.#withFailingMailer),
+          },
           Mongoose: {
             uri: mongo.getUri(),
           },
@@ -240,11 +249,12 @@ function captureBusinessEvents(logger: LoggerService, events: BusinessEvent[]) {
   };
 }
 
-function mailCapture(mails: SentMail[]): Transport {
+function mailCapture(mails: SentMail[], failing: boolean): Transport {
   return {
     name: "bench",
     version: "1",
     send({ data: { html, subject, text, to }, message }, done) {
+      if (failing) return done(new Error("the bench mailer is down"), null);
       mails.push({
         ...(html && { html: String(html) }),
         subject: String(subject),

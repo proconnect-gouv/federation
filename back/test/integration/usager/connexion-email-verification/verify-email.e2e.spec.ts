@@ -1,6 +1,7 @@
 import {
   TestingBench,
   alertMessage,
+  dataAttribute,
   formOf,
   idpAuthorization,
   pagePath,
@@ -8,6 +9,54 @@ import {
 } from "#testing";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+describe("GET /api/v2/verify-email", () => {
+  it("l'envoi de mon premier e-mail de vérification échoue, le compte à rebours du renvoi démarre maintenant", async () => {
+    await using bench = await TestingBench.create()
+      .withDevelopmentSeed()
+      .withFailingMailer()
+      .start();
+    const cooldown = 10 * 60 * 1000;
+    // Etant donné que je navigue sur la page fournisseur de service
+    const serviceProvider = bench.visitServiceProvider({
+      // Et que le fournisseur de service requiert le claim "acr" avec les valeurs "eidas0-mfa eidas1-mfa eidas2 eidas3"
+      claims: {
+        id_token: {
+          acr: {
+            essential: true,
+            values: ["eidas0-mfa", "eidas1-mfa", "eidas2", "eidas3"],
+          },
+        },
+      },
+    });
+    // Et que je clique sur le bouton ProConnect
+    const interaction = await serviceProvider.clickProConnect();
+    // Et que j'entre l'email "pc@fia2.fr"
+    const identityProvider = await interaction.continueWithEmail("pc@fia2.fr");
+    // Quand je m'authentifie avec un niveau de sécurité "eidas1" et que l'envoi de l'e-mail échoue
+    const before = Date.now();
+    const { response } = await identityProvider.authenticate({ acr: "eidas1" });
+    const after = Date.now();
+    // Alors je vois le message d'erreur et un compte à rebours qui démarre maintenant
+    const countdownEndDate = Date.parse(
+      dataAttribute(response.text, "countdown-end-date") ?? "",
+    );
+    assert.deepEqual(
+      {
+        countdownStartsNow:
+          countdownEndDate >= before + cooldown &&
+          countdownEndDate <= after + cooldown,
+        error: alertMessage(response.text, "error"),
+        path: pagePath(response),
+      },
+      {
+        countdownStartsNow: true,
+        error:
+          "Une erreur est survenue lors de l'envoi de l'e-mail de vérification. Veuillez réessayer plus tard.",
+        path: "/api/v2/verify-email",
+      },
+    );
+  });
+});
 
 describe("POST /api/v2/verify-email", () => {
   // Migrated from https://github.com/proconnect-gouv/federation/blob/pc-499/quality/cypress/integration/usager/connexion-email-verification.feature#L27-L40
@@ -64,6 +113,49 @@ describe("POST /api/v2/verify-email", () => {
     assert.equal(
       alertMessage(page.text, "error"),
       "Le code rentré est invalide ou expiré.",
+    );
+  });
+
+  it("on rentre le mauvais code, le compte à rebours du renvoi ne redémarre pas", async () => {
+    await using bench = await TestingBench.create()
+      .withDevelopmentSeed()
+      .start();
+    // Etant donné que je navigue sur la page fournisseur de service
+    const serviceProvider = bench.visitServiceProvider({
+      // Et que le fournisseur de service requiert le claim "acr" avec les valeurs "eidas0-mfa eidas1-mfa eidas2 eidas3"
+      claims: {
+        id_token: {
+          acr: {
+            essential: true,
+            values: ["eidas0-mfa", "eidas1-mfa", "eidas2", "eidas3"],
+          },
+        },
+      },
+    });
+    // Et que je clique sur le bouton ProConnect
+    const interaction = await serviceProvider.clickProConnect();
+    // Et que j'entre l'email "pc@fia2.fr"
+    const identityProvider = await interaction.continueWithEmail("pc@fia2.fr");
+    // Et que je m'authentifie avec un niveau de sécurité "eidas1"
+    const { response } = await identityProvider.authenticate({ acr: "eidas1" });
+    // Et que je suis sur la page de vérification de l'email
+    assert.equal(pagePath(response), "/api/v2/verify-email");
+    const countdownEndDate = dataAttribute(response.text, "countdown-end-date");
+    // Quand je rentre le code de confirmation "00000000"
+    const form = formOf(response.text, "Continuer");
+    assert.ok(form);
+    const page = await submitForm({
+      agent: bench.agent,
+      body: { ...form.fields, verify_email_token: "00000000" },
+      path: form.action,
+    });
+    // Alors je vois le message d'erreur et le même compte à rebours
+    assert.deepEqual(
+      {
+        countdownEndDate: dataAttribute(page.text, "countdown-end-date"),
+        error: alertMessage(page.text, "error"),
+      },
+      { countdownEndDate, error: "Le code rentré est invalide ou expiré." },
     );
   });
 
