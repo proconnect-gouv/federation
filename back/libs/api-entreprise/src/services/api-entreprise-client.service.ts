@@ -8,6 +8,8 @@ import { createApiEntrepriseOpenApiClient } from "@proconnect-gouv/proconnect.ap
 
 @Injectable()
 export class ApiEntrepriseClientService {
+  fetch = globalThis.fetch;
+
   constructor(private readonly configService: ConfigService) {}
 
   findBySiret(siret: string) {
@@ -21,6 +23,7 @@ export class ApiEntrepriseClientService {
     }
     const client = createApiEntrepriseOpenApiClient(token, {
       baseUrl,
+      fetch: this.fetch,
     });
     return findBySiretFactory(client, {
       context: "ProConnect Fédération",
