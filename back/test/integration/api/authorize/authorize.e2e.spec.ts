@@ -21,6 +21,11 @@ describe("GET /api/v2/authorize", () => {
     it(`API authorize - erreur InvalidClient client_id=${row.clientId}`, async () => {
       await using bench = await TestingBench.create()
         .withDevelopmentSeed()
+        .withServiceProvider({
+          ...serviceProviders.mock_sp1,
+          active: false,
+          key: "my-service-provider-deactivated",
+        })
         .start();
       // Etant donné que je prépare une requête "authorize"
       const authorizeQuery = {
