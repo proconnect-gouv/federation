@@ -1,286 +1,279 @@
 import { ConfigService } from "#libs/config";
-import { getConfigMock } from "#mocks/config";
-import { getLoggerMock } from "#mocks/logger";
 import { Test, TestingModule } from "@nestjs/testing";
-import pino, { Logger } from "pino";
 import { LogLevels, TrackedEvent } from "../enums";
 import { PLUGIN_SERVICES } from "../tokens";
 import { LoggerService } from "./logger.service";
 
-jest.mock("pino");
-
 describe("LoggerService", () => {
+  const { debug, error, info, log, trace, warn } = console;
+  let logs: unknown[];
   let service: LoggerService;
 
-  const configMock = {
-    threshold: "debug",
-  };
-  const configServiceMock = getConfigMock();
-  const loggerMock = getLoggerMock();
-
-  const pluginMock1 = {
-    getContext: jest.fn(),
-  };
-
-  const pluginMock2 = {
-    getContext: jest.fn(),
-  };
-
-  const pluginsMocks = [pluginMock1, pluginMock2];
-
-  beforeEach(async () => {
-    jest.clearAllMocks();
-    jest.resetAllMocks();
-    jest.restoreAllMocks();
-
-    configServiceMock.get.mockReturnValue(configMock);
-    jest.mocked(pino).mockReturnValue(loggerMock as unknown as Logger<string>);
-
+  async function createLoggerService(threshold: LogLevels) {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         LoggerService,
-        ConfigService,
+        {
+          provide: ConfigService,
+          useValue: { get: () => ({ threshold }) },
+        },
         {
           provide: PLUGIN_SERVICES,
-          useValue: pluginsMocks,
+          useValue: [
+            { getContext: () => ({ sessionId: "session-id" }) },
+            { getContext: () => ({ spId: "sp-id" }) },
+          ],
         },
       ],
-    })
-      .overrideProvider(ConfigService)
-      .useValue(configServiceMock)
-      .compile();
+    }).compile();
 
-    service = module.get<LoggerService>(LoggerService);
-  });
+    return module.get<LoggerService>(LoggerService);
+  }
 
-  it("should be defined", () => {
-    expect(service).toBeDefined();
-  });
-
-  describe("configure", () => {
-    /**
-     * 🚨 Due to the use of a constructor, we need to clear counter to properly test the function.
-     * Please exerts utmost caution while updating. 🚨
-     */
-    beforeEach(() => {
-      jest.clearAllMocks();
-
-      service["overloadConsole"] = jest.fn();
-    });
-
-    it("should overload the console", () => {
-      // When
-      service["configure"]();
-
-      // Then
-      expect(service["overloadConsole"]).toHaveBeenCalledTimes(1);
-      expect(service["overloadConsole"]).toHaveBeenCalledWith();
-    });
-
-    it("should log a notice that the console logger is overloaded", () => {
-      // When
-      service["configure"]();
-
-      // Then
-      expect(loggerMock.info).toHaveBeenCalledTimes(1);
-      expect(loggerMock.info).toHaveBeenCalledWith(
-        "Logger is ready and native console is now overloaded.",
-      );
-    });
-  });
-
-  describe("debug", () => {
-    beforeEach(() => {
-      jest.clearAllMocks();
-      service["logWithContext"] = jest.fn();
-    });
-
-    it("should call the pino logger with the correct level, object and message with arguments", () => {
-      // Given
-      const level = LogLevels.DEBUG;
-      const message = "test message";
-      const obj = { test: "test" };
-      const args = ["arg1", "arg2"];
-
-      // When
-      service[level](obj, message, ...args);
-
-      // Then
-      expect(service["logWithContext"]).toHaveBeenCalledTimes(1);
-      expect(service["logWithContext"]).toHaveBeenCalledWith(
-        level,
-        obj,
-        message,
-        ...args,
-      );
-    });
-  });
-
-  describe("logWithContext", () => {
-    const contextMock = {
-      foo: "bar",
+  function entry(fields: Record<string, unknown>) {
+    return {
+      hostname: expect.any(String),
+      pid: process.pid,
+      time: expect.any(Number),
+      ...fields,
     };
+  }
 
-    beforeEach(() => {
-      jest.clearAllMocks();
-
-      service["getContextFromPlugins"] = jest.fn().mockReturnValue(contextMock);
+  beforeEach(async () => {
+    logs = [];
+    jest.spyOn(process.stdout, "write").mockImplementation((line) => {
+      logs.push(JSON.parse(line.toString()));
+      return true;
     });
 
-    it("should call the pino logger with the correct level and arguments when first argument is the message", () => {
-      // Given
-      const level = LogLevels.DEBUG;
-      const message = "test message";
-      const args = ["arg1", "arg2"];
-
-      // When
-      service["logWithContext"](level, message, args[0], args[1]);
-
-      // Then
-      expect(loggerMock[level]).toHaveBeenCalledTimes(1);
-      expect(loggerMock[level]).toHaveBeenCalledWith(
-        contextMock,
-        message,
-        ...args,
-      );
-    });
-
-    it("should call the pino logger with the correct level and arguments when first argument is an object", () => {
-      // Given
-      const level = LogLevels.DEBUG;
-      const message = "test message";
-      const obj = { test: "test" };
-      const args = ["arg1", "arg2"];
-      const expectedMessage = {
-        ...obj,
-        ...contextMock,
-      };
-
-      // When
-      service["logWithContext"](level, obj, message, args[0], args[1]);
-
-      // Then
-      expect(loggerMock[level]).toHaveBeenCalledTimes(1);
-      expect(loggerMock[level]).toHaveBeenCalledWith(
-        expectedMessage,
-        message,
-        ...args,
-      );
-    });
-
-    it("should call the pino logger with the correct level and arguments when first argument is anything other than a string", () => {
-      // Given
-      const level = LogLevels.DEBUG;
-      const message = "test message";
-      const obj = 123;
-      const args = ["arg1", "arg2"];
-
-      // When
-      service["logWithContext"](level, obj, message, args[0], args[1]);
-
-      // Then
-      expect(loggerMock[level]).toHaveBeenCalledTimes(1);
-      expect(loggerMock[level]).toHaveBeenCalledWith(
-        contextMock,
-        message,
-        ...args,
-      );
-    });
-
-    it("should call getContextFromPlugins with the call stack", () => {
-      // When
-      service["logWithContext"](LogLevels.DEBUG, "test message");
-
-      // Then
-      expect(
-        service["getContextFromPlugins"],
-      ).toHaveBeenCalledExactlyOnceWith();
-    });
-
-    it("should call getContextFromPlugins without the call stack", () => {
-      // Given
-      configServiceMock.get.mockReturnValueOnce({ threshold: LogLevels.INFO });
-
-      // When
-      service["logWithContext"](LogLevels.DEBUG, "test message");
-
-      // Then
-      expect(service["getContextFromPlugins"]).toHaveBeenCalledExactlyOnceWith(
-        undefined,
-      );
-    });
+    service = await createLoggerService(LogLevels.TRACE);
   });
 
-  describe("track", () => {
-    it("should log the event with its step, the given context and the context from the plugins", () => {
-      pluginMock1.getContext.mockReturnValue({ sessionId: "session-id" });
-      pluginMock2.getContext.mockReturnValue({});
+  afterEach(() => {
+    Object.assign(console, { debug, error, info, log, trace, warn });
+    jest.restoreAllMocks();
+  });
 
+  it("should write that the console is overloaded once ready", () => {
+    expect(logs).toEqual([
+      entry({
+        level: "info",
+        levelNumber: 30,
+        msg: "Logger is ready and native console is now overloaded.",
+      }),
+    ]);
+  });
+
+  describe("once ready", () => {
+    beforeEach(() => {
+      logs = [];
+    });
+
+    it("should write each level method at its pino level, with the plugins context", () => {
+      service.fatal("fatal message");
+      service.error("error message");
+      service.warn("warn message");
+      service.info("info message");
+      service.debug("debug message");
+      service.trace("trace message");
+
+      expect(logs).toEqual([
+        entry({
+          level: "fatal",
+          levelNumber: 60,
+          msg: "fatal message",
+          sessionId: "session-id",
+          spId: "sp-id",
+        }),
+        entry({
+          level: "error",
+          levelNumber: 50,
+          msg: "error message",
+          sessionId: "session-id",
+          spId: "sp-id",
+        }),
+        entry({
+          level: "warn",
+          levelNumber: 40,
+          msg: "warn message",
+          sessionId: "session-id",
+          spId: "sp-id",
+        }),
+        entry({
+          level: "info",
+          levelNumber: 30,
+          msg: "info message",
+          sessionId: "session-id",
+          spId: "sp-id",
+        }),
+        entry({
+          level: "debug",
+          levelNumber: 20,
+          msg: "debug message",
+          sessionId: "session-id",
+          spId: "sp-id",
+        }),
+        entry({
+          level: "trace",
+          levelNumber: 10,
+          msg: "trace message",
+          sessionId: "session-id",
+          spId: "sp-id",
+        }),
+      ]);
+    });
+
+    it("should route each console method to the matching level", () => {
+      console.error("console error");
+      console.warn("console warn");
+      console.log("console log");
+      console.info("console info");
+      console.debug("console debug");
+      console.trace("console trace");
+
+      expect(logs).toEqual([
+        entry({
+          level: "error",
+          levelNumber: 50,
+          msg: "console error",
+          sessionId: "session-id",
+          spId: "sp-id",
+        }),
+        entry({
+          level: "warn",
+          levelNumber: 40,
+          msg: "console warn",
+          sessionId: "session-id",
+          spId: "sp-id",
+        }),
+        entry({
+          level: "info",
+          levelNumber: 30,
+          msg: "console log",
+          sessionId: "session-id",
+          spId: "sp-id",
+        }),
+        entry({
+          level: "info",
+          levelNumber: 30,
+          msg: "console info",
+          sessionId: "session-id",
+          spId: "sp-id",
+        }),
+        entry({
+          level: "debug",
+          levelNumber: 20,
+          msg: "console debug",
+          sessionId: "session-id",
+          spId: "sp-id",
+        }),
+        entry({
+          level: "trace",
+          levelNumber: 10,
+          msg: "console trace",
+          sessionId: "session-id",
+          spId: "sp-id",
+        }),
+      ]);
+    });
+
+    it("should interpolate the arguments into the message", () => {
+      service.debug("test %s %s", "arg1", "arg2");
+
+      expect(logs).toEqual([
+        entry({
+          level: "debug",
+          levelNumber: 20,
+          msg: "test arg1 arg2",
+          sessionId: "session-id",
+          spId: "sp-id",
+        }),
+      ]);
+    });
+
+    it("should merge the given object under the plugins context", () => {
+      service.debug(
+        { sessionId: "overridden", test: "test" },
+        "test %s",
+        "arg1",
+      );
+
+      expect(logs).toEqual([
+        entry({
+          level: "debug",
+          levelNumber: 20,
+          msg: "test arg1",
+          sessionId: "session-id",
+          spId: "sp-id",
+          test: "test",
+        }),
+      ]);
+    });
+
+    it("should drop a first argument that is neither a string nor an object", () => {
+      service.debug(123, "test %s", "arg1");
+
+      expect(logs).toEqual([
+        entry({
+          level: "debug",
+          levelNumber: 20,
+          msg: "test arg1",
+          sessionId: "session-id",
+          spId: "sp-id",
+        }),
+      ]);
+    });
+
+    it("should skip the levels under the configured threshold", async () => {
+      const infoService = await createLoggerService(LogLevels.INFO);
+      logs = [];
+
+      infoService.debug("hidden message");
+      infoService.info("shown message");
+
+      expect(logs).toEqual([
+        entry({
+          level: "info",
+          levelNumber: 30,
+          msg: "shown message",
+          sessionId: "session-id",
+          spId: "sp-id",
+        }),
+      ]);
+    });
+
+    it("should track the event with its step, the given context and the plugins context", () => {
       service.track(TrackedEvent.FC_CROSS_DEVICE_AUTHENTICATION_CONSUMED, {
         crossDeviceAuthenticationRequestId: "request-id",
+        sessionId: "overridden",
       });
 
-      expect(loggerMock.info).toHaveBeenCalledWith({
-        event: "FC_CROSS_DEVICE_AUTHENTICATION_CONSUMED",
-        step: "4.8.0",
-        crossDeviceAuthenticationRequestId: "request-id",
-        sessionId: "session-id",
-      });
+      expect(logs).toEqual([
+        entry({
+          crossDeviceAuthenticationRequestId: "request-id",
+          event: "FC_CROSS_DEVICE_AUTHENTICATION_CONSUMED",
+          level: "info",
+          levelNumber: 30,
+          sessionId: "session-id",
+          spId: "sp-id",
+          step: "4.8.0",
+        }),
+      ]);
     });
 
-    it("should log the event without any additional context", () => {
-      pluginMock1.getContext.mockReturnValue({});
-      pluginMock2.getContext.mockReturnValue({});
-
+    it("should track the event without any given context", () => {
       service.track(TrackedEvent.FC_VERIFIED);
 
-      expect(loggerMock.info).toHaveBeenCalledWith({
-        event: "FC_VERIFIED",
-        step: "5.0.0",
-      });
-    });
-  });
-
-  describe("getContextFromPlugins", () => {
-    it("should call the getContext method of each plugin service", () => {
-      // When
-      service["getContextFromPlugins"]();
-
-      // Then
-      expect(pluginMock1.getContext).toHaveBeenCalledExactlyOnceWith();
-      expect(pluginMock2.getContext).toHaveBeenCalledExactlyOnceWith();
-    });
-
-    it("should return the context from the plugins", () => {
-      // Given
-      const plugin1Context = {
-        foo: "bar",
-      };
-      const plugin2Context = {
-        bar: "foo",
-      };
-      pluginMock1.getContext.mockReturnValueOnce(plugin1Context);
-      pluginMock2.getContext.mockReturnValueOnce(plugin2Context);
-
-      // When
-      const result = service["getContextFromPlugins"]();
-      // Then
-      expect(result).toEqual({
-        ...plugin1Context,
-        ...plugin2Context,
-      });
-    });
-  });
-
-  describe("overloadConsole", () => {
-    it("should overload the console with the logger to the correct level", () => {
-      // When
-      service["overloadConsole"]();
-
-      // Then
-      expect(console.log.toString()).toEqual(
-        service[LogLevels.INFO].bind(service).toString(),
-      );
+      expect(logs).toEqual([
+        entry({
+          event: "FC_VERIFIED",
+          level: "info",
+          levelNumber: 30,
+          sessionId: "session-id",
+          spId: "sp-id",
+          step: "5.0.0",
+        }),
+      ]);
     });
   });
 });
