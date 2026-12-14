@@ -4,7 +4,7 @@ import { describe, it } from "node:test";
 
 describe("GET /api/v2/rie-idp-warning", () => {
   // Migrated from https://github.com/proconnect-gouv/federation/blob/2348b0a93f9fa143bd6c12186ef1e87ffb4a2e5d/quality/cypress/integration/usager/xda.feature#L120-L126
-  it("Le bouton Vérifier depuis le poste sécurisé n'est pas affiché si le FS n'a pas activé l'authentification cross-device", async () => {
+  it("Le bouton Autoriser depuis un poste sécurisé n'est pas affiché si le FS n'a pas activé l'authentification cross-device", async () => {
     await using bench = await TestingBench.create()
       .withDevelopmentSeed()
       .start();
@@ -26,9 +26,9 @@ describe("GET /api/v2/rie-idp-warning", () => {
     );
     assert.equal(page.status, 200);
     assert.equal(pagePath(page), "/api/v2/rie-idp-warning");
-    // Et le bouton "Vérifier depuis le poste sécurisé" n'est pas affiché
+    // Et le bouton "Autoriser depuis un poste sécurisé" n'est pas affiché
     assert.ok(
-      !buttonLabels(page.text).includes("Vérifier depuis le poste sécurisé"),
+      !buttonLabels(page.text).includes("Autoriser depuis un poste sécurisé"),
     );
   });
 });

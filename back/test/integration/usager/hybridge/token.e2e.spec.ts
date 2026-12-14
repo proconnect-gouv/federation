@@ -28,8 +28,8 @@ describe("POST /api/v2/token", () => {
     );
     assert.equal(page.status, 200);
     assert.equal(pagePath(page), "/api/v2/rie-idp-warning");
-    // Et que je clique sur le bouton "Continuer"
-    const form = formOf(page.text, "Continuer");
+    // Et que je clique sur le bouton "Continuer ici"
+    const form = formOf(page.text, "Continuer ici");
     assert.ok(form);
     const page2 = await submitForm({
       agent: bench.agent,

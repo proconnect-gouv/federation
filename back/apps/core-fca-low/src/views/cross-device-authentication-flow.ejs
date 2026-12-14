@@ -4,7 +4,7 @@
     <%- include('includes/head.ejs') %>
     <link rel="stylesheet" href="/css/pages/interaction.css" />
     <link rel="stylesheet" href="/css/pages/dsfr.pc.css" />
-    <title>Vérifier cet appareil - ProConnect</title>
+    <title>Autoriser un nouvel appareil - ProConnect</title>
   </head>
 
   <body>
@@ -27,24 +27,24 @@
               data-xda-step="instructions"
             >
               <h1 class="fr-my-2w fr-h4" tabindex="-1">
-                <span aria-hidden="true">👨‍💻</span> Vérifier votre nouvel appareil depuis le poste sécurisé
+                <span aria-hidden="true">👨‍💻</span> Autoriser la connexion depuis votre poste sécurisé
               </h1>
               <p class="fr-mb-1w">Les étapes :</p>
               <ol>
                 <% if (hasEmailBeenSentSuccessfully) { %>
-                <li>Depuis <strong>votre poste sécurisé (ordinateur RIE ou smartphone Néo)</strong>, ouvrez l’email que nous venons de vous envoyer à <strong><%= email %></strong> et cliquez sur le bouton de vérification.</li>
+                <li>Depuis votre poste sécurisé (ordinateur ou smartphone), <strong>ouvrez l’email</strong> que nous venons de vous envoyer à <strong><%= email %></strong> et cliquez sur le bouton d'autorisation.</li>
                 <% } else { %>
-                <li>Depuis <strong>votre poste sécurisé (ordinateur RIE ou smartphone Néo)</strong>, rendez-vous sur <a href="<%= xdaLink %>"><%= xdaLink %></a>.</li>
+                <li>Depuis votre poste sécurisé (ordinateur ou smartphone), rendez-vous sur <a href="<%= xdaLink %>"><%= xdaLink %></a>.</li>
                 <% } %>
-                <li>Depuis <strong>votre poste sécurisé</strong>, cliquez sur le bouton "Vérifier".</li>
-                <li>Sur <strong>votre nouvel appareil</strong>, affichez les emojis.</li>
+                <li>Sur votre poste sécurisé, <strong>cliquez sur le bouton "Autoriser".</strong></li>
+                <li><strong>Comparez les émojis</strong> affichés entre le poste sécurisé et celui-ci.</li>
               </ol>
               <button
                 type="button"
                 class="fr-btn fr-my-2w btn--fullwidth"
                 id="xda-show-emojis-button"
               >
-                Afficher les emojis
+                Afficher les émojis
               </button>
             </div>
 
@@ -54,41 +54,41 @@
               class="fr-hidden fr-my-2w"
             >
               <h1 class="fr-my-2w fr-h4" tabindex="-1">
-                <span aria-hidden="true">🧩</span> Vérifier la série d'emojis
+                Comparer les émojis
               </h1>
               <div data-xda-status-section="created">
                 <% if (hasEmailBeenSentSuccessfully) { %>
                 <p>
-                  Cliquez sur le bouton de vérification reçu par email à
+                  Cliquez sur le bouton d'autorisation reçu par email à
                   <strong><%= email %></strong> pour commencer.
                 </p>
                 <% } else { %>
                 <p>
                   Rendez-vous sur <a href="<%= xdaLink %>"><%= xdaLink %></a>
-                  depuis votre poste sécurisé pour commencer la vérification.
+                  depuis votre poste sécurisé pour commencer l'autorisation.
                 </p>
                 <% } %>
-                <p><em>En attente de connexion du poste sécurisé</em></p>
+                <p><em>En attente de connexion de votre poste sécurisé</em></p>
               </div>
 
               <ul
                 data-xda-status-section="verification_started emojis_displayed"
                 class="fr-raw-list fr-h2 fr-container xda-emojis fr-my-2w fr-hidden"
-                aria-label="Série d'emojis"
+                aria-label="Série d'émojis"
               >
                 <%- include('includes/xda-emojis.ejs') %>
               </ul>
 
               <p data-xda-status-section="verification_started emojis_displayed">
-                Sur votre poste sécurisé, comparez les emojis avec ceux affichés ci-dessus.
+                Sur votre poste sécurisé, confirmez que les émojis sont identiques.
               </p>
             </div>
 
             <div data-xda-status-section="approved" class="fr-hidden">
               <h1 class="fr-my-2w fr-h4" tabindex="-1">
-                <span aria-hidden="true">✅</span> Votre appareil est vérifié
+                <span aria-hidden="true">✅</span> Connexion autorisée
               </h1>
-              <p>Vous pouvez continuer sur ce service.</p>
+              <p>Vous pouvez à présent utiliser ProConnect sur cet appareil et continuer vers le service "<%= spName %>".</p>
               <form
                 action="/api/v2/cross-device-authentication-flow/<%= requestId %>/continue"
                 method="POST"
@@ -99,16 +99,16 @@
                   value="<%= locals.csrfToken %>"
                 />
                 <button type="submit" class="fr-btn btn--fullwidth">
-                  Continuer vers le Fournisseur de Service
+                  Continuer
                 </button>
               </form>
             </div>
 
             <div data-xda-status-section="consumed" class="fr-hidden">
               <h1 class="fr-my-2w fr-h4" tabindex="-1">
-                Demande de vérification déjà utilisée
+                Demande d'autorisation déjà utilisée
               </h1>
-              <p>Cette demande de vérification a déjà été utilisée.</p>
+              <p>Cette demande d'autorisation a déjà été utilisée.</p>
             </div>
 
             <div data-xda-status-section="rejected" class="fr-hidden">
@@ -120,11 +120,11 @@
 
             <div data-xda-status-section="error" class="fr-hidden">
               <h1 class="fr-my-2w fr-h4" tabindex="-1">
-                Demande de vérification introuvable
+                Demande d'autorisation introuvable
               </h1>
               <div class="fr-alert fr-alert--error fr-mb-2w">
                 <p>
-                  Cette demande de vérification a expiré ou est introuvable.
+                  Cette demande d'autorisation a expiré ou est introuvable.
                   Veuillez recommencer.
                 </p>
               </div>

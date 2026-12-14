@@ -152,7 +152,9 @@ describe("CrossDeviceAuthenticationController", () => {
 
   describe("getCrossDeviceAuthenticationFlow()", () => {
     const userSession = {
-      get: jest.fn().mockReturnValue({ interactionId: "interaction-id" }),
+      get: jest
+        .fn()
+        .mockReturnValue({ interactionId: "interaction-id", spName: "My SP" }),
     } as unknown as ISessionService<AfterRedirectToRieWarningSessionDto>;
 
     it("should render the flow page with the current status", async () => {
@@ -187,6 +189,7 @@ describe("CrossDeviceAuthenticationController", () => {
           hasEmailBeenSentSuccessfully: true,
           email: "user@example.com",
           xdaLink: "https://proconnect.gouv.fr/xda",
+          spName: "My SP",
         },
       );
     });
