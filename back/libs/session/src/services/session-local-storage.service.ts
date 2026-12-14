@@ -36,14 +36,10 @@ export class SessionLocalStorageService {
     return session.id;
   }
 
-  get<T>(moduleName?: string): T;
+  get<T>(moduleName: string): T;
   get<T>(moduleName: string, key: keyof T): T[keyof T];
-  get<T>(moduleName?: string, key?: keyof T): T | T[keyof T] {
+  get<T>(moduleName: string, key?: keyof T): T | T[keyof T] {
     const store = this.getStore();
-
-    if (!moduleName) {
-      return store.data;
-    }
 
     if (!key) {
       return store.data[moduleName];
@@ -82,10 +78,6 @@ export class SessionLocalStorageService {
     key: string,
     data: unknown,
   ): void {
-    if (!session[moduleName]) {
-      session[moduleName] = {};
-    }
-
     session[moduleName][key] = cloneDeep(data);
   }
 
