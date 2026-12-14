@@ -103,8 +103,8 @@ describe("POST /api/v2/redirect-to-idp", () => {
   // Migrated from https://github.com/proconnect-gouv/federation/blob/b71ccf01b820538506854e6255a50199759779e2/quality/cypress/integration/usager/connexion-fi.feature#L36-L43
   it("J'utilise un domaine email attaché ne redirigeant vers aucun FI et il n'y a pas de FI par défaut", async () => {
     await using bench = await TestingBench.create()
+      .withConfig({ App: { defaultIdpId: "" } })
       .withDevelopmentSeed()
-      .withoutDefaultIdentityProvider()
       .start();
     // Etant donné que je navigue sur la page fournisseur de service "premier FS"
     const serviceProvider = bench.visitServiceProvider();

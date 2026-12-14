@@ -11,10 +11,7 @@ import { LoggerService } from "#libs/logger";
 import { ApiEntrepriseConfig } from "#libs/api-entreprise";
 import { CachedOrganizationService } from "#libs/cached-organization";
 import { IdentityProviderMetadata } from "#libs/oidc";
-import {
-  ApiEntrepriseConnectionError,
-  ApiEntrepriseError,
-} from "@proconnect-gouv/proconnect.api_entreprise/types";
+import { ApiEntrepriseError } from "@proconnect-gouv/proconnect.api_entreprise/types";
 import { AppConfig, IdentityForSpDto, IdentityFromIdpDto } from "../dto";
 import {
   ApiEntrepriseConnectionException,
@@ -99,10 +96,7 @@ export class IdentitySanitizer {
           cachedOrganizationErrorType: error?.constructor?.name,
         });
 
-        if (
-          error instanceof ApiEntrepriseConnectionError ||
-          error instanceof ApiEntrepriseError
-        ) {
+        if (error instanceof ApiEntrepriseError) {
           throw new ApiEntrepriseConnectionException();
         }
 

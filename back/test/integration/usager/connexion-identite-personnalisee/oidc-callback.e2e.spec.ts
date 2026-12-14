@@ -2,6 +2,7 @@ import {
   COMMUNE_DE_CLAMART_SIRET,
   TestingBench,
   errorPageCode,
+  errorPageTitle,
   invalidIdentityReport,
   supportLink,
 } from "#testing";
@@ -208,5 +209,43 @@ describe("GET /api/v2/oidc-callback", () => {
     assert.ok(response.text.includes('data-testid="error-section"'));
     // Et le code d'erreur est "Y500006"
     assert.equal(errorPageCode(response.text), "Y500006");
+  });
+
+  it("Connexion d'un usager - API Entreprise ne connaît pas le siret, l'usager voit que la vérification de son organisation est indisponible", async () => {
+    await using bench = await TestingBench.create()
+      .withApiEntreprise({
+        [COMMUNE_DE_CLAMART_SIRET]: Response.json(
+          {
+            errors: [
+              {
+                code: "00301",
+                detail: "Le siret indiqué n'existe pas ou n'est pas connu.",
+                title: "Entité non trouvée",
+              },
+            ],
+          },
+          { status: 404 },
+        ),
+      })
+      .withDevelopmentSeed()
+      .withIdentityProviderAccount({ siret: COMMUNE_DE_CLAMART_SIRET })
+      .start();
+    const serviceProvider = bench.visitServiceProvider();
+    const interaction = await serviceProvider.clickProConnect();
+    const identityProvider =
+      await interaction.continueWithEmail("test@fia1.fr");
+    const { response } = await identityProvider.authenticate();
+    assert.deepEqual(
+      {
+        code: errorPageCode(response.text),
+        status: response.status,
+        title: errorPageTitle(response.text),
+      },
+      {
+        code: "Y500028",
+        status: 503,
+        title: "Vérification de votre organisation temporairement indisponible",
+      },
+    );
   });
 });
