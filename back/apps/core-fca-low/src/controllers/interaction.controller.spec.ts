@@ -150,20 +150,6 @@ describe("InteractionController", () => {
     (validate as jest.Mock).mockReset();
   });
 
-  describe("getDefault()", () => {
-    it("should redirect to the configured defaultRedirectUri", () => {
-      const res: Partial<Response> = { redirect: jest.fn() };
-      configServiceMock.get.mockReturnValue({
-        defaultRedirectUri: "http://default-uri",
-      });
-
-      controller.getDefault(res as Response);
-
-      expect(configServiceMock.get).toHaveBeenCalledWith("App");
-      expect(res.redirect).toHaveBeenCalledWith(301, "http://default-uri");
-    });
-  });
-
   describe("getVerify()", () => {
     beforeEach(() => {
       accountFcaMock.getAccountBySub.mockResolvedValue({ active: true });
@@ -448,30 +434,6 @@ describe("InteractionController", () => {
         expect(oidcProviderMock.finishInteraction).toHaveBeenCalled();
         expect(res.redirect).not.toHaveBeenCalled();
       });
-    });
-  });
-
-  describe("getError()", () => {
-    it("should call abortInteraction", async () => {
-      const req = {} as Request;
-      const res = {} as Response;
-
-      await controller.getError(
-        req,
-        res,
-        {} as any,
-        { error: "error", error_description: "error_description" } as any,
-      );
-
-      expect(oidcProviderMock.abortInteraction).toHaveBeenCalled();
-    });
-    it("should call abortInteraction with no error messages", async () => {
-      const req = {} as Request;
-      const res = {} as Response;
-
-      await controller.getError(req, res, {} as any, {} as any);
-
-      expect(oidcProviderMock.abortInteraction).toHaveBeenCalled();
     });
   });
 });

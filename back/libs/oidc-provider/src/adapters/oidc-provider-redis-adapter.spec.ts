@@ -2,10 +2,7 @@ import { LoggerService } from "#libs/logger";
 import { RedisService } from "#libs/redis";
 import { getLoggerMock } from "#mocks/logger";
 import { getRedisServiceMock } from "#mocks/redis";
-import {
-  OidcProviderParseRedisResponseException,
-  OidcProviderStringifyPayloadForRedisException,
-} from "../exceptions";
+import { OidcProviderStringifyPayloadForRedisException } from "../exceptions";
 import {
   OIDC_PROVIDER_REDIS_PREFIX,
   OidcProviderRedisAdapter,
@@ -186,17 +183,6 @@ describe("OidcProviderRedisAdapter", () => {
 
       // Then
       expect(result).toEqual(`${OIDC_PROVIDER_REDIS_PREFIX}:userCode:foo`);
-    });
-  });
-
-  describe("parsedPayload", () => {
-    it("should throw if raw response can not be JSON parsed", () => {
-      // Given
-      const payloadMock = "not so much json";
-      // Then
-      expect(() => adapter["parsedPayload"](payloadMock)).toThrow(
-        OidcProviderParseRedisResponseException,
-      );
     });
   });
 

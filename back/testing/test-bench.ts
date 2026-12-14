@@ -238,7 +238,7 @@ export class TestingBench {
   constructor(
     readonly app: NestExpressApplication,
     readonly mongo: MongoMemoryReplSet,
-    private readonly redis: Redis,
+    readonly redis: Redis,
     readonly events: BusinessEvent[],
     readonly mails: SentMail[],
   ) {
