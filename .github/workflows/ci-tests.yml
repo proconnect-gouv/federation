@@ -79,7 +79,7 @@ jobs:
         run: node node_modules/mongodb-memory-server/postinstall.js
 
       - name: Test code coverage
-        run: npm test -- --coverage
+        run: npm test -- --coverage --maxWorkers=4
 
   test_snapshot:
     runs-on: ubuntu-26.04
