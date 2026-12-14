@@ -69,4 +69,34 @@ describe("GET /api/v2/authorize", () => {
       "provided idp_hint could not be found",
     );
   });
+
+  it("Connexion avec idp_hint d'un fournisseur d'identité dont le document échoue à la validation : le fournisseur de service reçoit idp_hint_not_found", async () => {
+    const fournisseurAuDocumentInvalide = {
+      ...identityProviders.mock_idp1,
+      endSessionURL: "fia1-low.docker.dev-franceconnect.fr/user/session/end",
+      name: "fia-url-de-deconnexion-sans-schema",
+      uid: "fia-url-de-deconnexion-sans-schema",
+    };
+    await using bench = await TestingBench.create()
+      .withDevelopmentSeed()
+      .withIdentityProvider(fournisseurAuDocumentInvalide)
+      .start();
+    const serviceProvider = bench.visitServiceProvider({
+      idp_hint: fournisseurAuDocumentInvalide.uid,
+    });
+    const { response } = await serviceProvider.clickProConnect();
+    const { params, redirectUri } = spCallback(response.headers.location);
+    assert.deepEqual(
+      {
+        error: params.get("error"),
+        error_description: params.get("error_description"),
+        redirectUri,
+      },
+      {
+        error: "idp_hint_not_found",
+        error_description: "provided idp_hint could not be found",
+        redirectUri: MOCK_SP_QUERY.redirect_uri,
+      },
+    );
+  });
 });
