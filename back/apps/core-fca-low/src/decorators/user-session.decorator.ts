@@ -17,7 +17,7 @@ export const UserSessionDecoratorFactory = async (
   {
     userSessionDto = UserSession,
     exception = InvalidSessionException,
-  }: UserSessionDecoratorOptions = {},
+  }: UserSessionDecoratorOptions,
   ctx: ExecutionContext,
 ): Promise<ISessionService<UserSession>> => {
   const sessionService =
