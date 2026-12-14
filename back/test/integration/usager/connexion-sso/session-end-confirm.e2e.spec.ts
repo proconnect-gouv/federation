@@ -111,14 +111,14 @@ describe("POST /api/v2/session/end/confirm", () => {
         // Et que le fournisseur de service requiert l'accès aux informations du scope "obligatoires"
         scope: "openid uid given_name usual_name email",
       },
-      { serviceProvider: "FSA3-LOW" },
+      { serviceProvider: "mock_sp3" },
     );
     // Et que je clique sur le bouton ProConnect
     const interaction2 = await serviceProvider2.clickProConnect();
     // Et que je suis redirigé vers la page fournisseur de service "troisième FS"
     assert.equal(
       spCallback(interaction2.response.headers.location).redirectUri,
-      serviceProviders["FSA3-LOW"].redirect_uris[0],
+      serviceProviders.mock_sp3.redirect_uris[0],
     );
     // Et que je suis connecté au fournisseur de service
     const token2 = await serviceProvider2.token(
@@ -151,7 +151,7 @@ describe("POST /api/v2/session/end/confirm", () => {
     // Alors je suis déconnecté du fournisseur de service
     assert.equal(
       spCallback(page2.response.headers.location).redirectUri,
-      serviceProviders["FSA3-LOW"].post_logout_redirect_uris[0],
+      serviceProviders.mock_sp3.post_logout_redirect_uris[0],
     );
     const serviceProvider5 = bench.visitServiceProvider(
       {
@@ -160,7 +160,7 @@ describe("POST /api/v2/session/end/confirm", () => {
         // Et le fournisseur de service ne requiert pas le claim "amr"
         claims: { id_token: { amr: undefined } },
       },
-      { serviceProvider: "FSA3-LOW" },
+      { serviceProvider: "mock_sp3" },
     );
     // Et je clique sur le bouton ProConnect
     const { response } = await serviceProvider5.clickProConnect();

@@ -14,7 +14,7 @@ describe("POST /api/v2/redirect-to-idp", () => {
         // Et que le fournisseur de service requiert l'accès aux informations du scope "obligatoires"
         scope: "openid uid given_name usual_name email",
       },
-      { serviceProvider: "FSA3-LOW" },
+      { serviceProvider: "mock_sp3" },
     );
     // Et que je clique sur le bouton ProConnect
     const interaction = await serviceProvider.clickProConnect();

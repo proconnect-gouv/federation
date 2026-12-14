@@ -15,7 +15,7 @@ describe("GET /api/v2/authorize/:uid", () => {
         // Et que le fournisseur de service requiert l'accès aux informations du scope "obligatoires"
         scope: "openid uid given_name usual_name email",
       },
-      { serviceProvider: "FSA3-LOW" },
+      { serviceProvider: "mock_sp3" },
     );
     // Et que je clique sur le bouton ProConnect
     const interaction = await serviceProvider.clickProConnect();
@@ -29,7 +29,7 @@ describe("GET /api/v2/authorize/:uid", () => {
     // Alors je suis redirigé vers la page fournisseur de service "avec une restriction de domaine email attaché"
     assert.equal(
       spCallback(signedIn.response.headers.location).redirectUri,
-      serviceProviders["FSA3-LOW"].redirect_uris[0],
+      serviceProviders.mock_sp3.redirect_uris[0],
     );
     // Et je suis connecté au fournisseur de service
     const token = await serviceProvider.token(signedIn.code);
