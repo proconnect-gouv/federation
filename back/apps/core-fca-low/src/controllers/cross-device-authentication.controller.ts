@@ -60,6 +60,7 @@ export class CrossDeviceAuthenticationController {
 
     const { _id: requestId } =
       await this.crossDeviceAuthenticationService.findOrCreateRequest({
+        ip: req.ip,
         userAgent: req.headers["user-agent"] || "",
         spName,
         email: idpLoginHint,

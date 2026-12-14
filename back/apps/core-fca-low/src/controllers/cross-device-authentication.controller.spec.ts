@@ -106,6 +106,7 @@ describe("CrossDeviceAuthenticationController", () => {
 
     it("should find or create a request and redirect to the flow page", async () => {
       const req = {
+        ip: "203.0.112.7",
         headers: { "user-agent": "Mozilla/5.0" },
       } as unknown as Request;
 
@@ -114,6 +115,7 @@ describe("CrossDeviceAuthenticationController", () => {
       expect(
         crossDeviceAuthenticationServiceMock.findOrCreateRequest,
       ).toHaveBeenCalledWith({
+        ip: "203.0.112.7",
         userAgent: "Mozilla/5.0",
         spName: "My SP",
         email: "user@example.com",

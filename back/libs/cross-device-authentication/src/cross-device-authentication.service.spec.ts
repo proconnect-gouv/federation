@@ -1,4 +1,8 @@
 import { ConfigService } from "#libs/config";
+import {
+  IpGeolocationNotQueryableIpError,
+  IpGeolocationService,
+} from "#libs/ip-geolocation";
 import { LoggerService } from "#libs/logger";
 import { MailerService } from "#libs/mailer";
 import { getConfigMock } from "#mocks/config";
@@ -35,6 +39,7 @@ describe(CrossDeviceAuthenticationService.name, () => {
   const configServiceMock = getConfigMock();
   const loggerMock = getLoggerMock();
   const mailerMock = getMailerServiceMock();
+  const ipGeolocationMock = { getLocation: jest.fn() };
   const emojiAlphabet = [
     { symbol: "🐶", label: "Chien" },
     { symbol: "🐱", label: "Chat" },
@@ -58,6 +63,10 @@ describe(CrossDeviceAuthenticationService.name, () => {
       maxDelayBetweenRequestCreationAndVerificationStartInMs: 60 * 60 * 1000,
       xdaLink: "https://proconnect.gouv.fr/xda",
     });
+    ipGeolocationMock.getLocation.mockResolvedValue({
+      city: "Paris",
+      country: "France",
+    });
 
     const app: TestingModule = await Test.createTestingModule({
       providers: [
@@ -69,6 +78,7 @@ describe(CrossDeviceAuthenticationService.name, () => {
         },
         { provide: LoggerService, useValue: loggerMock },
         { provide: MailerService, useValue: mailerMock },
+        { provide: IpGeolocationService, useValue: ipGeolocationMock },
       ],
     })
       .overrideProvider(ConfigService)
@@ -89,6 +99,7 @@ describe(CrossDeviceAuthenticationService.name, () => {
 
   describe("findOrCreateRequest", () => {
     const params = {
+      ip: "203.0.112.7",
       userAgent: "Mozilla/5.0",
       spName: "My SP",
       email: "User@Example.com",
@@ -125,6 +136,7 @@ describe(CrossDeviceAuthenticationService.name, () => {
       expect(loggerMock.track).not.toHaveBeenCalled();
       expect(mailerMock.sendMail).not.toHaveBeenCalled();
       expect(modelMock.updateOne).not.toHaveBeenCalled();
+      expect(ipGeolocationMock.getLocation).not.toHaveBeenCalled();
       expect(result).toEqual({ _id: "existing-request-id" });
     });
 
@@ -142,6 +154,7 @@ describe(CrossDeviceAuthenticationService.name, () => {
         spName: "My SP",
         email: "user@example.com",
         interactionId: "interaction-id",
+        location: "Paris, France",
       });
       expectTrackedOnce("FC_CROSS_DEVICE_AUTHENTICATION_CREATED", "request-id");
     });
@@ -190,6 +203,58 @@ describe(CrossDeviceAuthenticationService.name, () => {
         { _id: "request-id" },
         { hasEmailBeenSentSuccessfully: false },
       );
+    });
+
+    it("should save the formatted location of a created request, without its IP", async () => {
+      modelMock.findOne.mockResolvedValue(null);
+      modelMock.insertOne.mockResolvedValue({ _id: "request-id" });
+
+      await service.findOrCreateRequest(params);
+
+      expect(ipGeolocationMock.getLocation).toHaveBeenCalledWith("203.0.112.7");
+      expect(modelMock.insertOne).toHaveBeenCalledWith(
+        expect.objectContaining({ location: "Paris, France" }),
+      );
+      expect(modelMock.insertOne).not.toHaveBeenCalledWith(
+        expect.objectContaining({ ip: expect.anything() }),
+      );
+      expect(loggerMock.warn).not.toHaveBeenCalled();
+    });
+
+    it("should save a null location and log a warning when the location cannot be found", async () => {
+      modelMock.findOne.mockResolvedValue(null);
+      modelMock.insertOne.mockResolvedValue({ _id: "request-id" });
+      ipGeolocationMock.getLocation.mockResolvedValue(
+        new TypeError("fetch failed"),
+      );
+
+      await service.findOrCreateRequest(params);
+
+      expect(modelMock.insertOne).toHaveBeenCalledWith(
+        expect.objectContaining({ location: null }),
+      );
+      expect(loggerMock.warn).toHaveBeenCalledTimes(1);
+      expect(loggerMock.warn).toHaveBeenCalledWith({
+        code: "xda-ip-geolocation-failed",
+        ipGeolocationErrorName: "TypeError",
+        ipGeolocationError: "fetch failed",
+      });
+    });
+
+    it("should log the name of the error when the IP cannot be geolocated", async () => {
+      modelMock.findOne.mockResolvedValue(null);
+      modelMock.insertOne.mockResolvedValue({ _id: "request-id" });
+      ipGeolocationMock.getLocation.mockResolvedValue(
+        new IpGeolocationNotQueryableIpError(),
+      );
+
+      await service.findOrCreateRequest(params);
+
+      expect(loggerMock.warn).toHaveBeenCalledWith({
+        code: "xda-ip-geolocation-failed",
+        ipGeolocationErrorName: "IpGeolocationNotQueryableIpError",
+        ipGeolocationError: "The IP address is missing, invalid or not public",
+      });
     });
 
     it("should generate distinct emojis from the configured alphabet", async () => {

@@ -14,6 +14,11 @@
           data-local-date
         ></time></strong
       ><br />
+      <% if (notReviewedRequest.location) { %>
+      Localisation :
+      <strong><%= notReviewedRequest.location %></strong
+      ><br />
+      <% } %>
       Service : <strong><%= notReviewedRequest.spName %></strong>
     </p>
   </div>

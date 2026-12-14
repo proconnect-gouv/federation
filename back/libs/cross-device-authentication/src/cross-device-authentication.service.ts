@@ -1,4 +1,5 @@
 import { ConfigService } from "#libs/config";
+import { IpGeolocationService } from "#libs/ip-geolocation";
 import { LoggerService, TrackedEvent } from "#libs/logger";
 import { MailerService } from "#libs/mailer";
 import { Injectable } from "@nestjs/common";
@@ -8,7 +9,7 @@ import { randomInt } from "crypto";
 import { isValidObjectId, Model, Types } from "mongoose";
 import { CrossDeviceAuthenticationConfig, Emoji } from "./dto";
 import { NOT_REVIEWED_STATUSES, RequestStatus } from "./enums";
-import { formatUserAgent } from "./helpers";
+import { formatLocation, formatUserAgent } from "./helpers";
 import { CrossDeviceAuthenticationRequest } from "./schemas";
 
 const TRACKED_EVENTS: Record<RequestStatus, TrackedEvent> = {
@@ -33,9 +34,11 @@ export class CrossDeviceAuthenticationService {
     private readonly config: ConfigService,
     private readonly logger: LoggerService,
     private readonly mailer: MailerService,
+    private readonly ipGeolocation: IpGeolocationService,
   ) {}
 
   async findOrCreateRequest(params: {
+    ip: string | undefined;
     userAgent: string;
     spName: string;
     email: string;
@@ -54,10 +57,11 @@ export class CrossDeviceAuthenticationService {
       email: email.toLowerCase(),
       ...this.getNotExpiredFilter(),
     });
-    return result.map(({ id, spName, userAgent, createdAt }) => ({
+    return result.map(({ id, spName, userAgent, location, createdAt }) => ({
       id,
       spName,
       device: formatUserAgent(userAgent),
+      location,
       createdAt,
     }));
   }
@@ -250,11 +254,14 @@ export class CrossDeviceAuthenticationService {
   }
 
   private async createRequest(params: {
+    ip: string | undefined;
     userAgent: string;
     spName: string;
     email: string;
     interactionId: string;
   }) {
+    const location = await this.getFormattedLocation(params.ip);
+
     const { _id } = await this.model.insertOne({
       status: RequestStatus.CREATED,
       emojis: this.generateEmojis(),
@@ -262,6 +269,7 @@ export class CrossDeviceAuthenticationService {
       spName: params.spName,
       email: params.email.toLowerCase(),
       interactionId: params.interactionId,
+      location,
     });
     this.trackStatus(_id.toString(), RequestStatus.CREATED);
 
@@ -271,6 +279,21 @@ export class CrossDeviceAuthenticationService {
     await this.model.updateOne({ _id }, { hasEmailBeenSentSuccessfully });
 
     return { _id };
+  }
+
+  private async getFormattedLocation(
+    ip: string | undefined,
+  ): Promise<string | null> {
+    const result = await this.ipGeolocation.getLocation(ip);
+    if (result instanceof Error) {
+      this.logger.warn({
+        code: "xda-ip-geolocation-failed",
+        ipGeolocationErrorName: result.name,
+        ipGeolocationError: result.message,
+      });
+      return null;
+    }
+    return formatLocation(result);
   }
 
   private async sendVerificationMail(email: string): Promise<boolean> {
