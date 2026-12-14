@@ -1,5 +1,4 @@
-import { TestingBench } from "#testing";
-import assert from "node:assert/strict";
+import { expect, TestingBench } from "#testing";
 import { describe, it } from "node:test";
 
 describe("GET /api/v2/livez", () => {
@@ -10,8 +9,7 @@ describe("GET /api/v2/livez", () => {
     // Quand je lance la requête
     const response = await bench.get("/api/v2/livez");
     // Alors le statut de la réponse est 200
-    assert.equal(response.status, 200);
     // Et le corps de la réponse est "ok"
-    assert.equal(response.text, "ok");
+    expect(response).toMatchObject({ status: 200, text: "ok" });
   });
 });

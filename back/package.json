@@ -121,6 +121,7 @@
     "@types/node": "^22.5.5",
     "@types/nodemailer": "^8.0.1",
     "@types/oidc-provider": "^8.8.1",
+    "expect": "29.7.0",
     "globals": "^17.8.0",
     "ioredis-mock": "^8.13.1",
     "jest": "^29.7.0",
