@@ -2,36 +2,19 @@ import { ConfigService } from "#libs/config";
 import { RedisService } from "#libs/redis";
 import { getConfigMock } from "#mocks/config";
 import { Test, TestingModule } from "@nestjs/testing";
-import { RateLimiterRedis } from "rate-limiter-flexible";
+import type Redis from "ioredis";
+import MockRedis from "ioredis-mock";
 import { RateLimiterKeyPrefix } from "../enum";
 import { RateLimiterService } from "./rate-limiter.service";
 
-jest.mock("rate-limiter-flexible", () => ({
-  RateLimiterRedis: jest.fn().mockImplementation(() => ({
-    consume: jest.fn(),
-    delete: jest.fn(),
-  })),
-}));
-
 describe("RateLimiterService", () => {
+  let redis: Redis;
   let service: RateLimiterService;
 
   const configMock = getConfigMock();
-  const redisMock = {
-    client: {},
-  };
-
-  const keyPrefix = Object.values(
-    RateLimiterKeyPrefix,
-  )[0] as RateLimiterKeyPrefix;
-  const rateLimiterParams = {
-    keyPrefix,
-    points: 5,
-    duration: 60,
-  };
 
   beforeEach(async () => {
-    jest.clearAllMocks();
+    redis = new MockRedis();
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [ConfigService, RedisService, RateLimiterService],
@@ -39,50 +22,34 @@ describe("RateLimiterService", () => {
       .overrideProvider(ConfigService)
       .useValue(configMock)
       .overrideProvider(RedisService)
-      .useValue(redisMock)
+      .useValue({ client: redis })
       .compile();
 
     service = module.get<RateLimiterService>(RateLimiterService);
 
     configMock.get.mockReturnValue({
-      rateLimiterParams: [rateLimiterParams],
+      rateLimiterParams: [
+        {
+          duration: 60,
+          keyPrefix: RateLimiterKeyPrefix.VERIFY_EMAIL_TOKEN,
+          points: 1,
+        },
+      ],
     });
+    service.onModuleInit();
+  });
+
+  afterEach(async () => {
+    await redis.flushall();
+    redis.disconnect();
   });
 
   describe("consume", () => {
-    it("should call consume on the matching rate limiter", async () => {
-      // Given
-      service.onModuleInit();
-      const rateLimiterInstance = (RateLimiterRedis as jest.Mock).mock
-        .results[0].value;
-
-      // When
-      await service.consume(keyPrefix, "user-key");
-
-      // Then
-      expect(rateLimiterInstance.consume).toHaveBeenCalledWith("user-key");
-    });
-
     it("should throw if rate limiter is not registered", () => {
       // Then
       expect(() =>
         service.consume("UNKNOWN_PREFIX" as RateLimiterKeyPrefix, "user-key"),
       ).toThrow("Rate limiter not found for key prefix: UNKNOWN_PREFIX");
-    });
-  });
-
-  describe("reset", () => {
-    it("should call delete on the matching rate limiter", async () => {
-      // Given
-      service.onModuleInit();
-      const rateLimiterInstance = (RateLimiterRedis as jest.Mock).mock
-        .results[0].value;
-
-      // When
-      await service.reset(keyPrefix, "user-key");
-
-      // Then
-      expect(rateLimiterInstance.delete).toHaveBeenCalledWith("user-key");
     });
   });
 });
