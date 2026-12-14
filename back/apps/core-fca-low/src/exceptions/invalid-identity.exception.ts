@@ -12,7 +12,7 @@ export class InvalidIdentityException extends FederationBaseException {
   public description =
     "Nous ne pouvons pas vérifier votre identité auprès de la source officielle : certains éléments ont un format invalide. Nous vous conseillons de contacter le service informatique de votre organisation ou ministère.";
   public displayContact = true;
-  public contactMessage = "Signaler l'erreur au service informatique concerné.";
+  public contactMessage = "Signaler l’erreur au service informatique concerné.";
   public mainAction = "contact" as const;
 
   constructor(
@@ -29,11 +29,11 @@ Voici une erreur remontée par ProConnect suite à une tentative de connexion in
 
 ${this.validationConstraints}
 
-Voici l'identité telle que reçue par ProConnect :
+Voici l’identité telle que reçue par ProConnect :
 
 ${this.validationTarget}
 
-Merci de corriger mes informations d'identité afin que ProConnect reconnaisse mon identité et que je puisse me connecter.
+Merci de corriger mes informations d’identité afin que ProConnect reconnaisse mon identité et que je puisse me connecter.
 
 Cordialement,
 `);

@@ -110,7 +110,7 @@ export function supportLink(html: string) {
 export function invalidIdentityReport(body: string | null | undefined) {
   const paragraphs = body?.split("\n\n") ?? [];
   const heading = paragraphs.indexOf(
-    "Voici l'identité telle que reçue par ProConnect :",
+    "Voici l’identité telle que reçue par ProConnect :",
   );
   if (heading < 1) return undefined;
   const constraints: unknown = JSON.parse(paragraphs[heading - 1]);
