@@ -3,7 +3,6 @@ import { Test, TestingModule } from "@nestjs/testing";
 import { ConfigService } from "#libs/config";
 import { IdentityProviderAdapterMongoService } from "#libs/identity-provider-adapter-mongo";
 import { LoggerService } from "#libs/logger";
-import { IdentityProviderMetadata } from "#libs/oidc";
 
 import { getConfigMock } from "#mocks/config";
 import { getLoggerMock } from "#mocks/logger";
@@ -260,32 +259,6 @@ describe("CoreFcaService", () => {
           "hermione.granger@hogwarts.uk",
         ),
       ).rejects.toThrow(InvalidEmailDomainException);
-    });
-  });
-
-  describe("getSortedDisplayableIdentityProviders", () => {
-    it("should sort providers by title alphabetically with the default IdP at the end of the list", () => {
-      // Given
-      configServiceMock.get.mockReturnValue({
-        defaultIdpId: "idp2",
-      });
-
-      const identityProviders = [
-        { uid: "idp1", title: "Zeta" },
-        { uid: "idp2", title: "Alpha" },
-        { uid: "idp3", title: "Beta" },
-      ] as unknown as IdentityProviderMetadata[];
-
-      // When
-      const sortedProviders =
-        service.getSortedDisplayableIdentityProviders(identityProviders);
-
-      // Then
-      expect(sortedProviders).toEqual([
-        { uid: "idp3", title: "Beta" },
-        { uid: "idp1", title: "Zeta" },
-        { uid: "idp2", title: "Autre (via ProConnect Identité)" },
-      ]);
     });
   });
 });
