@@ -95,11 +95,8 @@ export class ServiceProviderAdapterMongoService implements IServiceProviderAdapt
     return this.listCache;
   }
 
-  async getById(
-    spId: string,
-    refreshCache = false,
-  ): Promise<ServiceProviderMetadata> {
-    const list = await this.getList(refreshCache);
+  async getById(spId: string): Promise<ServiceProviderMetadata> {
+    const list = await this.getList();
     const serviceProvider: ServiceProviderMetadata = list.find(
       ({ client_id: dbId }) => dbId === spId,
     );
