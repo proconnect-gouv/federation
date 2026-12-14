@@ -18,5 +18,6 @@ export interface IConfig {
   appVersion: string;
   userTokenExpiresIn: number;
   userAuthenticationMaxAttempt: number;
+  previousClientSecretLifetimeInDays: number;
   instanceFor: AppInstance;
 }

@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { ObjectId } from "mongodb";
+import { ConfigService, InjectConfig } from "nestjs-config";
 import { Repository } from "typeorm";
 import { GristPublisherService } from "../grist-publisher/grist-publisher.service";
 import { ICrudTrack } from "../interfaces";
@@ -50,6 +51,7 @@ export class ServiceProviderService {
     private readonly logger: LoggerService,
     private readonly paginationService: PaginationService,
     private readonly gristPublisherService: GristPublisherService,
+    @InjectConfig() private readonly config: ConfigService,
   ) {}
 
   private track(log: ICrudTrack) {
@@ -188,6 +190,12 @@ export class ServiceProviderService {
     return { gristPublicationResult, hasDeletionSucceeded };
   }
 
+  /**
+   * The current secret stays valid as the previous one for a while, so that
+   * the service provider can deploy the new secret without any downtime.
+   * Not for service providers signing with HS256: their tokens are signed with
+   * the current secret, so the previous one is revoked right away.
+   */
   async generateNewSecret(
     serviceProviderID: string,
     currentUser: string,
@@ -203,12 +211,61 @@ export class ServiceProviderService {
 
     const now = new Date();
 
+    if (this.usesSymmetricSignature(serviceProvider)) {
+      serviceProvider.previous_client_secret = null;
+      serviceProvider.previous_client_secret_expires_at = null;
+    } else {
+      serviceProvider.previous_client_secret = serviceProvider.client_secret;
+      serviceProvider.previous_client_secret_expires_at = new Date(
+        now.getTime() +
+          this.previousClientSecretLifetimeInDays() * 24 * 60 * 60 * 1000,
+      );
+    }
+
     serviceProvider.client_secret = newClientSecret;
     serviceProvider.updatedAt = now;
     serviceProvider.secretUpdatedAt = now;
     serviceProvider.secretUpdatedBy = currentUser;
 
     return this.serviceProviderRepository.save(serviceProvider);
+  }
+
+  async revokePreviousSecret(
+    serviceProviderID: string,
+    currentUser: string,
+  ): Promise<ServiceProviderFromDb> {
+    const serviceProvider =
+      await this.serviceProviderRepository.findOneByOrFail({
+        _id: new ObjectId(serviceProviderID),
+      });
+
+    serviceProvider.previous_client_secret = null;
+    serviceProvider.previous_client_secret_expires_at = null;
+    serviceProvider.updatedAt = new Date();
+    serviceProvider.updatedBy = currentUser;
+
+    return this.serviceProviderRepository.save(serviceProvider);
+  }
+
+  previousClientSecretLifetimeInDays(): number {
+    return this.config.get("app").previousClientSecretLifetimeInDays;
+  }
+
+  hasValidPreviousSecret(serviceProvider: ServiceProviderFromDb): boolean {
+    const expiresAt = serviceProvider.previous_client_secret_expires_at;
+    return (
+      !!serviceProvider.previous_client_secret &&
+      !!expiresAt &&
+      new Date(expiresAt) > new Date()
+    );
+  }
+
+  usesSymmetricSignature(serviceProvider: ServiceProviderFromDb): boolean {
+    return [
+      serviceProvider.id_token_signed_response_alg,
+      serviceProvider.userinfo_signed_response_alg,
+      serviceProvider.introspection_signed_response_alg,
+    ].includes("HS256");
   }
 
   async paginate(options: PaginationOptions) {

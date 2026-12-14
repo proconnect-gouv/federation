@@ -14,6 +14,7 @@ import { ModuleMetadata } from "@nestjs/common/interfaces";
 import { OidcProviderSessionNotFoundExceptionFilter } from "./filters/oidc-provider-session-not-found-exception.filter";
 import { OidcProviderService } from "./oidc-provider.service";
 import {
+  OidcProviderClientSecretService,
   OidcProviderConfigService,
   OidcProviderGrantIdentityService,
 } from "./services";
@@ -58,6 +59,7 @@ export class OidcProviderModule {
         },
         serviceProviderProvider,
         OidcProviderService,
+        OidcProviderClientSecretService,
         OidcProviderConfigService,
         OidcProviderGrantIdentityService,
         OidcProviderSessionNotFoundExceptionFilter,

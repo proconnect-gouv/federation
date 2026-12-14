@@ -20,6 +20,7 @@ import { IdentityProviderAdapterMongoService } from "#libs/identity-provider-ada
 import { LoggerService } from "#libs/logger";
 import { OidcClientService } from "#libs/oidc-client";
 import { RedisService } from "#libs/redis";
+import { ServiceProviderAdapterMongoService } from "#libs/service-provider-adapter-mongo";
 import type { SessionConfig } from "#libs/session";
 import {
   type IdentityProviderAccount,
@@ -332,6 +333,19 @@ export class TestingBench {
       await client.close();
     }
     await this.app.get(IdentityProviderAdapterMongoService).refreshCache();
+  }
+
+  async updateServiceProvider(
+    key: string,
+    update: UpdateFilter<Record<string, unknown>>,
+  ) {
+    const client = await MongoClient.connect(this.mongo.getUri());
+    try {
+      await client.db().collection("client").updateOne({ key }, update);
+    } finally {
+      await client.close();
+    }
+    await this.app.get(ServiceProviderAdapterMongoService).refreshCache();
   }
 
   visitServiceProvider(

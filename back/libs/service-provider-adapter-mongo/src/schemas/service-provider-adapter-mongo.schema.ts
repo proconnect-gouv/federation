@@ -19,6 +19,12 @@ export class ServiceProvider extends Document {
   @Prop({ type: String })
   client_secret: string;
 
+  @Prop({ type: String })
+  previous_client_secret?: string;
+
+  @Prop({ type: Date })
+  previous_client_secret_expires_at?: Date;
+
   @Prop({ type: [String] })
   scopes: string[];
 

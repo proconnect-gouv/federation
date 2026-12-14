@@ -18,6 +18,7 @@ import {
 } from "./enums";
 import { OidcProviderInitialisationException } from "./exceptions";
 import {
+  OidcProviderClientSecretService,
   OidcProviderConfigService,
   OidcProviderGrantIdentityService,
 } from "./services";
@@ -41,6 +42,7 @@ export class OidcProviderService {
     private readonly configService: OidcProviderConfigService,
     protected readonly sessionService: SessionService,
     private readonly grantIdentity: OidcProviderGrantIdentityService,
+    private readonly clientSecret: OidcProviderClientSecretService,
   ) {}
 
   /**
@@ -59,6 +61,7 @@ export class OidcProviderService {
       throw new OidcProviderInitialisationException();
     }
 
+    this.clientSecret.acceptPreviousClientSecret(this.provider);
     this.addLogListenerOnProviderEvents();
   }
 
