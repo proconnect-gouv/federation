@@ -1,7 +1,8 @@
 import ejs from "ejs";
 import { readFile, writeFile } from "fs/promises";
 import glob from "glob";
-import { format } from "prettier";
+import * as prettierMarkdown from "prettier/plugins/markdown";
+import { format } from "prettier/standalone";
 import { MarkdownGenerator } from "./markdown-generator";
 
 const TEMPLATE_FILE = `${__dirname}/views/env-vars.ejs`;
@@ -26,7 +27,10 @@ export class Runner {
       markdown,
     });
 
-    await writeFile(DEST_FILE, await format(page, { filepath: DEST_FILE }));
+    await writeFile(
+      DEST_FILE,
+      await format(page, { parser: "markdown", plugins: [prettierMarkdown] }),
+    );
   }
 
   static getConfigFilesPath(searchPattern = FILE_SEARCH_PATTERN): string[] {
