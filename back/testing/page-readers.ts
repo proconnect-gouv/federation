@@ -242,3 +242,9 @@ export function xdaRequestDates(html: string) {
     ([, date]) => date,
   );
 }
+
+export function xdaRequestLocations(html: string) {
+  return [...html.matchAll(/Localisation :\s*<strong>([^<]*)<\/strong/g)].map(
+    ([, location]) => location,
+  );
+}
