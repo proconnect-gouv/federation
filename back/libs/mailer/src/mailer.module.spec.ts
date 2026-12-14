@@ -1,14 +1,11 @@
 import { ConfigModule } from "#libs/config";
 import { Test } from "@nestjs/testing";
-import nodemailer from "nodemailer";
 
 import { BrevoAdapter } from "./adapters/brevo.adapter";
 import { NoneAdapter } from "./adapters/none.adapter";
 import { SmtpAdapter } from "./adapters/smtp.adapter";
 import { MailerModule } from "./mailer.module";
 import { MailerService } from "./mailer.service";
-
-jest.mock("nodemailer");
 
 describe("MailerModule", () => {
   it("should provide a BrevoAdapter for the brevo transport", async () => {
@@ -40,10 +37,13 @@ describe("MailerModule", () => {
       ],
     }).compile();
 
-    expect(module.get(MailerService)).toBeInstanceOf(SmtpAdapter);
-    expect(nodemailer.createTransport).toHaveBeenLastCalledWith(
-      "smtp://mail.example.com:587",
-    );
+    const adapter = module.get<SmtpAdapter>(MailerService);
+    expect(adapter).toBeInstanceOf(SmtpAdapter);
+    expect(adapter["transporter"].transporter["options"]).toStrictEqual({
+      host: "mail.example.com",
+      port: 587,
+      secure: false,
+    });
   });
 
   it("should provide a NoneAdapter when no transport is configured", async () => {
