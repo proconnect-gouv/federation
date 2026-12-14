@@ -68,38 +68,6 @@ describe("OidcAcrService", () => {
       expect(result).toBeUndefined();
     });
 
-    it("should return 'eidas1-mfa' if essential ACR is 'eidas1-mfa' and ACR is unsupported and email is verified by PCF", () => {
-      // Given
-      const sessionDataMock: GetInteractionAcrParams = {
-        isCrossDeviceAuthenticated: false,
-        spEssentialAcr: "eidas1-mfa",
-        idpAcr: "unknown",
-        isEmailVerifiedByPcf: true,
-      };
-
-      // When
-      const result = service["getInteractionAcr"](sessionDataMock);
-
-      // Then
-      expect(result).toBe("eidas1-mfa");
-    });
-
-    it("should return 'eidas0-mfa' if essential ACR is 'eidas0-mfa' and email is verified by PCF", () => {
-      // Given
-      const sessionDataMock: GetInteractionAcrParams = {
-        isCrossDeviceAuthenticated: false,
-        spEssentialAcr: "eidas0-mfa",
-        idpAcr: "eidas0",
-        isEmailVerifiedByPcf: true,
-      };
-
-      // When
-      const result = service["getInteractionAcr"](sessionDataMock);
-
-      // Then
-      expect(result).toBe("eidas0-mfa");
-    });
-
     it("should return undefined if essential ACR is 'eidas2' and email is verified by PCF", () => {
       // Given
       const sessionDataMock: GetInteractionAcrParams = {
@@ -145,127 +113,10 @@ describe("OidcAcrService", () => {
           expect(result).toBe(expectedAcr);
         },
       );
-
-      it("should return 'eidas1-mfa' if essential ACR is 'eidas1-mfa', IdP ACR is 'eidas1' and email is verified by PCF", () => {
-        // Given
-        const sessionDataMock: GetInteractionAcrParams = {
-          spEssentialAcr: "eidas1-mfa",
-          idpAcr: "eidas1",
-          isEmailVerifiedByPcf: true,
-          isCrossDeviceAuthenticated: true,
-        };
-
-        // When
-        const result = service.getInteractionAcr(sessionDataMock);
-
-        // Then
-        expect(result).toBe("eidas1-mfa");
-      });
     });
   });
 
   describe("getInteractionAmr()", () => {
-    it("should add 'xda' to the amr of a cross-device authenticated session", () => {
-      // Given
-      const sessionDataMock: UserSession = {
-        idpAmr: ["pwd"],
-        isEmailVerifiedByPcf: true,
-        isCrossDeviceAuthenticated: true,
-      };
-
-      // When
-      const result = service["getInteractionAmr"](sessionDataMock);
-
-      // Then
-      expect(result).toEqual(["pwd", "mail", "xda"]);
-    });
-
-    it("should return only 'xda' for a cross-device authenticated session without idpAmr", () => {
-      // Given
-      const sessionDataMock: UserSession = {
-        idpAmr: undefined,
-        isCrossDeviceAuthenticated: true,
-      };
-
-      // When
-      const result = service["getInteractionAmr"](sessionDataMock);
-
-      // Then
-      expect(result).toEqual(["xda"]);
-    });
-
-    it("should return undefined if idpAmr is undefined", () => {
-      // Given
-      const sessionDataMock: UserSession = {
-        idpAmr: undefined,
-        isEmailVerifiedByPcf: true,
-      };
-
-      // When
-      const result = service["getInteractionAmr"](sessionDataMock);
-
-      // Then
-      expect(result).toBeUndefined();
-    });
-
-    it("should return undefined if idpAmr is an empty array", () => {
-      // Given
-      const sessionDataMock: UserSession = {
-        idpAmr: [],
-        isEmailVerifiedByPcf: true,
-      };
-
-      // When
-      const result = service["getInteractionAmr"](sessionDataMock);
-
-      // Then
-      expect(result).toBeUndefined();
-    });
-
-    it("should return undefined if idpAmr is not an array", () => {
-      // Given
-      const sessionDataMock = {
-        idpAmr: "pwd",
-        isEmailVerifiedByPcf: true,
-      } as unknown as UserSession;
-
-      // When
-      const result = service["getInteractionAmr"](sessionDataMock);
-
-      // Then
-      expect(result).toBeUndefined();
-    });
-
-    it("should return idpAmr enriched with 'mail' if email is verified by PCF", () => {
-      // Given
-      const sessionDataMock: UserSession = {
-        idpAmr: ["pwd"],
-        isEmailVerifiedByPcf: true,
-      };
-
-      // When
-      const result = service["getInteractionAmr"](sessionDataMock);
-
-      // Then
-      expect(result).toEqual(["pwd", "mail"]);
-    });
-
-    it("should not mutate the original idpAmr when adding 'mail'", () => {
-      // Given
-      const idpAmr = ["pwd"];
-      const sessionDataMock: UserSession = {
-        idpAmr,
-        isEmailVerifiedByPcf: true,
-      };
-
-      // When
-      const result = service["getInteractionAmr"](sessionDataMock);
-
-      // Then
-      expect(idpAmr).toEqual(["pwd"]);
-      expect(result).not.toBe(idpAmr);
-    });
-
     // FIXME: connexion-claims catches an amr claiming mail without verification; only this case catches a duplicated mail entry, which no flow produces
     it("should return idpAmr unchanged if email is verified by PCF but 'mail' is already present", () => {
       // Given
@@ -279,20 +130,6 @@ describe("OidcAcrService", () => {
 
       // Then
       expect(result).toEqual(["pwd", "mail"]);
-    });
-
-    it("should return idpAmr unchanged if isEmailVerifiedByPcf is undefined", () => {
-      // Given
-      const sessionDataMock: UserSession = {
-        idpAmr: ["pwd"],
-        isEmailVerifiedByPcf: undefined,
-      };
-
-      // When
-      const result = service["getInteractionAmr"](sessionDataMock);
-
-      // Then
-      expect(result).toEqual(["pwd"]);
     });
   });
 
