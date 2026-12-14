@@ -1,15 +1,10 @@
-import { ConfigService } from "#libs/config";
 import { Injectable, NestMiddleware } from "@nestjs/common";
 import { Request, Response } from "express";
-import { SessionConfig } from "../dto";
 import { SessionService } from "../services";
 
 @Injectable()
 export class SessionMiddleware implements NestMiddleware {
-  constructor(
-    private readonly config: ConfigService,
-    private readonly session: SessionService,
-  ) {}
+  constructor(private readonly session: SessionService) {}
 
   async use(req: Request, res: Response, next: () => void) {
     await this.handleSession(req, res);
@@ -18,7 +13,6 @@ export class SessionMiddleware implements NestMiddleware {
   }
 
   private async handleSession(req: Request, res: Response) {
-    const { slidingExpiration } = this.config.get<SessionConfig>("Session");
     const sessionId = this.session.getSessionIdFromCookie(req);
 
     if (!sessionId) {
@@ -29,10 +23,6 @@ export class SessionMiddleware implements NestMiddleware {
       await this.session.initCache(sessionId);
     } catch {
       return this.session.init(res);
-    }
-
-    if (slidingExpiration) {
-      await this.session.refresh(req, res);
     }
   }
 }

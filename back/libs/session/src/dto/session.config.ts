@@ -82,9 +82,6 @@ export class SessionConfig {
   @IsOptional()
   readonly templateExposed?: TemplateExposedType;
 
-  @IsBoolean()
-  readonly slidingExpiration: boolean;
-
   @IsObject()
   readonly schema: Class<CoreFcaSession>;
 }

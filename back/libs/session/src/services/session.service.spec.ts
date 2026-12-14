@@ -17,7 +17,6 @@ describe("SessionService", () => {
 
   const backendStorageMock = {
     get: jest.fn(),
-    expire: jest.fn(),
     setAlias: jest.fn(),
     getAlias: jest.fn(),
   };
@@ -29,7 +28,6 @@ describe("SessionService", () => {
     destroy: jest.fn(),
     commit: jest.fn(),
     duplicate: jest.fn(),
-    refresh: jest.fn(),
   };
 
   const cookiesMock = {
@@ -76,50 +74,6 @@ describe("SessionService", () => {
       Object.entries(mockService).forEach(([methodName, methodMock]) => {
         methodMock.mockReturnValueOnce(`mockedReturnValue::${methodName}`);
       });
-    });
-  });
-
-  describe("refresh()", () => {
-    it("should call lifecycle.refresh()", async () => {
-      // When
-      await service.refresh(req, res);
-
-      // Then
-      expect(lifecycleMock.refresh).toHaveBeenCalledTimes(1);
-      expect(lifecycleMock.refresh).toHaveBeenCalledWith(req, res);
-    });
-
-    it("should return result of lifecycle.refresh()", async () => {
-      // When
-      const result = await service.refresh(req, res);
-
-      // Then
-      expect(result).toBe("mockedReturnValue::refresh");
-    });
-  });
-
-  describe("expire()", () => {
-    it("should call backendStorage.expire()", async () => {
-      // Given
-      const ttl = 123;
-
-      // When
-      await service.expire(sessionId, ttl);
-
-      // Then
-      expect(backendStorageMock.expire).toHaveBeenCalledTimes(1);
-      expect(backendStorageMock.expire).toHaveBeenCalledWith(sessionId, ttl);
-    });
-
-    it("should return result of backendStorage.expire()", async () => {
-      // Given
-      const ttl = 123;
-
-      // When
-      const result = await service.expire(sessionId, ttl);
-
-      // Then
-      expect(result).toBe("mockedReturnValue::expire");
     });
   });
 

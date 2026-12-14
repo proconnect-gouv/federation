@@ -71,12 +71,6 @@ export class SessionBackendStorageService {
     return await this.redis.client.del(key);
   }
 
-  async expire(sessionId: string, ttl: number): Promise<number> {
-    const key = this.getSessionKey(sessionId);
-
-    return await this.redis.client.expire(key, ttl);
-  }
-
   /**
    * Serialize, encrypt, expire and save the data to redis
    */
