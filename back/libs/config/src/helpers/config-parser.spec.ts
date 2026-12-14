@@ -1,98 +1,106 @@
-import { parseBoolean, parseJsonProperty } from "#libs/common";
-import { existsSync, readFileSync } from "fs";
+import { mkdtempSync, rmSync, writeFileSync } from "fs";
+import { tmpdir } from "os";
+import { join } from "path";
 import { ConfigParser } from "./config-parser";
-
-jest.mock("fs", () => ({
-  readFileSync: jest.fn(),
-  existsSync: jest.fn(),
-}));
-
-jest.mock("#libs/common", () => ({
-  parseBoolean: jest.fn(),
-  parseJsonProperty: jest.fn(),
-}));
 
 describe("ConfigParser", () => {
   let reader: ConfigParser;
+  let tmpDir: string;
 
-  const configMock = {
-    "someprefix/foo": "bar",
-    "someprefix/bar": '{"fizz":"buzz"}',
-    "someprefix/baz": "true",
-    "someprefix/list": "one,two,three",
-    "someprefix/emptyString": "",
-    "someprefix/woo": "42",
-    "someprefix/zin": "/some/path/to/read.txt",
-  };
   const prefixMock = "someprefix";
   const separatorMock = "/";
 
-  const parseBooleanMock = jest.mocked(parseBoolean);
-  const parseJsonPropertyMock = jest.mocked(parseJsonProperty);
-  const readFileSyncMock = jest.mocked(readFileSync);
-  const existsSyncMock = jest.mocked(existsSync);
+  beforeAll(() => {
+    tmpDir = mkdtempSync(join(tmpdir(), "config-parser-"));
+    writeFileSync(join(tmpDir, "read.txt"), "file content");
+  });
+
+  afterAll(() => {
+    rmSync(tmpDir, { force: true, recursive: true });
+  });
 
   beforeEach(() => {
-    reader = new ConfigParser(configMock, prefixMock, separatorMock);
+    const config = {
+      "someprefix/bar": '{"fizz":"buzz"}',
+      "someprefix/baz": "true",
+      "someprefix/emptyString": "",
+      "someprefix/foo": "bar",
+      "someprefix/list": "one,two,three",
+      "someprefix/missingFile": join(tmpDir, "missing.txt"),
+      "someprefix/off": "false",
+      "someprefix/woo": "42",
+      "someprefix/zin": join(tmpDir, "read.txt"),
+    };
+    reader = new ConfigParser(config, prefixMock, separatorMock);
+  });
 
-    jest.resetAllMocks();
-
-    parseBooleanMock.mockReturnValue(true);
-    parseJsonPropertyMock.mockReturnValue({ fizz: "baz" });
+  it("should join namespace and path with an underscore by default", () => {
+    // Given
+    const defaultSeparatorReader = new ConfigParser(
+      { someprefix_foo: "bar" },
+      prefixMock,
+    );
+    // When
+    const result = defaultSeparatorReader.string("foo");
+    // Then
+    expect(result).toBe("bar");
   });
 
   describe("boolean", () => {
-    it("should execute parseBoolean with given value", () => {
+    it("should parse a true string as true", () => {
       // Given
       const path = "baz";
-      // When
-      reader.boolean(path);
-      // Then
-      expect(parseBooleanMock).toHaveBeenCalledTimes(1);
-      expect(parseBooleanMock).toHaveBeenCalledWith(
-        configMock["someprefix/baz"],
-      );
-    });
-
-    it("should return result from parseBoolean", () => {
-      // Given
-      const path = "baz";
-      const parseBooleanMockReturnValue = Symbol("true");
-      parseBooleanMock.mockReturnValue(
-        parseBooleanMockReturnValue as unknown as boolean,
-      );
       // When
       const result = reader.boolean(path);
       // Then
-      expect(result).toBe(parseBooleanMockReturnValue);
+      expect(result).toBe(true);
+    });
+
+    it("should parse a false string as false", () => {
+      // Given
+      const path = "off";
+      // When
+      const result = reader.boolean(path);
+      // Then
+      expect(result).toBe(false);
+    });
+
+    it("should return undefined when variable is not defined", () => {
+      // Given
+      const path = "doesNotExist";
+      // When
+      const result = reader.boolean(path);
+      // Then
+      expect(result).toBe(undefined);
     });
   });
 
   describe("json", () => {
-    it("should execute parseJsonProperty with given value", () => {
+    it("should parse a JSON object", () => {
       // Given
-      const path = "baz";
-      // When
-      reader.json(path);
-      // Then
-      expect(parseJsonPropertyMock).toHaveBeenCalledTimes(1);
-      expect(parseJsonPropertyMock).toHaveBeenCalledWith(
-        configMock,
-        "someprefix/baz",
-      );
-    });
-
-    it("should return result from parseJsonProperty", () => {
-      // Given
-      const path = "baz";
-      const parseJsonPropertyMockReturnValue = Symbol("someobject");
-      parseJsonPropertyMock.mockReturnValue(
-        parseJsonPropertyMockReturnValue as unknown as object,
-      );
+      const path = "bar";
       // When
       const result = reader.json(path);
       // Then
-      expect(result).toBe(parseJsonPropertyMockReturnValue);
+      expect(result).toEqual({ fizz: "buzz" });
+    });
+
+    it("should parse a JSON scalar", () => {
+      // Given
+      const path = "woo";
+      // When
+      const result = reader.json(path);
+      // Then
+      expect(result).toBe(42);
+    });
+
+    it("should return undefined when variable is not defined", () => {
+      // Given
+      const path = "doesNotExist";
+      // When
+      const result = reader.json(path);
+      // Then
+      expect(result).toBe(undefined);
     });
   });
 
@@ -184,30 +192,18 @@ describe("ConfigParser", () => {
   });
 
   describe("file", () => {
-    const fileContentMock = "fileContentMockValue";
-    beforeEach(() => {
-      readFileSyncMock.mockReturnValue(fileContentMock);
-    });
-    it("should call readfilesync with given path", () => {
+    it("should return the content of the file at given path", () => {
       // Given
       const path = "zin";
-      existsSyncMock.mockReturnValueOnce(true);
       // When
       const result = reader.file(path);
       // Then
-      expect(existsSyncMock).toHaveBeenCalledTimes(1);
-      expect(existsSyncMock).toHaveBeenCalledWith("/some/path/to/read.txt");
-      expect(readFileSyncMock).toHaveBeenCalledTimes(1);
-      expect(readFileSyncMock).toHaveBeenCalledWith(
-        "/some/path/to/read.txt",
-        "utf-8",
-      );
-      expect(result).toBe(fileContentMock);
+      expect(result).toBe("file content");
     });
-    it("should return result null if file is missing and optional", () => {
+
+    it("should return undefined if file is missing and optional", () => {
       // Given
-      const path = "zin";
-      existsSyncMock.mockReturnValueOnce(false);
+      const path = "missingFile";
       // When
       const result = reader.file(path, true);
       // Then
@@ -216,14 +212,13 @@ describe("ConfigParser", () => {
 
     it("should throw an error if file is missing but not optional", () => {
       // Given
-      const path = "zin";
-      existsSyncMock.mockReturnValueOnce(false);
+      const path = "missingFile";
 
       expect(
         // When
         () => reader.file(path, false),
         // Then
-      ).toThrow("file at path /some/path/to/read.txt is missing");
+      ).toThrow(`file at path ${join(tmpDir, "missing.txt")} is missing`);
     });
   });
 });
