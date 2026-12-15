@@ -31,6 +31,7 @@ import { identityProviders } from "#seed/identity-providers";
 import { serviceProviders } from "#seed/service-providers";
 import { AppModule } from "#src/app.module";
 import type { AppConfig } from "#src/dto/index";
+import { dropUnknownForwardedHost } from "#src/middlewares/drop-unknown-forwarded-host";
 import TEST_CONFIG from "../apps/core-fca-low/.mocks/config";
 import {
   AtServiceProvider,
@@ -142,8 +143,10 @@ class TestingBenchBuilder {
 
       app.engine("ejs", renderFile);
       app.setViewEngine("ejs");
-      const { urlPrefix, viewsPaths } = configService.get<AppConfig>("App");
+      const { urlPrefix, viewsPaths, fqdn, fqdnAlt } =
+        configService.get<AppConfig>("App");
       app.setGlobalPrefix(urlPrefix);
+      app.use(dropUnknownForwardedHost([fqdn, fqdnAlt].filter(Boolean)));
       app.set(
         "views",
         viewsPaths.map((viewsPath) => {

@@ -14,6 +14,7 @@ import { join } from "path";
 import { AppModule } from "./app.module";
 import config from "./config";
 import { createMaintenanceAppFromConfig } from "./maintenance/maintenance";
+import { dropUnknownForwardedHost } from "./middlewares/drop-unknown-forwarded-host";
 
 async function bootstrap() {
   const configService = new ConfigService({
@@ -28,6 +29,8 @@ async function bootstrap() {
     assetsCacheTtl,
     matomoEnabled,
     maintenanceMode,
+    fqdn,
+    fqdnAlt,
     httpsOptions: { key, cert },
     contentSecurityPolicy: {
       defaultSrc,
@@ -85,6 +88,10 @@ async function bootstrap() {
   app.set("query parser", "simple");
 
   app.setGlobalPrefix(urlPrefix);
+
+  // First, so that no later middleware reads a spoofed host.
+  app.use(dropUnknownForwardedHost([fqdn, fqdnAlt].filter(Boolean)));
+
   /**
    * Protect app from common risks
    * @see https://helmetjs.github.io/

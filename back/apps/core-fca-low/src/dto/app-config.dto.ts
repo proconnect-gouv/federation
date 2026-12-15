@@ -3,6 +3,7 @@ import {
   IsArray,
   IsBoolean,
   IsEmail,
+  IsFQDN,
   IsOptional,
   IsString,
   IsUrl,
@@ -76,4 +77,10 @@ export class AppConfig extends AppGenericConfig {
   @IsArray()
   @Matches(IPV4_WITH_RANGE_REGEX, { each: true })
   readonly rieIpRanges: string[];
+
+  // Second domain serving the app. With `fqdn`, the only values of
+  // `X-Forwarded-Host` kept, see `dropUnknownForwardedHost`.
+  @IsFQDN()
+  @IsOptional()
+  readonly fqdnAlt?: string;
 }
