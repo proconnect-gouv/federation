@@ -8,6 +8,7 @@ import {
 import { Upload } from "@aws-sdk/lib-storage";
 import { getOptionalEnv, getRequiredEnv } from "../lib/env.ts";
 import { createS3Client } from "../lib/s3.ts";
+import { isStatsCsvFileName } from "../lib/stats-csv-file-name.ts";
 
 export function createPrivateS3ClientFromEnv(): S3Client {
   return createS3Client({
@@ -94,13 +95,16 @@ export default async function transfer(): Promise<void> {
     return;
   }
 
-  const fileKeys =
-    filesOnS3.Contents?.map((file) =>
-      file.Key && file.Key.endsWith(".csv") ? file.Key : null,
-    ).filter((key): key is string => key !== null) || [];
+  // Only the daily stats CSV files are published: any other file of the
+  // private bucket (e.g. a future export) stays private unless allowed here.
+  const fileKeys = filesOnS3.Contents.flatMap((file) =>
+    file.Key && isStatsCsvFileName(file.Key) ? [file.Key] : [],
+  );
 
   if (!fileKeys.length) {
-    console.log("ℹ️  No CSV file found in private-network S3 bucket");
+    console.log(
+      "ℹ️  No daily stats CSV file found in private-network S3 bucket",
+    );
     return;
   }
 
