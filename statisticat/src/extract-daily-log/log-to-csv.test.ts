@@ -7,7 +7,7 @@ import {
   parseLogLine,
   toAnonymizedCsvLine,
   toCsvLine,
-} from "./csv.ts";
+} from "./log-to-csv.ts";
 
 const fixture = (name: string): string =>
   readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8");
