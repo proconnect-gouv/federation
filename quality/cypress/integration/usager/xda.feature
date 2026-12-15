@@ -30,7 +30,7 @@ Fonctionnalité: Authentification cross-device (XDA)
     Et la boîte de réception contient 1 e-mail
     Et que je copie le lien contenu dans l'e-mail
     Et que depuis le navigateur RIE, j'accède au lien copié
-    Et que je me connecte au FI RIE avec l'email "xda@fi-rie.fr"
+    Et que je me connecte au FI RIE avec l'email transmis par le lien
     Alors je vois une seule demande d'authentification cross-device
     Et la demande d'authentification cross-device vient de "La Bussière, France"
     Quand je clique sur le bouton "Autoriser"
@@ -68,3 +68,16 @@ Fonctionnalité: Authentification cross-device (XDA)
     Et que je redemande les informations de l'usager
     Alors le sub transmis au fournisseur de service est identique au sub mémorisé
 
+  Scénario: Transmission des ACR essentiels du fournisseur de service dans le lien de l'e-mail de vérification d'appareil
+    Etant donné que les navigateurs sont réinitialisés
+    Quand j'utilise le navigateur "internet"
+    Et que je navigue sur la page fournisseur de service
+    Et que le fournisseur de service requiert le claim "amr"
+    Et que le fournisseur de service requiert un des niveaux de sécurité "eidas1 eidas2"
+    Et que je clique sur le bouton ProConnect
+    Et que j'entre l'email "xda@fi-rie.fr"
+    Et que je clique sur le bouton de connexion
+    Et que la page d'avertissement d'utilisation du hybridge s'affiche
+    Et que je clique sur le bouton "Autoriser depuis un poste sécurisé"
+    Et que je suis redirigé vers la page du parcours d'authentification cross-device
+    Alors le lien de l'e-mail de vérification d'appareil transmet l'email "xda@fi-rie.fr" et les ACR essentiels "eidas1 eidas2"

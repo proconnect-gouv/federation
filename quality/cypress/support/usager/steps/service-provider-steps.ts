@@ -52,6 +52,13 @@ Given(
 );
 
 Given(
+  "le fournisseur de service requiert un des niveaux de sécurité {string}",
+  function (acrValues: string) {
+    setAsRequestedClaims("acr", acrValues.split(" "));
+  },
+);
+
+Given(
   /^le fournisseur de service requiert l'accès aux informations (?:du|des) scopes? "([^"]+)"$/,
   function (description: string) {
     setScope(getScopeByDescription(description));

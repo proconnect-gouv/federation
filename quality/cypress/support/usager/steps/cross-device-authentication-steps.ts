@@ -5,9 +5,9 @@ const REVIEW_PAGE_TITLE = "Autoriser la connexion sur un nouvel appareil";
 const RIE_IDP_WARNING_PAGE_TITLE = "Accès hors réseau sécurisé";
 const XDA_PAGE_TITLE = "Autoriser la connexion depuis votre poste sécurisé";
 
-const loginToRieIdp = (email: string, acr?: string) => {
-  cy.get("#email-input").clearThenType(email);
-  cy.get('[data-testid="interaction-connection-button"]').click();
+// The email page is skipped: the link of the email carries the email, sent on
+// as login_hint
+const loginToRieIdp = (acr?: string) => {
   cy.contains("h1", RIE_IDP_WARNING_PAGE_TITLE).should("be.visible");
   cy.contains("button", "Continuer").click();
   if (acr) {
@@ -16,12 +16,9 @@ const loginToRieIdp = (email: string, acr?: string) => {
   cy.get("button[type='submit']").click();
 };
 
-When(
-  "je me connecte au FI RIE avec l'email {string}",
-  function (email: string) {
-    loginToRieIdp(email);
-  },
-);
+When("je me connecte au FI RIE avec l'email transmis par le lien", function () {
+  loginToRieIdp();
+});
 
 When("je clique sur le bouton {string}", function (buttonText: string) {
   cy.contains("button", buttonText).click();
@@ -195,8 +192,27 @@ Then(
     ).then((message) => {
       expect(message.to.map(({ address }) => address)).to.deep.equal([email]);
       expect(message.html).to.contain(
-        'href="https://fsa1-low.docker.dev-franceconnect.fr/xda"',
+        `href="https://fsa1-low.docker.dev-franceconnect.fr/xda?email=${encodeURIComponent(email)}"`,
       );
+    });
+  },
+);
+
+Then(
+  "le lien de l'e-mail de vérification d'appareil transmet l'email {string} et les ACR essentiels {string}",
+  function (email: string, essentialAcrs: string) {
+    cy.maildevGetMessageBySubject(
+      "Test - Connexion via un appareil vérifié",
+    ).then((message) => {
+      const link = new DOMParser()
+        .parseFromString(message.html, "text/html")
+        .querySelector("a[href]")
+        .getAttribute("href");
+      const { searchParams } = new URL(link);
+      expect([...searchParams]).to.deep.equal([
+        ["email", email],
+        ["essential_acrs", essentialAcrs],
+      ]);
     });
   },
 );

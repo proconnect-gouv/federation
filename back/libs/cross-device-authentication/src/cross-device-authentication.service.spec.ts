@@ -259,7 +259,7 @@ describe(CrossDeviceAuthenticationService.name, () => {
         to: "User@Example.com",
         subject: "Connexion via un appareil vérifié",
         htmlContent: expect.stringContaining(
-          'href="https://proconnect.gouv.fr/xda"',
+          'href="https://proconnect.gouv.fr/xda?email=User%40Example.com"',
         ),
       });
       expect(mailerMock.sendMail.mock.calls[0][0].htmlContent).not.toContain(
@@ -272,6 +272,70 @@ describe(CrossDeviceAuthenticationService.name, () => {
         { _id: "request-id" },
         { hasEmailBeenSentSuccessfully: true },
       );
+    });
+
+    describe("link of the verification email", () => {
+      const getXdaLink = () => {
+        const htmlContent: string =
+          mailerMock.sendMail.mock.calls[0][0].htmlContent;
+        const href = htmlContent.match(/href="([^"]*\/xda[^"]*)"/)?.[1];
+        return new URL(href!.replaceAll("&amp;", "&"));
+      };
+
+      beforeEach(() => {
+        modelMock.findOne.mockResolvedValue(null);
+        modelMock.insertOne.mockResolvedValue({ _id: "request-id" });
+        mailerMock.sendMail.mockResolvedValue({ messageId: "message-id" });
+      });
+
+      it("should only carry the email the verification email is sent to when no essential acr is requested", async () => {
+        await service.findOrCreateRequest(params);
+
+        const xdaLink = getXdaLink();
+        expect(xdaLink.origin + xdaLink.pathname).toBe(
+          "https://proconnect.gouv.fr/xda",
+        );
+        expect([...xdaLink.searchParams]).toEqual([
+          ["email", "User@Example.com"],
+        ]);
+      });
+
+      it("should carry the essential acrs requested by the service provider, separated by spaces", async () => {
+        await service.findOrCreateRequest({
+          ...params,
+          essentialAcrs: "eidas2 eidas3",
+        });
+
+        expect([...getXdaLink().searchParams]).toEqual([
+          ["email", "User@Example.com"],
+          ["essential_acrs", "eidas2 eidas3"],
+        ]);
+      });
+
+      it("should encode the plus sign of an email", async () => {
+        await service.findOrCreateRequest({
+          ...params,
+          email: "user+xda@example.com",
+        });
+
+        expect(mailerMock.sendMail.mock.calls[0][0].htmlContent).toContain(
+          "?email=user%2Bxda%40example.com",
+        );
+        expect(getXdaLink().searchParams.get("email")).toBe(
+          "user+xda@example.com",
+        );
+      });
+
+      it("should not store the essential acrs in the request", async () => {
+        await service.findOrCreateRequest({
+          ...params,
+          essentialAcrs: "eidas2 eidas3",
+        });
+
+        expect(modelMock.insertOne).toHaveBeenCalledWith(
+          expect.not.objectContaining({ essentialAcrs: expect.anything() }),
+        );
+      });
     });
 
     it("should still create the request and log an error when the verification email fails", async () => {

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { afterEach, beforeEach, describe, it, mock } from "node:test";
 import { createCipheriv, randomBytes } from "node:crypto";
 import request from "supertest";
 import { createApp, type EnvConfig } from "./app.ts";
@@ -60,5 +60,55 @@ describe("app", () => {
   it("GET / shows the XDA requests review button", async () => {
     const res = await request(app).get("/");
     assert.match(res.text, /action="\/xda" method="get"/);
+  });
+
+  describe("GET /xda", () => {
+    beforeEach(() => {
+      mock.method(globalThis, "fetch", async () =>
+        Response.json({
+          issuer: "https://example.com",
+          authorization_endpoint: "https://example.com/authorize",
+        }),
+      );
+    });
+
+    afterEach(() => {
+      mock.restoreAll();
+    });
+
+    const getAuthorizationParams = async (path: string) => {
+      const res = await request(app).get(path);
+      assert.equal(res.status, 302);
+      const url = new URL(res.headers.location!);
+      assert.equal(url.origin + url.pathname, "https://example.com/authorize");
+      return url.searchParams;
+    };
+
+    it("passes the email on as login_hint and the essential acrs on as an essential acr claim", async () => {
+      const params = await getAuthorizationParams(
+        "/xda?email=user%2Bxda%40example.com&essential_acrs=eidas2+eidas3",
+      );
+
+      assert.equal(params.get("login_hint"), "user+xda@example.com");
+      assert.deepEqual(JSON.parse(params.get("claims")!), {
+        id_token: {
+          amr: null,
+          acr: { essential: true, values: ["eidas2", "eidas3"] },
+        },
+      });
+      assert.equal(
+        params.get("redirect_uri"),
+        "https://localhost/oidc-callback/xda-requests",
+      );
+    });
+
+    it("keeps the default parameters without query params", async () => {
+      const params = await getAuthorizationParams("/xda");
+
+      assert.equal(params.has("login_hint"), false);
+      assert.deepEqual(JSON.parse(params.get("claims")!), {
+        id_token: { amr: null },
+      });
+    });
   });
 });
