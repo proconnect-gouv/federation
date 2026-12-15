@@ -66,7 +66,11 @@ describe("transfer", () => {
     const csvBody = "date,count\n2026-10-07,12";
     await runTransferWithS3Mock((s3) => {
       s3.on(ListObjectsV2Command).resolves({
-        Contents: [{ Key: "daily.csv" }, { Key: "notes.txt" }, {}],
+        Contents: [
+          { Key: "fcastats_k8s-nubo12_20231115.csv" },
+          { Key: "notes.txt" },
+          {},
+        ],
       });
       s3.on(GetObjectCommand).resolves({
         Body: Readable.from([csvBody]) as NonNullable<
@@ -83,7 +87,7 @@ describe("transfer", () => {
       s3Mock.commandCalls(GetObjectCommand)[0]!.args[0].input,
       {
         Bucket: "proconnect-preprod-statistiques",
-        Key: "daily.csv",
+        Key: "fcastats_k8s-nubo12_20231115.csv",
       },
     );
 
@@ -91,7 +95,7 @@ describe("transfer", () => {
     const putInput = s3Mock.commandCalls(PutObjectCommand)[0]!.args[0].input;
     assert.partialDeepStrictEqual(putInput, {
       Bucket: "proconnect-statistiques-preprod",
-      Key: "daily.csv",
+      Key: "fcastats_k8s-nubo12_20231115.csv",
       ContentType: "text/csv",
     });
     assert.equal(Buffer.from(putInput.Body as Uint8Array).toString(), csvBody);
@@ -101,7 +105,7 @@ describe("transfer", () => {
       s3Mock.commandCalls(DeleteObjectCommand)[0]!.args[0].input,
       {
         Bucket: "proconnect-preprod-statistiques",
-        Key: "daily.csv",
+        Key: "fcastats_k8s-nubo12_20231115.csv",
       },
     );
   });
@@ -113,7 +117,7 @@ describe("transfer", () => {
     await assert.rejects(
       runTransferWithS3Mock((s3) => {
         s3.on(ListObjectsV2Command).resolves({
-          Contents: [{ Key: "daily.csv" }],
+          Contents: [{ Key: "fcastats_k8s-nubo12_20231115.csv" }],
         });
         s3.on(GetObjectCommand).resolves({
           Body: Readable.from(["date,count\n2026-10-07,12"]) as NonNullable<
@@ -150,7 +154,31 @@ describe("transfer", () => {
         Contents: [{ Key: "notes.txt" }],
       });
     });
-    assertCalledWith(log, "ℹ️  No CSV file found in private-network S3 bucket");
+    assertCalledWith(
+      log,
+      "ℹ️  No daily stats CSV file found in private-network S3 bucket",
+    );
+    assert.equal(s3Mock.commandCalls(GetObjectCommand).length, 0);
+    assert.equal(s3Mock.commandCalls(PutObjectCommand).length, 0);
+    assert.equal(s3Mock.commandCalls(DeleteObjectCommand).length, 0);
+  });
+
+  it("only transfers the daily stats CSV files", async () => {
+    const log = mock.method(console, "log", () => {});
+    const ignored = [
+      "grist/fournisseurs-de-service_k8s-nubo11_20261209.csv",
+      "export.csv",
+      "fcastats_k8s-nubo12_20231115.csv.bak",
+    ];
+    await runTransferWithS3Mock((s3) => {
+      s3.on(ListObjectsV2Command).resolves({
+        Contents: ignored.map((Key) => ({ Key })),
+      });
+    });
+    assertCalledWith(
+      log,
+      "ℹ️  No daily stats CSV file found in private-network S3 bucket",
+    );
     assert.equal(s3Mock.commandCalls(GetObjectCommand).length, 0);
     assert.equal(s3Mock.commandCalls(PutObjectCommand).length, 0);
     assert.equal(s3Mock.commandCalls(DeleteObjectCommand).length, 0);

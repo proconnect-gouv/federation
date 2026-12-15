@@ -6,7 +6,7 @@ A first job, `extract-daily-log`, extracts logs from Loki, transforms and anonym
 Loki is queried with the `logcli` binary (shipped in the image), the rest is done in Node.
 The CSV must stay identical to the one produced by the former shell job (jq + Python): `src/extract-daily-log/fixtures/generate.sh` regenerates the reference file with those scripts, kept in `fixtures/legacy`.
 
-A second job, `s3-transfer`, transfers the CSV from the private S3 endpoint to a public S3 endpoint.
+A second job, `s3-transfer`, transfers the daily stats CSV (`fcastats_k8s-<nubo env>_<YYYYMMDD>.csv`) from the private S3 endpoint to a public S3 endpoint. Any other file of the private bucket stays private.
 
 ## Use in prod
 

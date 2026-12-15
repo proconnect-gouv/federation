@@ -12,6 +12,7 @@ import {
   toCsvLine,
 } from "../extract-daily-log/csv.ts";
 import type { LogcliRunner } from "../lib/logcli.ts";
+import { formatStatsCsvFileName } from "../lib/stats-csv-file-name.ts";
 
 const DAY_MS = 86_400_000;
 /** Anonymized rows logged to check the CSV format from the job logs. */
@@ -238,7 +239,7 @@ async function processDay(
 
   const logsFile = join(config.workDir, `loki-daily-logs-${nextDay}.json`);
   const countFile = join(config.workDir, `loki-count-${nextDay}.json`);
-  const csvFileName = `fcastats_k8s-${config.nuboEnv}_${nextDay}.csv`;
+  const csvFileName = formatStatsCsvFileName(config.nuboEnv, nextDay);
   const csvFile = join(config.workDir, csvFileName);
 
   try {
