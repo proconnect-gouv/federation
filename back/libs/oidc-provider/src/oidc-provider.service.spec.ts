@@ -7,6 +7,7 @@ import { getSessionServiceMock } from "#mocks/session";
 import { Test, TestingModule } from "@nestjs/testing";
 import { OidcProviderInitialisationException } from "./exceptions";
 import { OidcProviderService } from "./oidc-provider.service";
+import { OidcProviderClientSecretService } from "./services/oidc-provider-client-secret.service";
 import { OidcProviderConfigService } from "./services/oidc-provider-config.service";
 import { OidcProviderGrantIdentityService } from "./services/oidc-provider-grant-identity.service";
 
@@ -72,6 +73,10 @@ describe("OidcProviderService", () => {
     getConfig: jest.fn(),
   };
 
+  const clientSecretServiceMock = {
+    acceptPreviousClientSecret: jest.fn(),
+  };
+
   const grantIdentityServiceMock = {
     save: jest.fn(),
     find: jest.fn(),
@@ -93,6 +98,7 @@ describe("OidcProviderService", () => {
         OidcProviderConfigService,
         SessionService,
         OidcProviderGrantIdentityService,
+        OidcProviderClientSecretService,
       ],
     })
       .overrideProvider(LoggerService)
@@ -105,6 +111,8 @@ describe("OidcProviderService", () => {
       .useValue(sessionServiceMock)
       .overrideProvider(OidcProviderGrantIdentityService)
       .useValue(grantIdentityServiceMock)
+      .overrideProvider(OidcProviderClientSecretService)
+      .useValue(clientSecretServiceMock)
       .compile();
 
     service = module.get<OidcProviderService>(OidcProviderService);
@@ -140,6 +148,17 @@ describe("OidcProviderService", () => {
         ...configOidcProviderMock,
       });
       service["registerMiddlewares"] = jest.fn();
+    });
+
+    it("should accept the previous client secret of the service providers", () => {
+      // Given
+      service["ProviderProxy"] = ProviderProxyMock;
+      // When
+      service.onModuleInit();
+      // Then
+      expect(
+        clientSecretServiceMock.acceptPreviousClientSecret,
+      ).toHaveBeenCalledWith(service["provider"]);
     });
 
     it("should throw if provider can not be instantied", () => {

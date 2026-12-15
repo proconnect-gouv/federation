@@ -48,6 +48,14 @@ export class ServiceProviderFromDb {
   // tslint:disable-next-line: variable-name
   client_secret: string;
 
+  @Column({ name: "previous_client_secret" })
+  // tslint:disable-next-line: variable-name
+  previous_client_secret?: string | null;
+
+  @Column({ name: "previous_client_secret_expires_at" })
+  // tslint:disable-next-line: variable-name
+  previous_client_secret_expires_at?: Date | null;
+
   @Column({ name: "secretUpdatedAt" })
   secretUpdatedAt?: Date;
 

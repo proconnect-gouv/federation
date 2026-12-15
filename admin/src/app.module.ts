@@ -123,6 +123,10 @@ export class AppModule implements NestModule {
         method: RequestMethod.PATCH,
       },
       {
+        path: "/service-provider/update/:id/previous-secret",
+        method: RequestMethod.DELETE,
+      },
+      {
         path: "/service-provider/create",
         method: RequestMethod.POST,
       },

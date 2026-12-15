@@ -116,12 +116,16 @@ export class ServiceProviderAdapterMongoService implements IServiceProviderAdapt
   ): ServiceProviderMetadata {
     const client_id = source.key;
     const client_secret = this.decryptClientSecret(source.client_secret);
+    const previous_client_secret = source.previous_client_secret
+      ? this.decryptClientSecret(source.previous_client_secret)
+      : undefined;
     const scope = source.scopes.join(" ");
 
     const result = {
       ...source,
       client_id,
       client_secret,
+      previous_client_secret,
       scope,
     };
 

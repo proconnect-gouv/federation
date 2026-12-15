@@ -4,6 +4,8 @@ export interface CustomClientMetadata extends AllClientMetadata {
   active: boolean;
   name: string;
   isXdaEnabled: boolean;
+  previous_client_secret?: string;
+  previous_client_secret_expires_at?: Date;
 }
 
 /**

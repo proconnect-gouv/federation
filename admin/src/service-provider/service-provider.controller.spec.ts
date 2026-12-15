@@ -30,6 +30,10 @@ describe("ServiceProviderController", () => {
     deleteManyServiceProvidersById: jest.fn(),
     deleteServiceProviderById: jest.fn(),
     generateNewSecret: jest.fn(),
+    revokePreviousSecret: jest.fn(),
+    hasValidPreviousSecret: jest.fn(),
+    usesSymmetricSignature: jest.fn(),
+    previousClientSecretLifetimeInDays: jest.fn(),
   };
 
   const renderMock = {
@@ -662,6 +666,74 @@ describe("ServiceProviderController", () => {
         scopesGroupedByFd: scopesGroupedByFd,
         scopesSelected: scopeList,
       });
+    });
+  });
+
+  describe("generateNewSecret(), render the generate client secret view", () => {
+    it("should tell whether the previous secret is still valid and the signature symmetric", async () => {
+      // Given
+      const serviceProvider = { name: "ProConnect Generate Secret 9" };
+      serviceProviderServiceMock.findById.mockResolvedValue(serviceProvider);
+      serviceProviderServiceMock.hasValidPreviousSecret.mockReturnValue(true);
+      serviceProviderServiceMock.usesSymmetricSignature.mockReturnValue(false);
+      serviceProviderServiceMock.previousClientSecretLifetimeInDays.mockReturnValue(
+        7,
+      );
+      // When
+      const result = await serviceProviderController.generateNewSecret(
+        idParam,
+        req,
+        res,
+      );
+      // Then
+      expect(result).toEqual({
+        csrfToken: "mygreatcsrftoken",
+        id: idParam,
+        hasValidPreviousSecret: true,
+        usesSymmetricSignature: false,
+        previousClientSecretLifetimeInDays: 7,
+        messages: { values: [serviceProvider] },
+      });
+    });
+  });
+
+  describe("Revoke the previous client secret", () => {
+    it("should revoke the previous client secret and redirect", async () => {
+      // When
+      await serviceProviderController.revokePreviousClientSecret(
+        idParam,
+        { name: "monfs" },
+        req,
+        res,
+      );
+      // Then
+      expect(
+        serviceProviderServiceMock.revokePreviousSecret,
+      ).toHaveBeenCalledWith(idParam, "mocker");
+      expect(req.flash).toHaveBeenCalledWith(
+        "success",
+        "L’ancien client secret du fournisseur de service monfs a été révoqué.",
+      );
+      expect(res.redirect).toHaveBeenCalledWith(
+        `${res.locals.APP_ROOT}/service-provider`,
+      );
+    });
+
+    it("should answer 500 when the revocation fails", async () => {
+      // Given
+      serviceProviderServiceMock.revokePreviousSecret.mockRejectedValueOnce(
+        new Error(),
+      );
+      // When
+      await serviceProviderController.revokePreviousClientSecret(
+        idParam,
+        { name: "monfs" },
+        req,
+        res,
+      );
+      // Then
+      expect(res.status).toHaveBeenCalledWith(500);
+      expect(res.redirect).not.toHaveBeenCalled();
     });
   });
 

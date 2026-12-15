@@ -25,6 +25,7 @@ import {
 } from "../utils/transforms/string.transform";
 import { DeleteServiceProviderDto } from "./dto/delete-service-provider.dto";
 import { GenerateNewClientSecretDTO } from "./dto/generate-new-client-secret.dto";
+import { RevokePreviousClientSecretDTO } from "./dto/revoke-previous-client-secret.dto";
 import { ServiceProviderDto } from "./dto/service-provider-input.dto";
 import { ServiceProviderFromDb } from "./service-provider.mongodb.entity";
 import { ServiceProviderService } from "./service-provider.service";
@@ -346,6 +347,12 @@ export class ServiceProviderController {
     return {
       csrfToken,
       id,
+      hasValidPreviousSecret:
+        this.serviceProviderService.hasValidPreviousSecret(serviceProvider),
+      usesSymmetricSignature:
+        this.serviceProviderService.usesSymmetricSignature(serviceProvider),
+      previousClientSecretLifetimeInDays:
+        this.serviceProviderService.previousClientSecretLifetimeInDays(),
       messages: {
         values: [serviceProvider],
       },
@@ -379,6 +386,38 @@ export class ServiceProviderController {
     req.flash(
       "success",
       `Le nouveau client secret du fournisseur de service ${generateNewClientSecretDTO.name} a été généré avec succés !`,
+    );
+
+    return res.redirect(`${res.locals.APP_ROOT}/service-provider`);
+  }
+
+  /**
+   * Revokes the previous client secret of a service provider before it expires
+   */
+  @Delete("update/:id/previous-secret")
+  @Roles(UserRole.OPERATOR)
+  @UseInterceptors(
+    new FormErrorsInterceptor("/service-provider/update/:id/secret"),
+  )
+  async revokePreviousClientSecret(
+    @Param("id") id: string,
+    @Body() revokePreviousClientSecretDTO: RevokePreviousClientSecretDTO,
+    @Req() req,
+    @Res() res,
+  ) {
+    try {
+      await this.serviceProviderService.revokePreviousSecret(
+        id,
+        req.user.username,
+      );
+    } catch (error) {
+      req.flash("globalError", error);
+      return res.status(500);
+    }
+
+    req.flash(
+      "success",
+      `L’ancien client secret du fournisseur de service ${revokePreviousClientSecretDTO.name} a été révoqué.`,
     );
 
     return res.redirect(`${res.locals.APP_ROOT}/service-provider`);

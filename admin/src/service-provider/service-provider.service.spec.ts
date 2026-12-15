@@ -1,6 +1,7 @@
 import { Test, TestingModule } from "@nestjs/testing";
 import { getRepositoryToken, TypeOrmModule } from "@nestjs/typeorm";
 import { ObjectId } from "mongodb";
+import { ConfigService } from "nestjs-config";
 import { Repository } from "typeorm";
 import { GristPublisherService } from "../grist-publisher/grist-publisher.service";
 import { ICrudTrack } from "../interfaces";
@@ -46,6 +47,10 @@ describe("ServiceProviderService", () => {
     businessEvent: jest.fn(),
   };
 
+  const configServiceMock = {
+    get: jest.fn(),
+  };
+
   const gristPublisherServiceMock = {
     publishServiceProviders: jest.fn(),
     publishIdentityProviders: jest.fn(),
@@ -64,6 +69,7 @@ describe("ServiceProviderService", () => {
         LoggerService,
         PaginationService,
         GristPublisherService,
+        ConfigService,
       ],
     })
       .overrideProvider(getRepositoryToken(ServiceProviderFromDb, "fc-mongo"))
@@ -76,6 +82,8 @@ describe("ServiceProviderService", () => {
       .useValue(loggerMock)
       .overrideProvider(GristPublisherService)
       .useValue(gristPublisherServiceMock)
+      .overrideProvider(ConfigService)
+      .useValue(configServiceMock)
       .compile();
 
     serviceProviderService = await module.get<ServiceProviderService>(
@@ -83,6 +91,9 @@ describe("ServiceProviderService", () => {
     );
 
     serviceProviderRepository.insert.mockResolvedValue(insertResultMock);
+    configServiceMock.get.mockReturnValue({
+      previousClientSecretLifetimeInDays: 7,
+    });
   });
 
   afterAll(async () => {
@@ -406,6 +417,143 @@ describe("ServiceProviderService", () => {
         1,
       );
       expect(serviceProviderRepository.save).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("client secret rotation", () => {
+    const id = "5d4d6d29bbdfbd203da312f2";
+    const NOW = new Date("2026-12-14T10:00:00.000Z");
+    const IN_SEVEN_DAYS = new Date("2026-12-21T10:00:00.000Z");
+
+    beforeEach(() => {
+      jest.useFakeTimers({ now: NOW });
+      secretAdapterMock.generateSecret.mockReturnValue("new-secret");
+      secretManagerMocked.encrypt.mockReturnValue("encrypted-new-secret");
+      serviceProviderRepository.save.mockImplementation((sp) =>
+        Promise.resolve(sp),
+      );
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it("should keep the current secret valid as the previous one for the configured lifetime", async () => {
+      // Given
+      serviceProviderRepository.findOneByOrFail.mockResolvedValue({
+        client_secret: "encrypted-current-secret",
+        id_token_signed_response_alg: "ES256",
+        userinfo_signed_response_alg: "ES256",
+      });
+      // When
+      const result = await serviceProviderService.generateNewSecret(id, "user");
+      // Then
+      expect(result).toMatchObject({
+        client_secret: "encrypted-new-secret",
+        previous_client_secret: "encrypted-current-secret",
+        previous_client_secret_expires_at: IN_SEVEN_DAYS,
+        secretUpdatedAt: NOW,
+        secretUpdatedBy: "user",
+      });
+    });
+
+    it("should overwrite a previous secret that is still valid", async () => {
+      // Given
+      serviceProviderRepository.findOneByOrFail.mockResolvedValue({
+        client_secret: "encrypted-current-secret",
+        previous_client_secret: "encrypted-older-secret",
+        previous_client_secret_expires_at: new Date("2026-12-15T10:00:00Z"),
+        id_token_signed_response_alg: "ES256",
+      });
+      // When
+      const result = await serviceProviderService.generateNewSecret(id, "user");
+      // Then
+      expect(result).toMatchObject({
+        previous_client_secret: "encrypted-current-secret",
+        previous_client_secret_expires_at: IN_SEVEN_DAYS,
+      });
+    });
+
+    it.each([
+      "id_token_signed_response_alg",
+      "userinfo_signed_response_alg",
+      "introspection_signed_response_alg",
+    ])(
+      "should revoke the current secret right away when %s is HS256",
+      async (algorithm) => {
+        // Given
+        serviceProviderRepository.findOneByOrFail.mockResolvedValue({
+          client_secret: "encrypted-current-secret",
+          previous_client_secret: "encrypted-older-secret",
+          previous_client_secret_expires_at: new Date("2026-12-15T10:00:00Z"),
+          id_token_signed_response_alg: "ES256",
+          [algorithm]: "HS256",
+        });
+        // When
+        const result = await serviceProviderService.generateNewSecret(
+          id,
+          "user",
+        );
+        // Then
+        expect(result).toMatchObject({
+          client_secret: "encrypted-new-secret",
+          previous_client_secret: null,
+          previous_client_secret_expires_at: null,
+        });
+      },
+    );
+
+    it("should revoke the previous secret", async () => {
+      // Given
+      serviceProviderRepository.findOneByOrFail.mockResolvedValue({
+        client_secret: "encrypted-current-secret",
+        previous_client_secret: "encrypted-older-secret",
+        previous_client_secret_expires_at: IN_SEVEN_DAYS,
+      });
+      // When
+      const result = await serviceProviderService.revokePreviousSecret(
+        id,
+        "user",
+      );
+      // Then
+      expect(result).toMatchObject({
+        client_secret: "encrypted-current-secret",
+        previous_client_secret: null,
+        previous_client_secret_expires_at: null,
+        updatedAt: NOW,
+        updatedBy: "user",
+      });
+    });
+
+    it("should tell when the previous secret is still valid", () => {
+      expect(
+        serviceProviderService.hasValidPreviousSecret({
+          previous_client_secret: "encrypted-older-secret",
+          previous_client_secret_expires_at: IN_SEVEN_DAYS,
+        } as ServiceProviderFromDb),
+      ).toBe(true);
+    });
+
+    it.each([
+      {
+        previous_client_secret: "encrypted-older-secret",
+        previous_client_secret_expires_at: new Date("2026-12-13T10:00:00Z"),
+      },
+      {
+        previous_client_secret: null,
+        previous_client_secret_expires_at: IN_SEVEN_DAYS,
+      },
+      {
+        previous_client_secret: "encrypted-older-secret",
+        previous_client_secret_expires_at: null,
+      },
+      {},
+    ])("should tell when there is no valid previous secret: %o", (fields) => {
+      expect(
+        serviceProviderService.hasValidPreviousSecret(
+          fields as ServiceProviderFromDb,
+        ),
+      ).toBe(false);
     });
   });
 });

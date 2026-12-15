@@ -2,6 +2,7 @@ import { Transform } from "class-transformer";
 import {
   IsArray,
   IsBoolean,
+  IsDate,
   IsIn,
   IsOptional,
   IsString,
@@ -24,6 +25,15 @@ export class ServiceProviderAdapterMongoDTO {
   @IsString()
   @MinLength(32)
   readonly client_secret: string;
+
+  @IsOptional()
+  @IsString()
+  @MinLength(32)
+  readonly previous_client_secret?: string;
+
+  @IsOptional()
+  @IsDate()
+  readonly previous_client_secret_expires_at?: Date;
 
   @IsArray()
   @Matches(URL_REGEX, { each: true })
