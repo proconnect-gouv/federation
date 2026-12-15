@@ -2,6 +2,7 @@ import { ConfigService } from "#libs/config";
 import { IpGeolocationService } from "#libs/ip-geolocation";
 import { LoggerService, TrackedEvent } from "#libs/logger";
 import { MailerService } from "#libs/mailer";
+import { RateLimiterKeyPrefix, RateLimiterService } from "#libs/rate-limiter";
 import { Injectable } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
 import { AuthorizeDeviceXdaLink } from "@proconnect-gouv/proconnect.email";
@@ -9,6 +10,7 @@ import { randomInt } from "crypto";
 import { isValidObjectId, Model, Types } from "mongoose";
 import { CrossDeviceAuthenticationConfig, Emoji } from "./dto";
 import { NOT_REVIEWED_STATUSES, RequestStatus } from "./enums";
+import { XdaTooManyRequests } from "./exceptions";
 import { formatLocation, formatUserAgent } from "./helpers";
 import { CrossDeviceAuthenticationRequest } from "./schemas";
 
@@ -35,6 +37,7 @@ export class CrossDeviceAuthenticationService {
     private readonly logger: LoggerService,
     private readonly mailer: MailerService,
     private readonly ipGeolocation: IpGeolocationService,
+    private readonly rateLimiter: RateLimiterService,
   ) {}
 
   async findOrCreateRequest(params: {
@@ -48,6 +51,7 @@ export class CrossDeviceAuthenticationService {
     if (latestRecentRequest) {
       return { _id: latestRecentRequest._id };
     }
+    await this.consumeRateLimits(params.email);
     return this.createRequest(params);
   }
 
@@ -203,6 +207,7 @@ export class CrossDeviceAuthenticationService {
       return false;
     }
     this.trackStatus(params.requestId, params.status);
+    await this.rewardNotReviewedRequestsLimit(params.email);
     return true;
   }
 
@@ -250,6 +255,40 @@ export class CrossDeviceAuthenticationService {
       },
       { _id: true },
       { sort: { createdAt: -1 } },
+    );
+  }
+
+  private async consumeRateLimits(email: string): Promise<void> {
+    const key = email.toLowerCase();
+    await this.consumeRateLimit(
+      RateLimiterKeyPrefix.XDA_NOT_REVIEWED_REQUESTS,
+      key,
+      "xda-too-many-not-reviewed-requests",
+    );
+    await this.consumeRateLimit(
+      RateLimiterKeyPrefix.XDA_CREATE_REQUEST,
+      key,
+      "xda-too-many-requests-created",
+    );
+  }
+
+  private async consumeRateLimit(
+    keyPrefix: RateLimiterKeyPrefix,
+    key: string,
+    code: string,
+  ): Promise<void> {
+    try {
+      await this.rateLimiter.consume(keyPrefix, key);
+    } catch {
+      this.logger.warn({ code });
+      throw new XdaTooManyRequests();
+    }
+  }
+
+  private async rewardNotReviewedRequestsLimit(email: string): Promise<void> {
+    await this.rateLimiter.reward(
+      RateLimiterKeyPrefix.XDA_NOT_REVIEWED_REQUESTS,
+      email.toLowerCase(),
     );
   }
 
