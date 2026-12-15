@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { projectionOf, type GristTarget } from "./grist-records.ts";
 
+/** Start of the names of the CSV files, followed by `_k8s-<nubo env>_<YYYYMMDD>.csv`. */
+export const SERVICE_PROVIDER_FILE = "fournisseurs-de-service";
+
 export const SERVICE_PROVIDER_COLLECTION = "client";
 
 /** Fields of the admin `ServiceProviderFromDb` published to Grist. */

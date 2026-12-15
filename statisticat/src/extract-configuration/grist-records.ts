@@ -11,6 +11,9 @@
  */
 import { z } from "zod";
 
+/** Folder of the private S3 bucket holding the CSV files for Grist. */
+export const GRIST_S3_PREFIX = "grist/";
+
 export interface GristTarget {
   /** `Reseau` column, e.g. "rie". */
   networkName: string;

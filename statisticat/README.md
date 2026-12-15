@@ -14,6 +14,9 @@ Only the published fields are read from Mongo, secrets are never fetched.
 The documents are checked against the fields the admin expects (zod schemas): if any is malformed, the job lists them all and publishes nothing, since a skipped document would be deleted from Grist.
 Mongo is configured with the same `FC_DB_*` variables as the admin.
 
+A fourth job, `publish-to-grist`, runs on a stack that can reach Grist (Internet). It reads the CSV of the `grist/` folder of the private S3 bucket, shared with the RIE stack, and updates the Grist tables the way the admin does: for the `Reseau` and `Environnement` of each file, rows are added, updated or deleted. Only the latest file of a table and a stack is published, then the files are deleted; they are kept when the publication fails, to be retried on the next run.
+Grist is configured with the same `GRIST_*` variables as the admin.
+
 ## Use in prod
 
 ```
@@ -28,6 +31,7 @@ TypeScript is run natively by Node (type stripping), there is no build step:
 npm run transfer
 npm run extract   # requires logcli and a reachable Loki
 npm run extract-configuration   # requires a reachable Mongo
+npm run publish-to-grist   # requires a reachable Grist
 npm test
 npm run lint
 ```
