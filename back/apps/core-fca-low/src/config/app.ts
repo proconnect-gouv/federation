@@ -40,6 +40,7 @@ const appConfig: AppConfig = {
   idpRoutingForcingEmailSuffix: "+proconnect",
   idpMfaComplianceForcingEmailSuffix: "+mfa",
   rieIpRanges: env.stringArray("RIE_IP_RANGES"),
+  fqdnAlt: process.env.FQDN_ALT || undefined,
 };
 
 export default appConfig;

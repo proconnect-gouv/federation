@@ -40,6 +40,7 @@
 | EmailValidator_FEATURE_MX_RESOLUTION_VALIDATION  | boolean       |
 | EmailVerification_IS_OTP_EMAIL_ENABLED           | boolean       |
 | FQDN                                             | string        |
+| FQDN_ALT                                         | string        |
 | HyyyperbridgeBroker_QUEUE                        | string        |
 | HyyyperbridgeBroker_URLS                         | json          |
 | IpGeolocation_ACCOUNT_ID                         | string        |
