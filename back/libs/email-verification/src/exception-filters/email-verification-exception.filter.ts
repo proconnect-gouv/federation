@@ -28,7 +28,10 @@ export class EmailVerificationExceptionFilter extends BaseExceptionFilter {
     exception: EmailVerificationBaseException;
     res: Response;
   }) {
-    const email = this.session.get("User", "spIdentity.email");
+    const { email } = this.session.get<{ spIdentity: { email: string } }>(
+      "User",
+      "spIdentity",
+    );
 
     return this.emailVerification.renderVerificationEmailTemplate(res, {
       email,
