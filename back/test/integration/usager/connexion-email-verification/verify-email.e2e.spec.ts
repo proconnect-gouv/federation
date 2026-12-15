@@ -51,7 +51,7 @@ describe("GET /api/v2/verify-email", () => {
       {
         countdownStartsNow: true,
         error:
-          "Une erreur est survenue lors de l'envoi de l'e-mail de vérification. Veuillez réessayer plus tard.",
+          "Une erreur est survenue lors de l’envoi de l’e-mail de vérification. Veuillez réessayer plus tard.",
         path: "/api/v2/verify-email",
       },
     );
