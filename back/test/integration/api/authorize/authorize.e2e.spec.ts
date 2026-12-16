@@ -1,3 +1,4 @@
+import { ServiceProviderAdapterMongoService } from "#libs/service-provider-adapter-mongo";
 import { serviceProviders } from "#seed/service-providers";
 import {
   authorizeRequest,
@@ -8,8 +9,58 @@ import {
   submitForm,
   TestingBench,
 } from "#testing";
+import { MongoClient } from "mongodb";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import request from "supertest";
+
+const serviceProviderWithIntrospectionAlg = {
+  ...serviceProviders.mock_sp1,
+  introspection_signed_response_alg: "ES256",
+};
+const { isXdaEnabled: _, ...serviceProviderWithoutIsXdaEnabled } =
+  serviceProviderWithIntrospectionAlg;
+
+describe("GET /api/v2/authorize with a service provider document from mongo", () => {
+  for (const row of [
+    {
+      case: "without isXdaEnabled",
+      document: serviceProviderWithoutIsXdaEnabled,
+      status: 400,
+      errorDescription: "client configuration is invalid: isXdaEnabled",
+    },
+    {
+      case: "with isXdaEnabled",
+      document: serviceProviderWithIntrospectionAlg,
+      status: 303,
+      errorDescription: undefined,
+    },
+  ]) {
+    it(`should answer ${row.status} for a document ${row.case}`, async () => {
+      await using bench = await TestingBench.create().start();
+      const client = await MongoClient.connect(bench.mongo.getUri());
+      await client.db().collection("client").insertOne(row.document);
+      await client.close();
+      await bench.app.get(ServiceProviderAdapterMongoService).refreshCache();
+
+      const response = await request(bench.app.getHttpServer())
+        .get("/api/v2/authorize")
+        .query({
+          acr_values: "eidas1",
+          client_id: serviceProviderWithIntrospectionAlg.key,
+          nonce: "nonce-of-at-least-32-characters-long",
+          redirect_uri: serviceProviderWithIntrospectionAlg.redirect_uris[0],
+          response_type: "code",
+          scope: "openid email",
+          state: "state-of-at-least-32-characters-long",
+        });
+
+      assert.equal(response.status, row.status);
+      if (row.errorDescription)
+        assert.ok(response.text.includes(row.errorDescription));
+    });
+  }
+});
 
 describe("GET /api/v2/authorize", () => {
   for (const row of [
