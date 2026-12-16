@@ -1,10 +1,11 @@
 import { serviceProviders } from "#seed/service-providers";
 import {
-  MOCK_SP_QUERY,
-  TestingBench,
   idpEndSession,
   jwtPayload,
+  MOCK_SP_QUERY,
   spCallback,
+  Sub,
+  TestingBench,
 } from "#testing";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
@@ -170,10 +171,7 @@ describe("GET /api/v2/userinfo", () => {
     const token = await serviceProvider.token(signedIn.code);
     const userinfo = await serviceProvider.userinfo(token.body.access_token);
     assert.equal(userinfo.status, 200);
-    assert.match(
-      userinfo.body.sub,
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
-    );
+    assert.ok(Sub.isValid(userinfo.body.sub));
     assert.notEqual(userinfo.body.sub, "d68cec59-ed65-48ab-bfbf-1ca65dd807f8");
   });
 

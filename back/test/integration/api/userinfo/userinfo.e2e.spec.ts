@@ -1,4 +1,4 @@
-import { COMMUNE_DE_CLAMART_SIRET, TestingBench } from "#testing";
+import { COMMUNE_DE_CLAMART_SIRET, Sub, TestingBench } from "#testing";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
@@ -23,10 +23,7 @@ describe("POST /api/v2/userinfo", () => {
       .set("Authorization", `Bearer ${token.body.access_token}`);
     assert.equal(userinfo.status, 200);
     const { sub, ...claims } = userinfo.body;
-    assert.match(
-      sub,
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
-    );
+    assert.ok(Sub.isValid(sub));
     assert.deepEqual(claims, {
       email: "test@fia1.fr",
       given_name: "John",
