@@ -134,6 +134,7 @@ class TestingBenchBuilder {
       });
       const events: BusinessEvent[] = [];
       const mails: SentMail[] = [];
+      const unrouted: string[] = [];
 
       const config = withOverrides(TEST_CONFIG, this.#configOverrides);
       const configService = {
@@ -193,6 +194,7 @@ class TestingBenchBuilder {
       if (this.#apiEntrepriseResponses)
         app.get(ApiEntrepriseClientService).fetch = apiEntrepriseFake(
           this.#apiEntrepriseResponses,
+          unrouted,
         );
       app.get(OidcClientService).fetch = new IdentityProvidersMock({
         account: this.#identityProviderAccount,
@@ -201,8 +203,9 @@ class TestingBenchBuilder {
           ...this.#identityProviders,
         ],
         responses: this.#identityProviderResponses,
+        unrouted,
       }).fetch;
-      return new TestingBench(app, mongo, redis, events, mails);
+      return new TestingBench(app, mongo, redis, events, mails, unrouted);
     } catch (error) {
       try {
         await app?.close();
@@ -249,7 +252,10 @@ async function benchMongo(sharedUri?: string): Promise<BenchMongo> {
   };
 }
 
-function apiEntrepriseFake(responses: Record<string, Response>): typeof fetch {
+function apiEntrepriseFake(
+  responses: Record<string, Response>,
+  unrouted: string[],
+): typeof fetch {
   const { baseUrl, organizationSiret, token } = TEST_CONFIG.ApiEntreprise;
   return async (input) => {
     const request = new Request(input);
@@ -265,8 +271,10 @@ function apiEntrepriseFake(responses: Record<string, Response>): typeof fetch {
       url.searchParams.get("recipient") !== organizationSiret ||
       !siret ||
       !(siret in responses)
-    )
+    ) {
+      unrouted.push(`API Entreprise: ${request.method} ${request.url}`);
       throw new Error(`Unrouted API Entreprise request: ${request.url}`);
+    }
     return responses[siret].clone();
   };
 }
@@ -350,6 +358,7 @@ export class TestingBench {
     readonly redis: Redis,
     readonly events: BusinessEvent[],
     readonly mails: SentMail[],
+    readonly unrouted: readonly string[],
   ) {
     this.agent = this.newAgent();
   }
@@ -401,5 +410,9 @@ export class TestingBench {
     await this.app.close();
     await this.mongo.stop();
     this.redis.disconnect();
+    if (this.unrouted.length)
+      throw new Error(
+        "Requests no fake answered:\n" + this.unrouted.join("\n"),
+      );
   }
 }

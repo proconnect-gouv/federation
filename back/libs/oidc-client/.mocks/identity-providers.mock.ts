@@ -85,19 +85,23 @@ export class IdentityProvidersMock {
   readonly #account: IdentityProviderAccount;
   readonly #identityProviders: MockedIdentityProvider[];
   readonly #responses: IdentityProviderResponses;
+  readonly #unrouted: string[] | undefined;
 
   constructor({
     account,
     identityProviders,
     responses = {},
+    unrouted,
   }: {
     account: IdentityProviderAccount;
     identityProviders: MockedIdentityProvider[];
     responses?: IdentityProviderResponses;
+    unrouted?: string[];
   }) {
     this.#account = account;
     this.#identityProviders = identityProviders;
     this.#responses = responses;
+    this.#unrouted = unrouted;
   }
 
   fetch = async (
@@ -106,7 +110,13 @@ export class IdentityProvidersMock {
     options: RequestInit = {},
   ): Promise<Response> => {
     const url = new URL(input instanceof Request ? input.url : input);
-    const idp = this.#find(url);
+    const method =
+      options.method ?? (input instanceof Request ? input.method : "GET");
+    const idp = this.#identityProviders.find(
+      (candidate) => new URL(candidate.url).origin === url.origin,
+    );
+    if (!idp)
+      throw this.#unroutedError(method, url, "unknown identity provider");
     const endpoint = (name: string) => `${issuerOf(idp)}/${name}`;
     const json = (body: object, status = 200) =>
       new Response(JSON.stringify(body), {
@@ -177,7 +187,7 @@ export class IdentityProvidersMock {
         );
       }
     }
-    throw new Error(`unexpected identity provider call: ${url}`);
+    throw this.#unroutedError(method, url, "unexpected identity provider call");
   };
 
   #accountOf({ account, loginHint }: Login) {
@@ -192,12 +202,9 @@ export class IdentityProvidersMock {
     };
   }
 
-  #find(url: URL) {
-    const idp = this.#identityProviders.find(
-      (candidate) => new URL(candidate.url).origin === url.origin,
-    );
-    if (!idp) throw new Error(`unknown identity provider: ${url}`);
-    return idp;
+  #unroutedError(method: string, url: URL, reason: string) {
+    this.#unrouted?.push(`IdentityProvidersMock: ${method} ${url}`);
+    return new Error(`${reason}: ${url}`);
   }
 
   #key(idp: MockedIdentityProvider, alg: string) {
