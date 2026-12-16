@@ -1,8 +1,8 @@
 import { HttpStatus } from "@nestjs/common";
 import ejs from "ejs";
 import fs from "fs";
-import glob from "glob";
-import { pathToFileURL } from "node:url";
+import { globSync } from "glob";
+import { resolve } from "node:path";
 import * as prettierMarkdown from "prettier/plugins/markdown";
 import { format } from "prettier/standalone";
 import { BaseException } from "../../exceptions/base.exception";
@@ -115,9 +115,7 @@ export default class Runner {
   static async loadExceptions(
     paths: string[],
   ): Promise<ExceptionDocumentationInterface[]> {
-    const infos = paths.map((p) => import(pathToFileURL(p).pathname));
-
-    const modules = await Promise.all(infos);
+    const modules = paths.map((p) => require(resolve(p)));
 
     return modules
       .map((module, index) => ({ path: paths[index], module }))
@@ -132,7 +130,7 @@ export default class Runner {
     const paths: string[] = [];
     for (const basePath of basePaths) {
       const pattern = `${basePath}${searchPattern}`;
-      const relativePaths = glob.sync(pattern);
+      const relativePaths = globSync(pattern);
       for (const relativePath of relativePaths) {
         paths.push(relativePath);
       }

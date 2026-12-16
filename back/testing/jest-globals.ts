@@ -22,6 +22,7 @@ if (process.env.NODE_TEST_CONTEXT) afterEach(() => timers.useRealTimers());
 const jest = {
   clearAllMocks: () => mocker.clearAllMocks(),
   fn: mocker.fn.bind(mocker),
+  mocked: mocker.mocked.bind(mocker),
   resetAllMocks: () => mocker.resetAllMocks(),
   restoreAllMocks: () => mocker.restoreAllMocks(),
   setSystemTime: (now?: number | Date) => timers.setSystemTime(now),
