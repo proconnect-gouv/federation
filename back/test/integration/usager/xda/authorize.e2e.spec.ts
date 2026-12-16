@@ -17,14 +17,79 @@ describe("GET /api/v2/authorize", () => {
     await using bench = await TestingBench.create()
       .withDevelopmentSeed()
       .start();
-    const code = await signInApprovedFromRieComputer(bench, "xda@fi-rie.fr");
-    const token = await bench.visitServiceProvider().token(code);
+    // Etant donné que j'utilise le navigateur "internet"
+    // Et que je me connecte au FI RIE avec l'email "xda@fi-rie.fr"
+    const internet = bench.visitServiceProvider();
+    const internetIdentityProvider = await (
+      await internet.clickProConnect()
+    ).continueWithEmail("xda@fi-rie.fr");
+    const rieIdpWarning = await internet.get(
+      internetIdentityProvider.response.headers.location,
+    );
+    // Et que je clique sur le bouton "Vérifier depuis le poste sécurisé"
+    const xdaFlow = await clickButton(
+      internet.agent,
+      rieIdpWarning,
+      "Vérifier depuis le poste sécurisé",
+    );
+    // Et que j'utilise le navigateur "RIE"
+    // Et que je me connecte au FI RIE avec l'email "xda@fi-rie.fr"
+    const rie = bench.visitServiceProvider({}, { agent: bench.newAgent() });
+    const rieIdentityProvider = await (
+      await rie.clickProConnect()
+    ).continueWithEmail("xda@fi-rie.fr");
+    const rieIdpContinue = await rie.get(
+      rieIdentityProvider.response.headers.location,
+    );
+    await rie
+      .atIdentityProvider(
+        await clickButton(rie.agent, rieIdpContinue, "Continuer"),
+      )
+      .authenticate();
+    // Et que je clique sur le bouton "Vérifier"
+    await clickButton(
+      rie.agent,
+      await rie.get("/api/v2/cross-device-authentication-requests"),
+      "Vérifier",
+    );
+    // Et que j'utilise le navigateur "internet"
+    // Et que j'affiche les emojis de la XDA
+    const emojisForm = xdaEmojisForm(xdaFlow.text);
+    assert.ok(emojisForm);
+    await submitForm({
+      agent: internet.agent,
+      body: emojisForm.fields,
+      path: emojisForm.action,
+    });
+    // Et que j'utilise le navigateur "RIE"
+    // Et que je clique sur le bouton "Vérifier"
+    const review = await clickButton(
+      rie.agent,
+      await rie.get("/api/v2/cross-device-authentication-requests"),
+      "Vérifier",
+    );
+    // Et que je clique sur le bouton "Oui"
+    await clickButton(rie.agent, review, "Oui");
+    // Et que j'utilise le navigateur "internet"
+    // Et que je clique sur le bouton "Continuer vers le Fournisseur de Service"
+    const callback = await clickButton(
+      internet.agent,
+      await internet.get(pagePath(xdaFlow)),
+      "Continuer vers le Fournisseur de Service",
+    );
+    // Et que je suis connecté au fournisseur de service
+    const token = await internet.token(
+      callbackParams(callback.headers.location).get("code"),
+    );
     assert.equal(token.status, 200);
 
+    // Quand je navigue sur la page fournisseur de service "second FS" avec le prompt "none"
+    // Et que je clique sur le bouton ProConnect
     const { response } = await bench
       .visitServiceProvider({ prompt: "none" }, { serviceProvider: "mock_sp2" })
       .clickProConnect();
 
+    // Alors je suis redirigé vers le "second FS" avec l'erreur "login_required"
     assert.equal(response.status, 303);
     assert.deepEqual(
       {
@@ -38,66 +103,6 @@ describe("GET /api/v2/authorize", () => {
     );
   });
 });
-
-async function signInApprovedFromRieComputer(
-  bench: TestingBench,
-  email: string,
-) {
-  const requester = bench.visitServiceProvider();
-  const requesterIdentityProvider = await (
-    await requester.clickProConnect()
-  ).continueWithEmail(email);
-  const warning = await requester.get(
-    requesterIdentityProvider.response.headers.location,
-  );
-  const flow = await clickButton(
-    bench.agent,
-    warning,
-    "Vérifier depuis le poste sécurisé",
-  );
-
-  const rieComputer = bench.visitServiceProvider(
-    {},
-    { agent: bench.newAgent() },
-  );
-  const reviewerIdentityProvider = await (
-    await rieComputer.clickProConnect()
-  ).continueWithEmail(email);
-  const reviewerWarning = await rieComputer.get(
-    reviewerIdentityProvider.response.headers.location,
-  );
-  await rieComputer
-    .atIdentityProvider(
-      await clickButton(rieComputer.agent, reviewerWarning, "Continuer"),
-    )
-    .authenticate();
-  await clickButton(
-    rieComputer.agent,
-    await rieComputer.get("/api/v2/cross-device-authentication-requests"),
-    "Vérifier",
-  );
-  const emojisForm = xdaEmojisForm(flow.text);
-  assert.ok(emojisForm);
-  await submitForm({
-    agent: bench.agent,
-    body: emojisForm.fields,
-    path: emojisForm.action,
-  });
-  const review = await clickButton(
-    rieComputer.agent,
-    await rieComputer.get("/api/v2/cross-device-authentication-requests"),
-    "Vérifier",
-  );
-  await clickButton(rieComputer.agent, review, "Oui");
-
-  const approved = await requester.get(pagePath(flow));
-  const callback = await clickButton(
-    bench.agent,
-    approved,
-    "Continuer vers le Fournisseur de Service",
-  );
-  return callbackParams(callback.headers.location).get("code");
-}
 
 async function clickButton(agent: Agent, page: Response, label: string) {
   const form = formOf(page.text, label);
