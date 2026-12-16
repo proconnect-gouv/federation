@@ -227,6 +227,7 @@ describe("OidcProviderService", () => {
       sessionServiceMock.getId.mockReturnValue("sessionId");
       sessionServiceMock.get.mockReturnValueOnce({
         spIdentity: spIdentityMock,
+        authTime: 1_700_000_000,
       });
       providerMock.interactionDetails.mockResolvedValue({
         params: { client_id: "client-id", scope: "openid email" },
