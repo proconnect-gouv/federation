@@ -8,7 +8,13 @@ import {
 
 import { serviceProviders } from "#seed/service-providers";
 import { tokenRequest } from "./api-common-requests";
-import { errorPageCode, logoutForm } from "./page-readers";
+import {
+  errorPageCode,
+  formOf,
+  logoutForm,
+  pagePath,
+  xdaEmojisForm,
+} from "./page-readers";
 
 type Claims = { id_token: Record<string, unknown> };
 
@@ -75,6 +81,13 @@ export async function submitForm({
   return location?.startsWith("/")
     ? followRedirects({ agent, path: location })
     : response;
+}
+
+async function clickButton(agent: Agent, page: Response, label: string) {
+  const form = formOf(page.text, label);
+  if (!form)
+    throw unexpected({ expected: `the "${label}" button`, response: page });
+  return submitForm({ agent, body: form.fields, path: form.action });
 }
 
 function redirectUrl(response: Response) {
@@ -235,8 +248,63 @@ class AtIdentityProvider {
     return new SignedIn(response);
   }
 
+  async approveFromRieComputer(email: string, rieComputer: AtServiceProvider) {
+    const warning = await followRedirects({
+      agent: this.agent,
+      path: this.response.headers.location,
+    });
+    const flow = await clickButton(
+      this.agent,
+      warning,
+      "Vérifier depuis le poste sécurisé",
+    );
+    const reviewerInteraction = await rieComputer.clickProConnect();
+    const reviewerIdentityProvider =
+      await reviewerInteraction.continueWithEmail(email);
+    const reviewerWarning = await rieComputer.get(
+      reviewerIdentityProvider.response.headers.location,
+    );
+    await rieComputer
+      .atIdentityProvider(
+        await clickButton(rieComputer.agent, reviewerWarning, "Continuer"),
+      )
+      .authenticate();
+    await this.#review(rieComputer);
+    const emojisForm = xdaEmojisForm(flow.text);
+    if (!emojisForm)
+      throw unexpected({ expected: "the emojis form", response: flow });
+    await submitForm({
+      agent: this.agent,
+      body: emojisForm.fields,
+      path: emojisForm.action,
+    });
+    await clickButton(
+      rieComputer.agent,
+      await this.#review(rieComputer),
+      "Oui",
+    );
+    const approved = await followRedirects({
+      agent: this.agent,
+      path: pagePath(flow),
+    });
+    return new SignedIn(
+      await clickButton(
+        this.agent,
+        approved,
+        "Continuer vers le Fournisseur de Service",
+      ),
+    );
+  }
+
   get state() {
     return redirectUrl(this.response).searchParams.get("state");
+  }
+
+  async #review(rieComputer: AtServiceProvider) {
+    const requests = await rieComputer.get(
+      "/api/v2/cross-device-authentication-requests",
+    );
+    return clickButton(rieComputer.agent, requests, "Vérifier");
   }
 }
 
