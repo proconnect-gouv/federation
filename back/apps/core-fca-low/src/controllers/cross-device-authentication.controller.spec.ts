@@ -11,16 +11,10 @@ import { CsrfService } from "#libs/csrf";
 import { ServiceProviderAdapterMongoService } from "#libs/service-provider-adapter-mongo";
 import { ISessionService, SessionService } from "#libs/session";
 import { Test, TestingModule } from "@nestjs/testing";
-import { validate } from "class-validator";
 import { Request, Response } from "express";
 import { ActiveUserSessionDto } from "../dto";
 import { AfterRedirectToRieWarningSessionDto } from "../dto/user-session/after-redirect-to-rie-warning-session.dto";
 import { CrossDeviceAuthenticationController } from "./cross-device-authentication.controller";
-
-jest.mock("class-validator", () => ({
-  ...jest.requireActual("class-validator"),
-  validate: jest.fn(),
-}));
 
 describe("CrossDeviceAuthenticationController", () => {
   let controller: CrossDeviceAuthenticationController;
@@ -269,16 +263,40 @@ describe("CrossDeviceAuthenticationController", () => {
       set: jest.fn(),
       duplicate: jest.fn(),
     } as unknown as ISessionService<AfterRedirectToRieWarningSessionDto>;
+    const reviewerIdentity = {
+      email: "user@example.com",
+      given_name: "Jean",
+      sub: "idp-sub",
+      uid: "idp-uid",
+      usual_name: "Dupont",
+    };
     const reviewerUserSession = {
+      browsingSessionId: "6b1f3c1e-6f0a-4c6e-9a59-0a7d5c8e2f41",
+      spId: "sp-id",
+      spName: "My SP",
+      interactionId: "reviewer-interaction-id",
+      spState: "reviewer-sp-state",
+      reusesActiveSession: false,
+      rememberMe: false,
+      idpLoginHint: "user@example.com",
       idpId: "rie-idp-id",
       idpName: "RIE IdP",
       idpLabel: "RIE",
       idpAcr: "eidas1",
       idpAmr: ["pwd"],
-      idpIdentity: { email: "user@example.com" },
-      spIdentity: { sub: "account-sub", email: "user@example.com" },
+      idpIdentity: reviewerIdentity,
+      spIdentity: {
+        ...reviewerIdentity,
+        sub: "account-sub",
+        custom: {},
+        idp_acr: "eidas1",
+        idp_id: "rie-idp-id",
+        roles: [],
+        siret: "21920023500014",
+      },
+      interactionAcr: "eidas1",
       isEmailVerifiedByPcf: true,
-      idpIdToken: "reviewer-id-token",
+      idpIdToken: "eyJhbGciOiJub25lIn0.eyJzdWIiOiJpZHAtc3ViIn0.c2lnbmF0dXJl",
       authTime: 1_700_000_000,
     };
 
@@ -290,7 +308,6 @@ describe("CrossDeviceAuthenticationController", () => {
       sessionServiceMock.getDataFromBackend.mockResolvedValue({
         User: reviewerUserSession,
       });
-      (validate as jest.Mock).mockResolvedValue([]);
     });
 
     it("should share the identity of the reviewer with the requester and redirect to the verify step", async () => {
@@ -316,8 +333,8 @@ describe("CrossDeviceAuthenticationController", () => {
         idpLabel: "RIE",
         idpAcr: "eidas1",
         idpAmr: ["pwd"],
-        idpIdentity: { email: "user@example.com" },
-        spIdentity: { sub: "account-sub", email: "user@example.com" },
+        idpIdentity: reviewerUserSession.idpIdentity,
+        spIdentity: reviewerUserSession.spIdentity,
         isEmailVerifiedByPcf: true,
         authTime: 1_700_000_000,
         isCrossDeviceAuthenticated: true,
@@ -391,7 +408,9 @@ describe("CrossDeviceAuthenticationController", () => {
     });
 
     it("should throw when the session of the reviewer is not an active session", async () => {
-      (validate as jest.Mock).mockResolvedValue([{ property: "idpAcr" }]);
+      sessionServiceMock.getDataFromBackend.mockResolvedValue({
+        User: { ...reviewerUserSession, interactionAcr: undefined },
+      });
 
       await expect(
         controller.continueCrossDeviceAuthentication(
@@ -419,7 +438,7 @@ describe("CrossDeviceAuthenticationController", () => {
     });
 
     it.each([
-      { idpIdentity: { email: "other@example.com" } },
+      { idpIdentity: { ...reviewerIdentity, email: "other@example.com" } },
       { idpId: "other-idp-id" },
     ])(
       "should throw when the reviewer is not the requester, or comes from another IdP (%o)",
