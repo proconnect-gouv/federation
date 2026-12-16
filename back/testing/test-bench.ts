@@ -30,6 +30,7 @@ import {
 import { collections } from "#seed/collections";
 import { identityProviders } from "#seed/identity-providers";
 import { serviceProviders } from "#seed/service-providers";
+import type { CoreFcaConfig } from "#src";
 import { AppModule } from "#src/app.module";
 import type { AppConfig } from "#src/dto/index";
 import { dropUnknownForwardedHost } from "#src/middlewares/drop-unknown-forwarded-host";
@@ -51,9 +52,13 @@ type SentMail = { html?: string; subject: string; text?: string; to: string };
 type ServiceProviderDocument =
   (typeof serviceProviders)[keyof typeof serviceProviders];
 
+type ConfigOverrides = {
+  [Section in keyof CoreFcaConfig]?: Partial<CoreFcaConfig[Section]>;
+};
+
 class TestingBenchBuilder {
-  #apiEntrepriseEstablishments: Record<string, object> | undefined;
-  #defaultIdpId = TEST_CONFIG.App.defaultIdpId;
+  #apiEntrepriseResponses: Record<string, Response> | undefined;
+  #configOverrides: ConfigOverrides[] = [];
   #identityProviderAccount: IdentityProviderAccount = {
     siret: COMMUNE_DE_CLAMART_SIRET,
   };
@@ -64,8 +69,13 @@ class TestingBenchBuilder {
   #withDevelopmentSeed = false;
   #withFailingMailer = false;
 
-  withApiEntreprise(establishments: Record<string, object>) {
-    this.#apiEntrepriseEstablishments = establishments;
+  withApiEntreprise(responses: Record<string, Response>) {
+    this.#apiEntrepriseResponses = responses;
+    return this;
+  }
+
+  withConfig(overrides: ConfigOverrides) {
+    this.#configOverrides.push(overrides);
     return this;
   }
 
@@ -91,11 +101,6 @@ class TestingBenchBuilder {
 
   withIdentityProviderResponses(responses: IdentityProviderResponses) {
     this.#identityProviderResponses = responses;
-    return this;
-  }
-
-  withoutDefaultIdentityProvider() {
-    this.#defaultIdpId = "";
     return this;
   }
 
@@ -130,16 +135,16 @@ class TestingBenchBuilder {
       const events: BusinessEvent[] = [];
       const mails: SentMail[] = [];
 
+      const config = withOverrides(TEST_CONFIG, this.#configOverrides);
       const configService = {
         configuration: {
-          ...TEST_CONFIG,
+          ...config,
           ApiEntreprise: {
-            ...TEST_CONFIG.ApiEntreprise,
-            shouldMockApi: !this.#apiEntrepriseEstablishments,
+            ...config.ApiEntreprise,
+            shouldMockApi: !this.#apiEntrepriseResponses,
           },
-          App: { ...TEST_CONFIG.App, defaultIdpId: this.#defaultIdpId },
           Mailer: {
-            ...TEST_CONFIG.Mailer,
+            ...config.Mailer,
             smtpUrl: mailCapture(mails, this.#withFailingMailer),
           },
           Mongoose: {
@@ -185,9 +190,9 @@ class TestingBenchBuilder {
       await app.init();
 
       captureBusinessEvents(app.get(LoggerService), events);
-      if (this.#apiEntrepriseEstablishments)
+      if (this.#apiEntrepriseResponses)
         app.get(ApiEntrepriseClientService).fetch = apiEntrepriseFake(
-          this.#apiEntrepriseEstablishments,
+          this.#apiEntrepriseResponses,
         );
       app.get(OidcClientService).fetch = new IdentityProvidersMock({
         account: this.#identityProviderAccount,
@@ -207,6 +212,19 @@ class TestingBenchBuilder {
       throw error;
     }
   }
+}
+
+function withOverrides(
+  base: CoreFcaConfig,
+  overrides: ConfigOverrides[],
+): CoreFcaConfig {
+  const config = { ...base };
+  for (const sections of overrides)
+    for (const section of Object.keys(sections) as (keyof CoreFcaConfig)[])
+      Object.assign(config, {
+        [section]: { ...config[section], ...sections[section] },
+      });
+  return config;
 }
 
 async function benchMongo(sharedUri?: string): Promise<BenchMongo> {
@@ -231,9 +249,7 @@ async function benchMongo(sharedUri?: string): Promise<BenchMongo> {
   };
 }
 
-function apiEntrepriseFake(
-  establishments: Record<string, object>,
-): typeof fetch {
+function apiEntrepriseFake(responses: Record<string, Response>): typeof fetch {
   const { baseUrl, organizationSiret, token } = TEST_CONFIG.ApiEntreprise;
   return async (input) => {
     const request = new Request(input);
@@ -248,10 +264,10 @@ function apiEntrepriseFake(
       !url.searchParams.get("object") ||
       url.searchParams.get("recipient") !== organizationSiret ||
       !siret ||
-      !(siret in establishments)
+      !(siret in responses)
     )
       throw new Error(`Unrouted API Entreprise request: ${request.url}`);
-    return Response.json({ data: establishments[siret] });
+    return responses[siret].clone();
   };
 }
 

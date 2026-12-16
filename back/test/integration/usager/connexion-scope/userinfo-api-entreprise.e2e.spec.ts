@@ -7,10 +7,9 @@ describe("GET /api/v2/userinfo", () => {
   it("Connexion d'un usager - le fournisseur de service reçoit l'organisation connue d'API Entreprise", async () => {
     await using bench = await TestingBench.create()
       .withApiEntreprise({
-        [COMMUNE_DE_CLAMART_SIRET]: {
-          ...MaireClamart,
-          enseigne: "HOTEL DE VILLE",
-        },
+        [COMMUNE_DE_CLAMART_SIRET]: Response.json({
+          data: { ...MaireClamart, enseigne: "HOTEL DE VILLE" },
+        }),
       })
       .withDevelopmentSeed()
       .withIdentityProviderAccount({ siret: COMMUNE_DE_CLAMART_SIRET })
