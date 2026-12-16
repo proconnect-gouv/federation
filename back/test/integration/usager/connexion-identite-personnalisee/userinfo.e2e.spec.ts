@@ -2,6 +2,7 @@ import { identityProviders } from "#seed/identity-providers";
 import {
   COMMUNE_DE_CLAMART_SIRET,
   MOCK_SP_QUERY,
+  Sub,
   TestingBench,
 } from "#testing";
 import assert from "node:assert/strict";
@@ -49,10 +50,7 @@ describe("GET /api/v2/userinfo", () => {
     const token = await serviceProvider.token(signedIn.code);
     const userinfo = await serviceProvider.userinfo(token.body.access_token);
     const { sub, ...claims } = userinfo.body;
-    assert.match(
-      sub,
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
-    );
+    assert.ok(Sub.isValid(sub));
     assert.deepEqual(claims, {
       uid: "1",
       given_name: "John",
