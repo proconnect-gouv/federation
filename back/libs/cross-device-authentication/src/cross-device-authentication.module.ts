@@ -5,6 +5,7 @@ import { RateLimiterModule } from "#libs/rate-limiter";
 import { Module } from "@nestjs/common";
 import { MongooseModule } from "@nestjs/mongoose";
 import { CrossDeviceAuthenticationService } from "./cross-device-authentication.service";
+import { CrossDeviceAuthenticationRequestRepository } from "./repositories";
 import { CrossDeviceAuthenticationRequestSchema } from "./schemas";
 
 @Module({
@@ -20,7 +21,10 @@ import { CrossDeviceAuthenticationRequestSchema } from "./schemas";
     ]),
     RateLimiterModule,
   ],
-  providers: [CrossDeviceAuthenticationService],
+  providers: [
+    CrossDeviceAuthenticationRequestRepository,
+    CrossDeviceAuthenticationService,
+  ],
   exports: [CrossDeviceAuthenticationService],
 })
 export class CrossDeviceAuthenticationModule {}

@@ -9,35 +9,26 @@ import { RateLimiterService } from "#libs/rate-limiter";
 import { getConfigMock } from "#mocks/config";
 import { getLoggerMock } from "#mocks/logger";
 import { getMailerServiceMock } from "#mocks/mailer";
-import { getModelToken } from "@nestjs/mongoose";
 import { Test, TestingModule } from "@nestjs/testing";
 import { RateLimiterRes } from "rate-limiter-flexible";
 import { CrossDeviceAuthenticationService } from "./cross-device-authentication.service";
 import { RequestStatus } from "./enums";
 import { XdaTooManyRequests } from "./exceptions";
-
-const notExpiredFilter = {
-  $or: [
-    {
-      status: "created",
-      createdAt: { $gt: new Date("2026-01-01T09:00:00.000Z") },
-    },
-    {
-      status: { $ne: "created" },
-      startedAt: { $gt: new Date("2026-01-01T09:55:00.000Z") },
-    },
-  ],
-};
+import { CrossDeviceAuthenticationRequestRepository } from "./repositories";
 
 describe(CrossDeviceAuthenticationService.name, () => {
   let service: CrossDeviceAuthenticationService;
 
-  const modelMock = {
-    insertOne: jest.fn(),
-    find: jest.fn(),
-    findOne: jest.fn(),
-    findOneAndUpdate: jest.fn(),
-    updateOne: jest.fn(),
+  const repositoryMock = {
+    create: jest.fn(),
+    setHasEmailBeenSentSuccessfully: jest.fn(),
+    findById: jest.fn(),
+    findNotReviewedByEmail: jest.fn(),
+    findLatestNotReviewed: jest.fn(),
+    startVerification: jest.fn(),
+    markEmojisDisplayed: jest.fn(),
+    review: jest.fn(),
+    consume: jest.fn(),
   };
   const configServiceMock = getConfigMock();
   const loggerMock = getLoggerMock();
@@ -66,8 +57,6 @@ describe(CrossDeviceAuthenticationService.name, () => {
     configServiceMock.get.mockReturnValue({
       emojiAlphabet,
       emojiCodeLength: 5,
-      requestExpirationDurationInMs: 5 * 60 * 1000,
-      maxDelayBetweenRequestCreationAndVerificationStartInMs: 60 * 60 * 1000,
       xdaLink: "https://proconnect.gouv.fr/xda",
     });
     ipGeolocationMock.getLocation.mockResolvedValue({
@@ -80,8 +69,8 @@ describe(CrossDeviceAuthenticationService.name, () => {
         CrossDeviceAuthenticationService,
         ConfigService,
         {
-          provide: getModelToken("CrossDeviceAuthenticationRequest"),
-          useValue: modelMock,
+          provide: CrossDeviceAuthenticationRequestRepository,
+          useValue: repositoryMock,
         },
         { provide: LoggerService, useValue: loggerMock },
         { provide: MailerService, useValue: mailerMock },
@@ -115,42 +104,35 @@ describe(CrossDeviceAuthenticationService.name, () => {
     };
 
     beforeEach(() => {
-      jest.useFakeTimers({ now: new Date("2026-01-01T10:00:00.000Z") });
       rateLimiterMock.consume.mockResolvedValue({});
     });
 
-    afterEach(() => {
-      jest.useRealTimers();
-    });
-
-    it("should return the latest unexpired and not reviewed request of the interaction for the lowercased email and the service provider", async () => {
-      modelMock.findOne.mockResolvedValue({ _id: "existing-request-id" });
+    it("should return the latest not reviewed request of the interaction for the lowercased email and the service provider", async () => {
+      repositoryMock.findLatestNotReviewed.mockResolvedValue(
+        "existing-request-id",
+      );
 
       const result = await service.findOrCreateRequest(params);
 
-      expect(modelMock.findOne).toHaveBeenCalledWith(
-        {
-          status: {
-            $in: ["created", "verification_started", "emojis_displayed"],
-          },
-          spName: "My SP",
-          email: "user@example.com",
-          interactionId: "interaction-id",
-          ...notExpiredFilter,
-        },
-        { _id: true },
-        { sort: { createdAt: -1 } },
-      );
-      expect(modelMock.insertOne).not.toHaveBeenCalled();
+      expect(repositoryMock.findLatestNotReviewed).toHaveBeenCalledWith({
+        spName: "My SP",
+        email: "user@example.com",
+        interactionId: "interaction-id",
+      });
+      expect(repositoryMock.create).not.toHaveBeenCalled();
       expect(loggerMock.track).not.toHaveBeenCalled();
       expect(mailerMock.sendMail).not.toHaveBeenCalled();
-      expect(modelMock.updateOne).not.toHaveBeenCalled();
+      expect(
+        repositoryMock.setHasEmailBeenSentSuccessfully,
+      ).not.toHaveBeenCalled();
       expect(ipGeolocationMock.getLocation).not.toHaveBeenCalled();
-      expect(result).toEqual({ _id: "existing-request-id" });
+      expect(result).toEqual({ id: "existing-request-id" });
     });
 
     it("should not count against the rate limits when an existing request is returned", async () => {
-      modelMock.findOne.mockResolvedValue({ _id: "existing-request-id" });
+      repositoryMock.findLatestNotReviewed.mockResolvedValue(
+        "existing-request-id",
+      );
 
       await service.findOrCreateRequest(params);
 
@@ -158,8 +140,8 @@ describe(CrossDeviceAuthenticationService.name, () => {
     });
 
     it("should consume the not reviewed requests limit, then the created requests limit, for the lowercased email before creating a request", async () => {
-      modelMock.findOne.mockResolvedValue(null);
-      modelMock.insertOne.mockResolvedValue({ _id: "request-id" });
+      repositoryMock.findLatestNotReviewed.mockResolvedValue(null);
+      repositoryMock.create.mockResolvedValue("request-id");
 
       await service.findOrCreateRequest(params);
 
@@ -174,14 +156,14 @@ describe(CrossDeviceAuthenticationService.name, () => {
         "user@example.com",
       );
       expect(rateLimiterMock.consume.mock.invocationCallOrder[1]).toBeLessThan(
-        modelMock.insertOne.mock.invocationCallOrder[0],
+        repositoryMock.create.mock.invocationCallOrder[0],
       );
       expect(rateLimiterMock.reward).not.toHaveBeenCalled();
-      expect(modelMock.insertOne).toHaveBeenCalledTimes(1);
+      expect(repositoryMock.create).toHaveBeenCalledTimes(1);
     });
 
     it("should throw without consuming the created requests limit when the user has too many not reviewed requests", async () => {
-      modelMock.findOne.mockResolvedValue(null);
+      repositoryMock.findLatestNotReviewed.mockResolvedValue(null);
       rateLimiterMock.consume.mockRejectedValueOnce(new RateLimiterRes());
 
       await expect(service.findOrCreateRequest(params)).rejects.toThrow(
@@ -193,12 +175,12 @@ describe(CrossDeviceAuthenticationService.name, () => {
       });
       expect(rateLimiterMock.consume).toHaveBeenCalledTimes(1);
       expect(rateLimiterMock.reward).not.toHaveBeenCalled();
-      expect(modelMock.insertOne).not.toHaveBeenCalled();
+      expect(repositoryMock.create).not.toHaveBeenCalled();
       expect(mailerMock.sendMail).not.toHaveBeenCalled();
     });
 
     it("should throw when the user created too many requests recently", async () => {
-      modelMock.findOne.mockResolvedValue(null);
+      repositoryMock.findLatestNotReviewed.mockResolvedValue(null);
       rateLimiterMock.consume
         .mockResolvedValueOnce({})
         .mockRejectedValueOnce(new RateLimiterRes());
@@ -211,32 +193,31 @@ describe(CrossDeviceAuthenticationService.name, () => {
         code: "xda-too-many-requests-created",
       });
       expect(rateLimiterMock.reward).not.toHaveBeenCalled();
-      expect(modelMock.insertOne).not.toHaveBeenCalled();
+      expect(repositoryMock.create).not.toHaveBeenCalled();
       expect(mailerMock.sendMail).not.toHaveBeenCalled();
     });
 
     it("should not create the request when the rate limiter fails", async () => {
       const error = new Error("Redis down");
-      modelMock.findOne.mockResolvedValue(null);
+      repositoryMock.findLatestNotReviewed.mockResolvedValue(null);
       rateLimiterMock.consume.mockRejectedValue(error);
 
       await expect(service.findOrCreateRequest(params)).rejects.toThrow(
         XdaTooManyRequests,
       );
 
-      expect(modelMock.insertOne).not.toHaveBeenCalled();
+      expect(repositoryMock.create).not.toHaveBeenCalled();
       expect(mailerMock.sendMail).not.toHaveBeenCalled();
     });
 
     it("should store a created request when there is no recent request", async () => {
-      modelMock.findOne.mockResolvedValue(null);
-      modelMock.insertOne.mockResolvedValue({ _id: "request-id" });
+      repositoryMock.findLatestNotReviewed.mockResolvedValue(null);
+      repositoryMock.create.mockResolvedValue("request-id");
 
       const result = await service.findOrCreateRequest(params);
 
-      expect(result).toEqual({ _id: "request-id" });
-      expect(modelMock.insertOne).toHaveBeenCalledWith({
-        status: "created",
+      expect(result).toEqual({ id: "request-id" });
+      expect(repositoryMock.create).toHaveBeenCalledWith({
         emojis: expect.any(Array),
         userAgent: "Mozilla/5.0",
         spName: "My SP",
@@ -248,8 +229,8 @@ describe(CrossDeviceAuthenticationService.name, () => {
     });
 
     it("should send the verification email once the request is created", async () => {
-      modelMock.findOne.mockResolvedValue(null);
-      modelMock.insertOne.mockResolvedValue({ _id: "request-id" });
+      repositoryMock.findLatestNotReviewed.mockResolvedValue(null);
+      repositoryMock.create.mockResolvedValue("request-id");
       mailerMock.sendMail.mockResolvedValue({ messageId: "message-id" });
 
       await service.findOrCreateRequest(params);
@@ -265,60 +246,58 @@ describe(CrossDeviceAuthenticationService.name, () => {
       expect(mailerMock.sendMail.mock.calls[0][0].htmlContent).not.toContain(
         "https://https://",
       );
-      expect(modelMock.insertOne.mock.invocationCallOrder[0]).toBeLessThan(
+      expect(repositoryMock.create.mock.invocationCallOrder[0]).toBeLessThan(
         mailerMock.sendMail.mock.invocationCallOrder[0],
       );
-      expect(modelMock.updateOne).toHaveBeenCalledWith(
-        { _id: "request-id" },
-        { hasEmailBeenSentSuccessfully: true },
-      );
+      expect(
+        repositoryMock.setHasEmailBeenSentSuccessfully,
+      ).toHaveBeenCalledWith("request-id", true);
     });
 
     it("should still create the request and log an error when the verification email fails", async () => {
       const error = new Error("SMTP down");
-      modelMock.findOne.mockResolvedValue(null);
-      modelMock.insertOne.mockResolvedValue({ _id: "request-id" });
+      repositoryMock.findLatestNotReviewed.mockResolvedValue(null);
+      repositoryMock.create.mockResolvedValue("request-id");
       mailerMock.sendMail.mockRejectedValue(error);
 
       const result = await service.findOrCreateRequest(params);
 
-      expect(result).toEqual({ _id: "request-id" });
+      expect(result).toEqual({ id: "request-id" });
       expect(loggerMock.error).toHaveBeenCalledWith({
         code: "xda-send-verification-mail-failed",
         error,
       });
-      expect(modelMock.updateOne).toHaveBeenCalledWith(
-        { _id: "request-id" },
-        { hasEmailBeenSentSuccessfully: false },
-      );
+      expect(
+        repositoryMock.setHasEmailBeenSentSuccessfully,
+      ).toHaveBeenCalledWith("request-id", false);
     });
 
     it("should save the formatted location of a created request, without its IP", async () => {
-      modelMock.findOne.mockResolvedValue(null);
-      modelMock.insertOne.mockResolvedValue({ _id: "request-id" });
+      repositoryMock.findLatestNotReviewed.mockResolvedValue(null);
+      repositoryMock.create.mockResolvedValue("request-id");
 
       await service.findOrCreateRequest(params);
 
       expect(ipGeolocationMock.getLocation).toHaveBeenCalledWith("203.0.112.7");
-      expect(modelMock.insertOne).toHaveBeenCalledWith(
+      expect(repositoryMock.create).toHaveBeenCalledWith(
         expect.objectContaining({ location: "Paris, France" }),
       );
-      expect(modelMock.insertOne).not.toHaveBeenCalledWith(
+      expect(repositoryMock.create).not.toHaveBeenCalledWith(
         expect.objectContaining({ ip: expect.anything() }),
       );
       expect(loggerMock.warn).not.toHaveBeenCalled();
     });
 
     it("should save a null location and log a warning when the location cannot be found", async () => {
-      modelMock.findOne.mockResolvedValue(null);
-      modelMock.insertOne.mockResolvedValue({ _id: "request-id" });
+      repositoryMock.findLatestNotReviewed.mockResolvedValue(null);
+      repositoryMock.create.mockResolvedValue("request-id");
       ipGeolocationMock.getLocation.mockResolvedValue(
         new TypeError("fetch failed"),
       );
 
       await service.findOrCreateRequest(params);
 
-      expect(modelMock.insertOne).toHaveBeenCalledWith(
+      expect(repositoryMock.create).toHaveBeenCalledWith(
         expect.objectContaining({ location: null }),
       );
       expect(loggerMock.warn).toHaveBeenCalledTimes(1);
@@ -330,8 +309,8 @@ describe(CrossDeviceAuthenticationService.name, () => {
     });
 
     it("should log the name of the error when the IP cannot be geolocated", async () => {
-      modelMock.findOne.mockResolvedValue(null);
-      modelMock.insertOne.mockResolvedValue({ _id: "request-id" });
+      repositoryMock.findLatestNotReviewed.mockResolvedValue(null);
+      repositoryMock.create.mockResolvedValue("request-id");
       ipGeolocationMock.getLocation.mockResolvedValue(
         new IpGeolocationNotQueryableIpError(),
       );
@@ -346,12 +325,12 @@ describe(CrossDeviceAuthenticationService.name, () => {
     });
 
     it("should generate distinct emojis from the configured alphabet", async () => {
-      modelMock.findOne.mockResolvedValue(null);
-      modelMock.insertOne.mockResolvedValue({ _id: "request-id" });
+      repositoryMock.findLatestNotReviewed.mockResolvedValue(null);
+      repositoryMock.create.mockResolvedValue("request-id");
 
       await service.findOrCreateRequest(params);
 
-      const { emojis } = modelMock.insertOne.mock.calls[0][0];
+      const { emojis } = repositoryMock.create.mock.calls[0][0];
       expect(configServiceMock.get).toHaveBeenCalledWith(
         "CrossDeviceAuthentication",
       );
@@ -362,41 +341,46 @@ describe(CrossDeviceAuthenticationService.name, () => {
     });
   });
 
+  describe("getNotReviewedRequests", () => {
+    it("should return the not reviewed requests of the lowercased email with their formatted device", async () => {
+      const createdAt = new Date("2026-01-01T09:58:00.000Z");
+      repositoryMock.findNotReviewedByEmail.mockResolvedValue([
+        {
+          id: "request-id",
+          spName: "My SP",
+          userAgent: "",
+          location: "Paris, France",
+          createdAt,
+        },
+      ]);
+
+      const result = await service.getNotReviewedRequests("User@Example.com");
+
+      expect(repositoryMock.findNotReviewedByEmail).toHaveBeenCalledWith(
+        "user@example.com",
+      );
+      expect(result).toEqual([
+        {
+          id: "request-id",
+          spName: "My SP",
+          device: expect.any(String),
+          location: "Paris, France",
+          createdAt,
+        },
+      ]);
+    });
+  });
+
   describe("getRequestForRequester", () => {
     const requestId = "65a1b2c3d4e5f60718293a4b";
 
-    beforeEach(() => {
-      jest.useFakeTimers({ now: new Date("2026-01-01T10:00:00.000Z") });
-    });
-
-    afterEach(() => {
-      jest.useRealTimers();
-    });
-
-    it("should only look up a non-expired request bound to the interaction", async () => {
-      modelMock.findOne.mockResolvedValue({
-        status: "created",
-        emojis: ["🐱", "🐶"],
-      });
-
-      await service.getRequestForRequester({
-        requestId,
-        interactionId: "interaction-id",
-      });
-
-      expect(modelMock.findOne).toHaveBeenCalledWith({
-        _id: requestId,
-        interactionId: "interaction-id",
-        ...notExpiredFilter,
-      });
-    });
-
-    it("should return the status, the emojis, the email and whether the email was sent", async () => {
-      modelMock.findOne.mockResolvedValue({
+    it("should return the status, the emojis, the email and whether the email was sent of the request bound to the interaction", async () => {
+      repositoryMock.findById.mockResolvedValue({
         status: "verification_started",
         emojis: ["🐱", "🐶"],
         hasEmailBeenSentSuccessfully: false,
         email: "user@example.com",
+        interactionId: "interaction-id",
       });
 
       const result = await service.getRequestForRequester({
@@ -404,6 +388,7 @@ describe(CrossDeviceAuthenticationService.name, () => {
         interactionId: "interaction-id",
       });
 
+      expect(repositoryMock.findById).toHaveBeenCalledWith(requestId);
       expect(result).toEqual({
         status: "verification_started",
         emojis,
@@ -412,8 +397,12 @@ describe(CrossDeviceAuthenticationService.name, () => {
       });
     });
 
-    it("should return null when no request matches", async () => {
-      modelMock.findOne.mockResolvedValue(null);
+    it("should return null when the request is bound to another interaction", async () => {
+      repositoryMock.findById.mockResolvedValue({
+        status: "created",
+        emojis: ["🐱", "🐶"],
+        interactionId: "other-interaction-id",
+      });
 
       const result = await service.getRequestForRequester({
         requestId,
@@ -423,56 +412,51 @@ describe(CrossDeviceAuthenticationService.name, () => {
       expect(result).toBeNull();
     });
 
-    it("should return null without querying when the id is not a valid ObjectId", async () => {
+    it("should return null when no request matches", async () => {
+      repositoryMock.findById.mockResolvedValue(null);
+
       const result = await service.getRequestForRequester({
-        requestId: "not-an-object-id",
+        requestId,
         interactionId: "interaction-id",
       });
 
       expect(result).toBeNull();
-      expect(modelMock.findOne).not.toHaveBeenCalled();
     });
 
-    it("should return null without querying when the interaction id is missing", async () => {
+    it("should return null without looking up when the interaction id is missing", async () => {
       const result = await service.getRequestForRequester({
         requestId,
         interactionId: "",
       });
 
       expect(result).toBeNull();
-      expect(modelMock.findOne).not.toHaveBeenCalled();
+      expect(repositoryMock.findById).not.toHaveBeenCalled();
     });
   });
 
   describe("getRequestForReviewer", () => {
     const requestId = "65a1b2c3d4e5f60718293a4b";
 
-    beforeEach(() => {
-      jest.useFakeTimers({ now: new Date("2026-01-01T10:00:00.000Z") });
-    });
-
-    afterEach(() => {
-      jest.useRealTimers();
-    });
-
-    it("should return the status of the reviewer's non-expired request", async () => {
-      modelMock.findOne.mockResolvedValue({ status: "approved" });
+    it("should return the status of the request of the reviewer, whatever the case of their email", async () => {
+      repositoryMock.findById.mockResolvedValue({
+        status: "approved",
+        email: "user@example.com",
+      });
 
       const result = await service.getRequestForReviewer({
         requestId,
         email: "User@Example.com",
       });
 
-      expect(modelMock.findOne).toHaveBeenCalledWith({
-        _id: requestId,
-        email: "user@example.com",
-        ...notExpiredFilter,
-      });
+      expect(repositoryMock.findById).toHaveBeenCalledWith(requestId);
       expect(result).toEqual({ status: "approved" });
     });
 
-    it("should return null when no request matches", async () => {
-      modelMock.findOne.mockResolvedValue(null);
+    it("should return null when the request belongs to another email", async () => {
+      repositoryMock.findById.mockResolvedValue({
+        status: "approved",
+        email: "other@example.com",
+      });
 
       const result = await service.getRequestForReviewer({
         requestId,
@@ -482,33 +466,25 @@ describe(CrossDeviceAuthenticationService.name, () => {
       expect(result).toBeNull();
     });
 
-    it("should return null without querying when the id is not a valid ObjectId", async () => {
+    it("should return null when no request matches", async () => {
+      repositoryMock.findById.mockResolvedValue(null);
+
       const result = await service.getRequestForReviewer({
-        requestId: "not-an-object-id",
+        requestId,
         email: "user@example.com",
       });
 
       expect(result).toBeNull();
-      expect(modelMock.findOne).not.toHaveBeenCalled();
     });
   });
 
   describe("markAsVerificationStarted", () => {
     const requestId = "65a1b2c3d4e5f60718293a4b";
 
-    beforeEach(() => {
-      jest.useFakeTimers({ now: new Date("2026-01-01T10:00:00.000Z") });
-    });
-
-    afterEach(() => {
-      jest.useRealTimers();
-    });
-
-    it("should set the status of the reviewer's not reviewed request to verification_started, unless the emojis are already displayed", async () => {
-      modelMock.findOneAndUpdate.mockResolvedValue({
+    it("should start the verification of the request of the reviewer with the lowercased email and track it", async () => {
+      repositoryMock.startVerification.mockResolvedValue({
         id: requestId,
         status: "created",
-        spName: "My SP",
         emojis: ["🐱", "🐶"],
       });
 
@@ -517,33 +493,10 @@ describe(CrossDeviceAuthenticationService.name, () => {
         email: "User@Example.com",
       });
 
-      const now = new Date("2026-01-01T10:00:00.000Z");
-      expect(modelMock.findOneAndUpdate).toHaveBeenCalledWith(
-        {
-          _id: requestId,
-          status: {
-            $in: ["created", "verification_started", "emojis_displayed"],
-          },
-          email: "user@example.com",
-          ...notExpiredFilter,
-        },
-        [
-          {
-            $set: {
-              status: {
-                $cond: [
-                  { $eq: ["$status", "emojis_displayed"] },
-                  "$status",
-                  "verification_started",
-                ],
-              },
-              updatedAt: now,
-              startedAt: { $ifNull: ["$startedAt", now] },
-            },
-          },
-        ],
-        { updatePipeline: true },
-      );
+      expect(repositoryMock.startVerification).toHaveBeenCalledWith({
+        id: requestId,
+        email: "user@example.com",
+      });
       expectTrackedOnce(
         "FC_CROSS_DEVICE_AUTHENTICATION_VERIFICATION_STARTED",
         requestId,
@@ -557,7 +510,7 @@ describe(CrossDeviceAuthenticationService.name, () => {
     it.each(["verification_started", "emojis_displayed"])(
       "should keep the %s status without tracking it again",
       async (status) => {
-        modelMock.findOneAndUpdate.mockResolvedValue({
+        repositoryMock.startVerification.mockResolvedValue({
           id: requestId,
           status,
           emojis: ["🐱", "🐶"],
@@ -574,7 +527,7 @@ describe(CrossDeviceAuthenticationService.name, () => {
     );
 
     it("should return null when no not reviewed request matches", async () => {
-      modelMock.findOneAndUpdate.mockResolvedValue(null);
+      repositoryMock.startVerification.mockResolvedValue(null);
 
       const result = await service.markAsVerificationStarted({
         requestId,
@@ -582,50 +535,25 @@ describe(CrossDeviceAuthenticationService.name, () => {
       });
 
       expect(result).toBeNull();
-    });
-
-    it("should return null without querying when the id is not a valid ObjectId", async () => {
-      const result = await service.markAsVerificationStarted({
-        requestId: "not-an-object-id",
-        email: "user@example.com",
-      });
-
-      expect(result).toBeNull();
-      expect(modelMock.findOneAndUpdate).not.toHaveBeenCalled();
+      expect(loggerMock.track).not.toHaveBeenCalled();
     });
   });
 
   describe("markAsEmojisDisplayed", () => {
     const requestId = "65a1b2c3d4e5f60718293a4b";
 
-    beforeEach(() => {
-      jest.useFakeTimers({ now: new Date("2026-01-01T10:00:00.000Z") });
-    });
-
-    afterEach(() => {
-      jest.useRealTimers();
-    });
-
-    it("should set the status of the request of the interaction whose verification started to emojis_displayed", async () => {
-      modelMock.findOneAndUpdate.mockResolvedValue({ id: requestId });
+    it("should mark the emojis of the request of the interaction as displayed and track it", async () => {
+      repositoryMock.markEmojisDisplayed.mockResolvedValue(true);
 
       await service.markAsEmojisDisplayed({
         requestId,
         interactionId: "interaction-id",
       });
 
-      expect(modelMock.findOneAndUpdate).toHaveBeenCalledWith(
-        {
-          _id: requestId,
-          status: "verification_started",
-          interactionId: "interaction-id",
-          ...notExpiredFilter,
-        },
-        {
-          status: "emojis_displayed",
-          updatedAt: new Date("2026-01-01T10:00:00.000Z"),
-        },
-      );
+      expect(repositoryMock.markEmojisDisplayed).toHaveBeenCalledWith({
+        id: requestId,
+        interactionId: "interaction-id",
+      });
       expectTrackedOnce(
         "FC_CROSS_DEVICE_AUTHENTICATION_EMOJIS_DISPLAYED",
         requestId,
@@ -633,7 +561,7 @@ describe(CrossDeviceAuthenticationService.name, () => {
     });
 
     it("should not track anything when no request whose verification started matches", async () => {
-      modelMock.findOneAndUpdate.mockResolvedValue(null);
+      repositoryMock.markEmojisDisplayed.mockResolvedValue(false);
 
       await service.markAsEmojisDisplayed({
         requestId,
@@ -643,38 +571,18 @@ describe(CrossDeviceAuthenticationService.name, () => {
       expect(loggerMock.track).not.toHaveBeenCalled();
     });
 
-    it.each([
-      { requestId: "not-an-object-id", interactionId: "interaction-id" },
-      { requestId, interactionId: "" },
-    ])(
-      "should not query when the id is invalid or the interaction id is missing (%o)",
-      async (params) => {
-        await service.markAsEmojisDisplayed(params);
+    it("should not update anything when the interaction id is missing", async () => {
+      await service.markAsEmojisDisplayed({ requestId, interactionId: "" });
 
-        expect(modelMock.findOneAndUpdate).not.toHaveBeenCalled();
-      },
-    );
+      expect(repositoryMock.markEmojisDisplayed).not.toHaveBeenCalled();
+    });
   });
 
   describe("review", () => {
     const requestId = "65a1b2c3d4e5f60718293a4b";
-    const filter = {
-      _id: requestId,
-      status: "emojis_displayed",
-      email: "user@example.com",
-      ...notExpiredFilter,
-    };
 
-    beforeEach(() => {
-      jest.useFakeTimers({ now: new Date("2026-01-01T10:00:00.000Z") });
-    });
-
-    afterEach(() => {
-      jest.useRealTimers();
-    });
-
-    it("should approve the reviewer's unexpired request with displayed emojis, and store the session of the reviewer", async () => {
-      modelMock.findOneAndUpdate.mockResolvedValue({ id: requestId });
+    it("should approve the request of the reviewer with the lowercased email, and store the session of the reviewer", async () => {
+      repositoryMock.review.mockResolvedValue(true);
 
       const result = await service.review({
         requestId,
@@ -683,9 +591,10 @@ describe(CrossDeviceAuthenticationService.name, () => {
         reviewerSessionId: "reviewer-session-id",
       });
 
-      expect(modelMock.findOneAndUpdate).toHaveBeenCalledWith(filter, {
+      expect(repositoryMock.review).toHaveBeenCalledWith({
+        id: requestId,
+        email: "user@example.com",
         status: "approved",
-        updatedAt: new Date("2026-01-01T10:00:00.000Z"),
         reviewerSessionId: "reviewer-session-id",
       });
       expectTrackedOnce("FC_CROSS_DEVICE_AUTHENTICATION_APPROVED", requestId);
@@ -696,8 +605,8 @@ describe(CrossDeviceAuthenticationService.name, () => {
       expect(result).toBe(true);
     });
 
-    it("should reject the reviewer's unexpired request with displayed emojis, without storing the session of the reviewer", async () => {
-      modelMock.findOneAndUpdate.mockResolvedValue({ id: requestId });
+    it("should reject the request of the reviewer, without storing the session of the reviewer", async () => {
+      repositoryMock.review.mockResolvedValue(true);
 
       const result = await service.review({
         requestId,
@@ -706,9 +615,10 @@ describe(CrossDeviceAuthenticationService.name, () => {
         reviewerSessionId: "reviewer-session-id",
       });
 
-      expect(modelMock.findOneAndUpdate).toHaveBeenCalledWith(filter, {
+      expect(repositoryMock.review).toHaveBeenCalledWith({
+        id: requestId,
+        email: "user@example.com",
         status: "rejected",
-        updatedAt: new Date("2026-01-01T10:00:00.000Z"),
       });
       expectTrackedOnce("FC_CROSS_DEVICE_AUTHENTICATION_REJECTED", requestId);
       expect(rateLimiterMock.reward).toHaveBeenCalledWith(
@@ -718,8 +628,8 @@ describe(CrossDeviceAuthenticationService.name, () => {
       expect(result).toBe(true);
     });
 
-    it("should return false when no unexpired request with displayed emojis matches", async () => {
-      modelMock.findOneAndUpdate.mockResolvedValue(null);
+    it("should return false when no request with displayed emojis matches", async () => {
+      repositoryMock.review.mockResolvedValue(false);
 
       const result = await service.review({
         requestId,
@@ -732,38 +642,18 @@ describe(CrossDeviceAuthenticationService.name, () => {
       expect(loggerMock.track).not.toHaveBeenCalled();
       expect(rateLimiterMock.reward).not.toHaveBeenCalled();
     });
-
-    it("should return false without querying when the id is not a valid ObjectId", async () => {
-      const result = await service.review({
-        requestId: "not-an-object-id",
-        email: "user@example.com",
-        status: RequestStatus.APPROVED,
-        reviewerSessionId: "reviewer-session-id",
-      });
-
-      expect(result).toBe(false);
-      expect(modelMock.findOneAndUpdate).not.toHaveBeenCalled();
-    });
   });
 
   describe("consume", () => {
     const requestId = "65a1b2c3d4e5f60718293a4b";
 
-    beforeEach(() => {
-      jest.useFakeTimers({ now: new Date("2026-01-01T10:00:00.000Z") });
-    });
-
-    afterEach(() => {
-      jest.useRealTimers();
-    });
-
     it.each([
       [{ reviewerSessionId: "reviewer-session-id" }, "reviewer-session-id"],
       [{}, null],
     ])(
-      "should consume the approved request of the interaction, remove the session of its reviewer and return it (%o)",
+      "should consume the approved request of the interaction and return the session of its reviewer (%o)",
       async (request, reviewerSessionId) => {
-        modelMock.findOneAndUpdate.mockResolvedValue({
+        repositoryMock.consume.mockResolvedValue({
           id: requestId,
           ...request,
         });
@@ -773,28 +663,17 @@ describe(CrossDeviceAuthenticationService.name, () => {
           interactionId: "interaction-id",
         });
 
-        expect(modelMock.findOneAndUpdate).toHaveBeenCalledWith(
-          {
-            _id: requestId,
-            status: "approved",
-            interactionId: "interaction-id",
-            ...notExpiredFilter,
-          },
-          {
-            $set: {
-              status: "consumed",
-              updatedAt: new Date("2026-01-01T10:00:00.000Z"),
-            },
-            $unset: { reviewerSessionId: "" },
-          },
-        );
+        expect(repositoryMock.consume).toHaveBeenCalledWith({
+          id: requestId,
+          interactionId: "interaction-id",
+        });
         expectTrackedOnce("FC_CROSS_DEVICE_AUTHENTICATION_CONSUMED", requestId);
         expect(result).toEqual({ reviewerSessionId });
       },
     );
 
     it("should return null when no approved request matches", async () => {
-      modelMock.findOneAndUpdate.mockResolvedValue(null);
+      repositoryMock.consume.mockResolvedValue(null);
 
       const result = await service.consume({
         requestId,
@@ -805,17 +684,11 @@ describe(CrossDeviceAuthenticationService.name, () => {
       expect(loggerMock.track).not.toHaveBeenCalled();
     });
 
-    it.each([
-      { requestId: "not-an-object-id", interactionId: "interaction-id" },
-      { requestId, interactionId: "" },
-    ])(
-      "should return null without querying when the id is invalid or the interaction id is missing (%o)",
-      async (params) => {
-        const result = await service.consume(params);
+    it("should return null without consuming when the interaction id is missing", async () => {
+      const result = await service.consume({ requestId, interactionId: "" });
 
-        expect(result).toBeNull();
-        expect(modelMock.findOneAndUpdate).not.toHaveBeenCalled();
-      },
-    );
+      expect(result).toBeNull();
+      expect(repositoryMock.consume).not.toHaveBeenCalled();
+    });
   });
 });
