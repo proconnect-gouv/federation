@@ -1,7 +1,6 @@
 import { HttpStatus } from "@nestjs/common";
 import ejs from "ejs";
 import fs from "fs";
-import { globSync } from "glob";
 import { resolve } from "node:path";
 import * as prettierMarkdown from "prettier/plugins/markdown";
 import { format } from "prettier/standalone";
@@ -130,7 +129,7 @@ export default class Runner {
     const paths: string[] = [];
     for (const basePath of basePaths) {
       const pattern = `${basePath}${searchPattern}`;
-      const relativePaths = globSync(pattern);
+      const relativePaths = fs.globSync(pattern);
       for (const relativePath of relativePaths) {
         paths.push(relativePath);
       }

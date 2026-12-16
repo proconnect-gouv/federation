@@ -1,6 +1,6 @@
 import ejs from "ejs";
 import { readFile, writeFile } from "fs/promises";
-import { globSync } from "glob";
+import { globSync } from "node:fs";
 import * as prettierMarkdown from "prettier/plugins/markdown";
 import { format } from "prettier/standalone";
 import { MarkdownGenerator } from "./markdown-generator";
