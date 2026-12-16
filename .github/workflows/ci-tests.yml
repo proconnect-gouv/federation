@@ -34,6 +34,12 @@ jobs:
       - name: Check code style and transpilation
         run: npm run lint
 
+      - name: Check test patterns only shrink
+        if: github.ref != 'refs/heads/main'
+        run: |
+          git fetch --no-tags --depth=1 origin main
+          bash scripts/test-ratchet.sh --compare FETCH_HEAD HEAD
+
   test_static_quality:
     runs-on: ubuntu-26.04
     defaults:

@@ -41,6 +41,7 @@
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r ts-node/register node_modules/.bin/jest --runInBand",
+    "test:ratchet": "bash scripts/test-ratchet.sh",
     "type:check": "tsc --noEmit",
     "doc:exceptions": "tsx libs/exceptions/src/cli/export-exceptions",
     "doc:env": "tsx libs/config/src/cli/export-env",
