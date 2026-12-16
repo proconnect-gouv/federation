@@ -81,7 +81,7 @@ jobs:
       - name: Test code coverage
         run: npm run test:cov
         env:
-          NODE_OPTIONS: --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=junit.xml
+          NODE_OPTIONS: --test-concurrency=4 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=junit.xml
 
       - name: List the 10 slowest tests
         if: always()
