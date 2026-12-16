@@ -17,7 +17,26 @@ const TEST_CONFIG: CoreFcaConfig = {
     urlPrefix: "/api/v2",
     httpsOptions: {},
     fqdn: "core-fca-low.docker.dev-franceconnect.fr",
-    viewsPaths: ["../apps/core-fca-low/src"],
+    viewsPaths: ["."],
+    assetsPaths: ["."],
+    assetsDsfrPaths: [
+      {
+        assetPath: "../../../node_modules/@gouvfr/dsfr/dist/dsfr",
+        prefix: "/dsfr",
+      },
+      {
+        assetPath: "../../../node_modules/@gouvfr/dsfr/dist/fonts",
+        prefix: "/fonts",
+      },
+      {
+        assetPath: "../../../node_modules/@gouvfr/dsfr/dist/icons",
+        prefix: "/icons",
+      },
+      {
+        assetPath: "../../../node_modules/@gouvfr/dsfr/dist/utility/icons",
+        prefix: "/utility",
+      },
+    ],
     defaultIdpId: "71144ab3-ee1a-4401-b7b3-79b44f7daeeb",
     spAuthorizedAttachedEmailDomainsConfigs: [
       {

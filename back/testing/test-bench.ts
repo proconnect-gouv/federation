@@ -1,12 +1,9 @@
-import CookieParser from "cookie-parser";
-import { renderFile } from "ejs";
 import type Redis from "ioredis";
 import MockRedis from "ioredis-mock";
 import { get } from "lodash";
 import { MongoClient, type UpdateFilter } from "mongodb";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { randomUUID } from "node:crypto";
-import { join } from "node:path";
 import type { Transport } from "nodemailer";
 import pino from "pino";
 import request, { type Agent } from "supertest";
@@ -15,12 +12,11 @@ import type { NestExpressApplication } from "@nestjs/platform-express";
 import { Test } from "@nestjs/testing";
 
 import { ApiEntrepriseClientService } from "#libs/api-entreprise";
-import { NestJsDependencyInjectionWrapper } from "#libs/common";
+import type { ConfigService } from "#libs/config";
 import { IdentityProviderAdapterMongoService } from "#libs/identity-provider-adapter-mongo";
 import { LoggerService } from "#libs/logger";
 import { OidcClientService } from "#libs/oidc-client";
 import { RedisService } from "#libs/redis";
-import type { SessionConfig } from "#libs/session";
 import {
   type IdentityProviderAccount,
   type IdentityProviderResponses,
@@ -32,8 +28,7 @@ import { identityProviders } from "#seed/identity-providers";
 import { serviceProviders } from "#seed/service-providers";
 import type { CoreFcaConfig } from "#src";
 import { AppModule } from "#src/app.module";
-import type { AppConfig } from "#src/dto/index";
-import { dropUnknownForwardedHost } from "#src/middlewares/drop-unknown-forwarded-host";
+import { configureApp } from "#src/configure-app";
 import TEST_CONFIG from "../apps/core-fca-low/.mocks/config";
 import {
   AtServiceProvider,
@@ -157,7 +152,8 @@ class TestingBenchBuilder {
         },
       };
 
-      const appModule = AppModule.forRoot(configService as any);
+      const appConfigService = configService as unknown as ConfigService;
+      const appModule = AppModule.forRoot(appConfigService);
       const moduleRef = await Test.createTestingModule({
         imports: [appModule],
       })
@@ -169,24 +165,10 @@ class TestingBenchBuilder {
         })
         .compile();
 
-      app = moduleRef.createNestApplication<NestExpressApplication>();
-
-      app.engine("ejs", renderFile);
-      app.setViewEngine("ejs");
-      const { urlPrefix, viewsPaths, fqdn, fqdnAlt } =
-        configService.get<AppConfig>("App");
-      app.setGlobalPrefix(urlPrefix);
-      app.use(dropUnknownForwardedHost([fqdn, fqdnAlt].filter(Boolean)));
-      app.set(
-        "views",
-        viewsPaths.map((viewsPath) => {
-          return join(__dirname, viewsPath, "views");
-        }),
-      );
-
-      const { cookieSecrets } = configService.get<SessionConfig>("Session");
-      app.use(CookieParser(cookieSecrets));
-      NestJsDependencyInjectionWrapper.use(app.select(appModule));
+      app = moduleRef.createNestApplication<NestExpressApplication>({
+        bodyParser: false,
+      });
+      configureApp(app, appConfigService, appModule);
 
       await app.init();
 
