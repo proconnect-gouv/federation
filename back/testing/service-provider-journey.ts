@@ -99,7 +99,7 @@ function unexpected({
 export class AtServiceProvider {
   constructor(
     readonly agent: Agent,
-    private readonly query: ServiceProviderQuery,
+    readonly query: ServiceProviderQuery,
   ) {}
 
   atIdentityProvider(response: Response) {
@@ -193,7 +193,7 @@ export class AtServiceProvider {
   }
 }
 
-class AtInteraction {
+export class AtInteraction {
   constructor(
     private readonly agent: Agent,
     readonly response: Response,
@@ -216,7 +216,7 @@ class AtInteraction {
   }
 }
 
-class AtIdentityProvider {
+export class AtIdentityProvider {
   constructor(
     private readonly agent: Agent,
     readonly response: Response,

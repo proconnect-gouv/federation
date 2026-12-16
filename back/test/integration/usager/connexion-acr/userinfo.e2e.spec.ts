@@ -1,24 +1,18 @@
-import { MOCK_SP_QUERY, TestingBench } from "#testing";
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { MOCK_SP_QUERY, Scenario } from "#testing";
+import { describe } from "node:test";
 
-describe("GET /api/v2/userinfo", () => {
-  it("le FI par défaut ne renvoie aucun niveau de sécurité : le FS reçoit idp_acr eidas1", async () => {
-    await using bench = await TestingBench.create()
-      .withDevelopmentSeed()
-      .start();
-    const serviceProvider = bench.visitServiceProvider({
-      scope: `${MOCK_SP_QUERY.scope} idp_acr`,
+describe("Niveau de sécurité du FI transmis au FS", () => {
+  Scenario("le FS reçoit en idp_acr l'acr que le FI renvoie", ({ I }) => {
+    I.amOnServiceProvider({ scope: `${MOCK_SP_QUERY.scope} idp_acr` });
+    I.clickProConnect();
+    I.follow("/api/v2/interaction/<uid>");
+    I.continueWithEmail("test@moncomptepro.fr");
+    I.follow("https://moncomptepro.docker.dev-franceconnect.fr/authorize");
+    I.signInAtIdentityProvider({ acr: "eidas2" });
+    I.seeResponse({ status: 200, body: { access_token: "<access_token>" } });
+    I.fetch("/api/v2/userinfo", {
+      headers: { authorization: "Bearer <access_token>" },
     });
-    const interaction = await serviceProvider.clickProConnect();
-    const identityProvider = await interaction.continueWithEmail(
-      "test@moncomptepro.fr",
-    );
-
-    const signedIn = await identityProvider.authenticate();
-
-    const token = await serviceProvider.token(signedIn.code);
-    const userinfo = await serviceProvider.userinfo(token.body.access_token);
-    assert.equal(userinfo.body.idp_acr, "eidas1");
+    I.seeResponse({ status: 200, body: { idp_acr: "eidas2" } });
   });
 });

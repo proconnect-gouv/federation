@@ -51,7 +51,7 @@ type ConfigOverrides = {
   [Section in keyof CoreFcaConfig]?: Partial<CoreFcaConfig[Section]>;
 };
 
-class TestingBenchBuilder {
+export class TestingBenchBuilder {
   #apiEntrepriseResponses: Record<string, Response> | undefined;
   #configOverrides: ConfigOverrides[] = [];
   #identityProviderAccount: IdentityProviderAccount = {
@@ -129,6 +129,7 @@ class TestingBenchBuilder {
       });
       const events: BusinessEvent[] = [];
       const mails: SentMail[] = [];
+      const requests: Request[] = [];
       const unrouted: string[] = [];
 
       const config = withOverrides(TEST_CONFIG, this.#configOverrides);
@@ -174,11 +175,11 @@ class TestingBenchBuilder {
 
       captureBusinessEvents(app.get(LoggerService), events);
       if (this.#apiEntrepriseResponses)
-        app.get(ApiEntrepriseClientService).fetch = apiEntrepriseFake(
-          this.#apiEntrepriseResponses,
-          unrouted,
+        app.get(ApiEntrepriseClientService).fetch = recordedFetch(
+          apiEntrepriseFake(this.#apiEntrepriseResponses, unrouted),
+          requests,
         );
-      app.get(OidcClientService).fetch = new IdentityProvidersMock({
+      const identityProvidersFetch = new IdentityProvidersMock({
         account: this.#identityProviderAccount,
         identityProviders: [
           ...Object.values(identityProviders),
@@ -187,7 +188,19 @@ class TestingBenchBuilder {
         responses: this.#identityProviderResponses,
         unrouted,
       }).fetch;
-      return new TestingBench(app, mongo, redis, events, mails, unrouted);
+      app.get(OidcClientService).fetch = (bridge, url, options) => {
+        requests.push(new Request(url, options));
+        return identityProvidersFetch(bridge, url, options);
+      };
+      return new TestingBench(
+        app,
+        mongo,
+        redis,
+        events,
+        mails,
+        requests,
+        unrouted,
+      );
     } catch (error) {
       try {
         await app?.close();
@@ -231,6 +244,13 @@ async function benchMongo(sharedUri?: string): Promise<BenchMongo> {
         await client.close();
       }
     },
+  };
+}
+
+function recordedFetch(fake: typeof fetch, requests: Request[]): typeof fetch {
+  return (input, init) => {
+    requests.push(new Request(input, init));
+    return fake(input, init);
   };
 }
 
@@ -340,6 +360,7 @@ export class TestingBench {
     readonly redis: Redis,
     readonly events: BusinessEvent[],
     readonly mails: SentMail[],
+    readonly requests: readonly Request[],
     readonly unrouted: readonly string[],
   ) {
     this.agent = this.newAgent();

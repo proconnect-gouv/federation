@@ -2,8 +2,8 @@ import { identityProviders } from "#seed/identity-providers";
 import {
   COMMUNE_DE_CLAMART_SIRET,
   MOCK_SP_QUERY,
+  Scenario,
   Sub,
-  TestingBench,
 } from "#testing";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
@@ -21,68 +21,70 @@ const entraId = {
   url: "https://entra-id.docker.dev-franceconnect.fr",
 };
 
-describe("GET /api/v2/userinfo", () => {
-  for (const row of [
-    { acr: "eidas1", acrs: ["c2", "other"], idpAcr: "eidas2" },
-    {
-      acr: "eidas1",
-      acrs: ["c3", "other-value", "something-else"],
-      idpAcr: "eidas3",
-    },
-    { acr: "eidas1", acrs: ["c4", "other"], idpAcr: "eidas1-mfa" },
-    { acr: "eidas1", acrs: ["c1", "c4"], idpAcr: "eidas1-mfa" },
-    { acr: "eidas2", acrs: ["p1"], idpAcr: "eidas2" },
-  ]) {
-    it(`le FI Entra ID renvoie acr "${row.acr}" et acrs "${row.acrs.join(" ")}" : le FS reçoit idp_acr "${row.idpAcr}"`, async () => {
-      await using bench = await TestingBench.create()
-        .withDevelopmentSeed()
-        .withIdentityProvider(entraId)
-        .start();
-      const serviceProvider = bench.visitServiceProvider({
-        scope: `${MOCK_SP_QUERY.scope} idp_acr`,
-      });
-      const interaction = await serviceProvider.clickProConnect();
-      const identityProvider =
-        await interaction.continueWithEmail("test@entra-id.fr");
-
-      const signedIn = await identityProvider.authenticate({
-        acr: row.acr,
-        idTokenClaims: { acrs: row.acrs },
-      });
-
-      const token = await serviceProvider.token(signedIn.code);
-      const userinfo = await serviceProvider.userinfo(token.body.access_token);
-      assert.equal(userinfo.body.idp_acr, row.idpAcr);
-    });
+describe("FI Entra ID", () => {
+  for (const [acr, acrs, idp_acr] of [
+    ["eidas1", ["c2", "other"], "eidas2"],
+    ["eidas1", ["c3", "other-value", "something-else"], "eidas3"],
+    ["eidas1", ["c4", "other"], "eidas1-mfa"],
+    ["eidas1", ["c1", "c4"], "eidas1-mfa"],
+    ["eidas2", ["p1"], "eidas2"],
+  ] as const) {
+    Scenario(
+      `le FI Entra ID renvoie acr ${acr} et acrs ${acrs.join(" ")} : le FS reçoit idp_acr ${idp_acr}`,
+      { bench: (bench) => bench.withIdentityProvider(entraId) },
+      ({ I }) => {
+        I.amOnServiceProvider({ scope: `${MOCK_SP_QUERY.scope} idp_acr` });
+        I.clickProConnect();
+        I.follow("/api/v2/interaction/<uid>");
+        I.continueWithEmail("test@entra-id.fr");
+        I.follow("https://entra-id.docker.dev-franceconnect.fr/authorize");
+        I.signInAtIdentityProvider({ acr, idTokenClaims: { acrs } });
+        I.seeResponse({
+          status: 200,
+          body: { access_token: "<access_token>" },
+        });
+        I.fetch("/api/v2/userinfo", {
+          headers: { authorization: "Bearer <access_token>" },
+        });
+        I.seeResponse({ status: 200, body: { idp_acr } });
+      },
+    );
   }
 
-  it("le FI Entra ID omet du userinfo un claim de l'id_token : le FS reçoit celui de l'id_token sans écraser ceux du userinfo", async () => {
-    await using bench = await TestingBench.create()
-      .withDevelopmentSeed()
-      .withIdentityProvider(entraId)
-      .withIdentityProviderAccount({
-        given_name: "Angela",
-        siret: COMMUNE_DE_CLAMART_SIRET,
-        usual_name: undefined,
-      })
-      .start();
-    const serviceProvider = bench.visitServiceProvider();
-    const interaction = await serviceProvider.clickProConnect();
-    const identityProvider =
-      await interaction.continueWithEmail("test@entra-id.fr");
-
-    const signedIn = await identityProvider.authenticate({
-      idTokenClaims: { given_name: "Claire", usual_name: "DUBOIS-ENTRA" },
-    });
-
-    const token = await serviceProvider.token(signedIn.code);
-    const userinfo = await serviceProvider.userinfo(token.body.access_token);
-    const { sub, ...claims } = userinfo.body;
-    assert.ok(Sub.isValid(sub));
-    assert.deepEqual(claims, {
-      email: "test@entra-id.fr",
-      given_name: "Angela",
-      usual_name: "DUBOIS-ENTRA",
-    });
-  });
+  Scenario(
+    "un claim absent du userinfo Entra ID est repris de l'id_token sans écraser ceux du userinfo",
+    {
+      bench: (bench) =>
+        bench.withIdentityProvider(entraId).withIdentityProviderAccount({
+          given_name: "Angela",
+          siret: COMMUNE_DE_CLAMART_SIRET,
+          usual_name: undefined,
+        }),
+    },
+    ({ I }) => {
+      I.amOnServiceProvider({});
+      I.clickProConnect();
+      I.follow("/api/v2/interaction/<uid>");
+      I.continueWithEmail("test@entra-id.fr");
+      I.follow("https://entra-id.docker.dev-franceconnect.fr/authorize");
+      I.signInAtIdentityProvider({
+        acr: "eidas1",
+        idTokenClaims: { given_name: "Claire", usual_name: "DUBOIS-ENTRA" },
+      });
+      I.seeResponse({ status: 200, body: { access_token: "<access_token>" } });
+      I.fetch("/api/v2/userinfo", {
+        headers: { authorization: "Bearer <access_token>" },
+      });
+      I.seeResponse({ status: 200 });
+      it("renvoie le given_name du userinfo et le usual_name de l'id_token", () => {
+        const { sub, ...claims } = I.response.body;
+        assert.ok(Sub.isValid(sub));
+        assert.deepEqual(claims, {
+          email: "test@entra-id.fr",
+          given_name: "Angela",
+          usual_name: "DUBOIS-ENTRA",
+        });
+      });
+    },
+  );
 });

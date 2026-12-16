@@ -1,48 +1,48 @@
-import { TestingBench, errorPageCode, errorPageMessage } from "#testing";
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { Scenario } from "#testing";
+import { describe } from "node:test";
 
-const serverError = () =>
-  new Response("<html>503 Service Unavailable</html>", {
-    headers: { "content-type": "text/html" },
-    status: 503,
-  });
-
-const unreachable = (): Response => {
-  throw new TypeError("fetch failed");
-};
-
-describe("POST /api/v2/redirect-to-idp", () => {
-  for (const row of [
+describe("FI en erreur", () => {
+  Scenario(
+    "la découverte du FI en erreur serveur affiche l'erreur Y020031",
     {
-      message: "unexpected HTTP response status code",
-      respond: serverError,
-      scenario: "la découverte du FI répond une erreur serveur",
+      bench: (bench) =>
+        bench.withIdentityProviderResponses({
+          "openid-configuration": () =>
+            new Response("<html>503 Service Unavailable</html>", {
+              headers: { "content-type": "text/html" },
+              status: 503,
+            }),
+        }),
     },
+    ({ I }) => {
+      I.amOnServiceProvider({});
+      I.clickProConnect();
+      I.follow("/api/v2/interaction/<uid>");
+      I.continueWithEmail("test@fia1.fr");
+      I.seeResponse({ status: 502 });
+      I.see("code erreur : Y020031");
+      I.see("unexpected HTTP response status code");
+    },
+  );
+
+  Scenario(
+    "un FI injoignable affiche l'erreur Y020031",
     {
-      message: "fetch failed",
-      respond: unreachable,
-      scenario: "le FI est injoignable",
+      bench: (bench) =>
+        bench.withIdentityProviderResponses({
+          "openid-configuration": () => {
+            throw new TypeError("fetch failed");
+          },
+        }),
     },
-  ]) {
-    it(`${row.scenario} : l'usager voit l'erreur de découverte du FI`, async () => {
-      await using bench = await TestingBench.create()
-        .withDevelopmentSeed()
-        .withIdentityProviderResponses({ "openid-configuration": row.respond })
-        .start();
-      const serviceProvider = bench.visitServiceProvider();
-      const interaction = await serviceProvider.clickProConnect();
-
-      const { response } = await interaction.continueWithEmail("test@fia1.fr");
-
-      assert.deepEqual(
-        {
-          code: errorPageCode(response.text),
-          message: errorPageMessage(response.text),
-          status: response.status,
-        },
-        { code: "Y020031", message: row.message, status: 502 },
-      );
-    });
-  }
+    ({ I }) => {
+      I.amOnServiceProvider({});
+      I.clickProConnect();
+      I.follow("/api/v2/interaction/<uid>");
+      I.continueWithEmail("test@fia1.fr");
+      I.seeResponse({ status: 502 });
+      I.see("code erreur : Y020031");
+      I.see("fetch failed");
+    },
+  );
 });

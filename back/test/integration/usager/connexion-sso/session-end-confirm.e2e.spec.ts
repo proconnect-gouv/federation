@@ -1,172 +1,113 @@
-import { serviceProviders } from "#seed/service-providers";
-import {
-  MOCK_SP_QUERY,
-  TestingBench,
-  callbackParams,
-  idpEndSession,
-  spCallback,
-} from "#testing";
+import { idpEndSession, Scenario } from "#testing";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-describe("POST /api/v2/session/end/confirm", () => {
-  // Migrated from https://github.com/proconnect-gouv/federation/blob/pc-499/quality/cypress/integration/usager/connexion-sso.feature#L26-L46
-  it("Déconnexion d'un FS seulement et SSO terminé", async () => {
-    await using bench = await TestingBench.create()
-      .withDevelopmentSeed()
-      .start();
-    // Etant donné que je navigue sur la page fournisseur de service "premier FS"
-    const serviceProvider = bench.visitServiceProvider();
-    // Et que je clique sur le bouton ProConnect
-    const interaction = await serviceProvider.clickProConnect();
-    // Et que j'entre l'email "test@fia1.fr"
-    // Et que je clique sur le bouton de connexion
-    const identityProvider =
-      await interaction.continueWithEmail("test@fia1.fr");
-    // Et que je m'authentifie
-    const signedIn = await identityProvider.authenticate();
-    // Et que je suis redirigé vers la page fournisseur de service "premier FS"
-    assert.equal(
-      spCallback(signedIn.response.headers.location).redirectUri,
-      MOCK_SP_QUERY.redirect_uri,
-    );
-    // Et que je suis connecté au fournisseur de service
-    const token = await serviceProvider.token(signedIn.code);
-    const userinfo = await serviceProvider.userinfo(token.body.access_token);
-    assert.equal(token.status, 200);
-    assert.equal(userinfo.status, 200);
-    // Et que je navigue sur la page fournisseur de service "second FS"
-    const serviceProvider2 = bench.visitServiceProvider(
-      {},
-      { serviceProvider: "mock_sp2" },
-    );
-    // Et que je clique sur le bouton ProConnect
-    const interaction2 = await serviceProvider2.clickProConnect();
-    // Et que je suis redirigé vers la page fournisseur de service "second FS"
-    assert.equal(
-      spCallback(interaction2.response.headers.location).redirectUri,
-      serviceProviders.mock_sp2.redirect_uris[0],
-    );
-    // Et que je suis connecté au fournisseur de service
-    const token2 = await serviceProvider2.token(
-      callbackParams(interaction2.response.headers.location).get("code"),
-    );
-    const userinfo2 = await serviceProvider2.userinfo(token2.body.access_token);
-    assert.equal(token2.status, 200);
-    assert.equal(userinfo2.status, 200);
-    // Et que je navigue sur la page fournisseur de service "premier FS"
-    // Et que je suis connecté au fournisseur de service
-    // Quand je clique sur le bouton de déconnexion
-    const page = await serviceProvider.logout(token.body.id_token);
-    assert.deepEqual(idpEndSession(page.endSession.headers.location), {
-      endpoint: "https://fia1-low.docker.dev-franceconnect.fr/session/end",
-      idTokenHintIssuer: "https://fia1-low.docker.dev-franceconnect.fr",
-      postLogoutRedirectUri:
+describe("Déconnexion d'une session partagée", () => {
+  Scenario("se déconnecter d'un FS termine la session partagée", ({ I }) => {
+    I.amOnServiceProvider({});
+    I.clickProConnect();
+    I.follow("/api/v2/interaction/<uid>");
+    I.continueWithEmail("test@fia1.fr");
+    I.follow("https://fia1-low.docker.dev-franceconnect.fr/authorize");
+    I.signInAtIdentityProvider({ acr: "eidas1" });
+    I.seeResponse({ status: 200, body: { access_token: "<access_token>" } });
+    I.fetch("/api/v2/userinfo", {
+      headers: { authorization: "Bearer <access_token>" },
+    });
+    I.seeResponse({ status: 200 });
+
+    I.amOnServiceProvider({}, "mock_sp2");
+    I.clickProConnect();
+    I.follow("/api/v2/interaction/<second_uid>");
+    I.returnToServiceProvider();
+    I.seeResponse({
+      status: 200,
+      body: { access_token: "<second_access_token>" },
+    });
+    I.fetch("/api/v2/userinfo", {
+      headers: { authorization: "Bearer <second_access_token>" },
+    });
+    I.seeResponse({ status: 200 });
+
+    I.amOnServiceProvider({});
+    I.clickLogout();
+    I.follow("https://fia1-low.docker.dev-franceconnect.fr/session/end", {
+      post_logout_redirect_uri:
         "https://core-fca-low.docker.dev-franceconnect.fr/api/v2/client/logout-callback",
     });
-    // Alors je suis déconnecté du fournisseur de service
-    assert.equal(
-      spCallback(page.response.headers.location).redirectUri,
-      serviceProviders.mock_sp1.post_logout_redirect_uris[0],
-    );
-    const serviceProvider4 = bench.visitServiceProvider();
-    // Et je clique sur le bouton ProConnect
-    const { response } = await serviceProvider4.clickProConnect();
-    // Et je suis redirigé vers la page interaction
-    assert.ok(
-      response.text.includes('data-testid="interaction-connection-button"'),
-    );
-    // Et je navigue sur la page fournisseur de service "second FS"
-    // Et je suis connecté au fournisseur de service
+    it("donne au FI le jeton qu'il a émis", () => {
+      assert.equal(
+        idpEndSession(I.url).idTokenHintIssuer,
+        "https://fia1-low.docker.dev-franceconnect.fr",
+      );
+    });
+    I.logoutAtIdentityProvider();
+    I.follow("/api/v2/session/end", { from_idp: "true" });
+    I.confirmLogout();
+    I.follow("https://fsa1-low.docker.dev-franceconnect.fr/");
+
+    I.amOnServiceProvider({});
+    I.clickProConnect();
+    I.follow("/api/v2/interaction/<third_uid>");
+    I.seeResponse({ status: 200 });
+    I.seeElement({ role: "button", name: "Continuer" });
   });
 
-  // Migrated from https://github.com/proconnect-gouv/federation/blob/pc-499/quality/cypress/integration/usager/connexion-sso.feature#L50-L75
-  it("Déconnexion de plusieurs FS", async () => {
-    await using bench = await TestingBench.create()
-      .withDevelopmentSeed()
-      .start();
-    // Etant donné que je navigue sur la page fournisseur de service "premier FS"
-    const serviceProvider = bench.visitServiceProvider();
-    // Et que je clique sur le bouton ProConnect
-    const interaction = await serviceProvider.clickProConnect();
-    // Et que j'entre l'email "test@fia1.fr"
-    // Et que je clique sur le bouton de connexion
-    const identityProvider =
-      await interaction.continueWithEmail("test@fia1.fr");
-    // Et que je m'authentifie
-    const signedIn = await identityProvider.authenticate();
-    // Et que je suis redirigé vers la page fournisseur de service "premier FS"
-    assert.equal(
-      spCallback(signedIn.response.headers.location).redirectUri,
-      MOCK_SP_QUERY.redirect_uri,
-    );
-    // Et que je suis connecté au fournisseur de service
-    const token = await serviceProvider.token(signedIn.code);
-    const userinfo = await serviceProvider.userinfo(token.body.access_token);
-    assert.equal(token.status, 200);
-    assert.equal(userinfo.status, 200);
-    // Et que je navigue sur la page fournisseur de service "troisième FS"
-    const serviceProvider2 = bench.visitServiceProvider(
-      {
-        // Et que le fournisseur de service requiert l'accès aux informations du scope "obligatoires"
-        scope: "openid uid given_name usual_name email",
-      },
-      { serviceProvider: "mock_sp3" },
-    );
-    // Et que je clique sur le bouton ProConnect
-    const interaction2 = await serviceProvider2.clickProConnect();
-    // Et que je suis redirigé vers la page fournisseur de service "troisième FS"
-    assert.equal(
-      spCallback(interaction2.response.headers.location).redirectUri,
-      serviceProviders.mock_sp3.redirect_uris[0],
-    );
-    // Et que je suis connecté au fournisseur de service
-    const token2 = await serviceProvider2.token(
-      callbackParams(interaction2.response.headers.location).get("code"),
-    );
-    const userinfo2 = await serviceProvider2.userinfo(token2.body.access_token);
-    assert.equal(token2.status, 200);
-    assert.equal(userinfo2.status, 200);
-    // Et que je navigue sur la page fournisseur de service "premier FS"
-    // Et que je suis connecté au fournisseur de service
-    // Et que je clique sur le bouton de déconnexion
-    const page = await serviceProvider.logout(token.body.id_token);
-    assert.deepEqual(idpEndSession(page.endSession.headers.location), {
-      endpoint: "https://fia1-low.docker.dev-franceconnect.fr/session/end",
-      idTokenHintIssuer: "https://fia1-low.docker.dev-franceconnect.fr",
-      postLogoutRedirectUri:
-        "https://core-fca-low.docker.dev-franceconnect.fr/api/v2/client/logout-callback",
+  Scenario("un second FS se déconnecte sans repasser par le FI", ({ I }) => {
+    I.amOnServiceProvider({});
+    I.clickProConnect();
+    I.follow("/api/v2/interaction/<uid>");
+    I.continueWithEmail("test@fia1.fr");
+    I.follow("https://fia1-low.docker.dev-franceconnect.fr/authorize");
+    I.signInAtIdentityProvider({ acr: "eidas1" });
+    I.seeResponse({ status: 200, body: { access_token: "<access_token>" } });
+    I.fetch("/api/v2/userinfo", {
+      headers: { authorization: "Bearer <access_token>" },
     });
-    // Et que je suis déconnecté du fournisseur de service
-    assert.equal(
-      spCallback(page.response.headers.location).redirectUri,
-      serviceProviders.mock_sp1.post_logout_redirect_uris[0],
+    I.seeResponse({ status: 200 });
+
+    I.amOnServiceProvider(
+      { scope: "openid uid given_name usual_name email" },
+      "mock_sp3",
     );
-    // Et que je navigue sur la page fournisseur de service "troisième FS"
-    // Et que je suis connecté au fournisseur de service
-    // Quand je clique sur le bouton de déconnexion
-    const page2 = await serviceProvider2.logout(token2.body.id_token, {
-      atIdentityProvider: false,
+    I.clickProConnect();
+    I.follow("/api/v2/interaction/<second_uid>");
+    I.returnToServiceProvider();
+    I.seeResponse({
+      status: 200,
+      body: { access_token: "<second_access_token>" },
     });
-    // Alors je suis déconnecté du fournisseur de service
-    assert.equal(
-      spCallback(page2.response.headers.location).redirectUri,
-      serviceProviders.mock_sp3.post_logout_redirect_uris[0],
+    I.fetch("/api/v2/userinfo", {
+      headers: { authorization: "Bearer <second_access_token>" },
+    });
+    I.seeResponse({ status: 200 });
+
+    I.amOnServiceProvider({});
+    I.clickLogout();
+    I.follow("https://fia1-low.docker.dev-franceconnect.fr/session/end");
+    I.logoutAtIdentityProvider();
+    I.follow("/api/v2/session/end", { from_idp: "true" });
+    I.confirmLogout();
+    I.follow("https://fsa1-low.docker.dev-franceconnect.fr/");
+
+    I.amOnServiceProvider(
+      { scope: "openid uid given_name usual_name email" },
+      "mock_sp3",
     );
-    const serviceProvider5 = bench.visitServiceProvider(
+    I.clickLogout();
+    I.confirmLogout();
+    I.follow("https://fsa3-low.docker.dev-franceconnect.fr/");
+
+    I.amOnServiceProvider(
       {
-        // Alors le fournisseur de service requiert l'accès aux informations du scope "obligatoires"
         scope: "openid uid given_name usual_name email",
-        // Et le fournisseur de service ne requiert pas le claim "amr"
         claims: { id_token: { amr: undefined } },
       },
-      { serviceProvider: "mock_sp3" },
+      "mock_sp3",
     );
-    // Et je clique sur le bouton ProConnect
-    const { response } = await serviceProvider5.clickProConnect();
-    // Et je suis redirigé vers la page interaction
-    assert.ok(
-      response.text.includes('data-testid="interaction-connection-button"'),
-    );
+    I.clickProConnect();
+    I.follow("/api/v2/interaction/<third_uid>");
+    I.seeResponse({ status: 200 });
+    I.seeElement({ role: "button", name: "Continuer" });
   });
 });

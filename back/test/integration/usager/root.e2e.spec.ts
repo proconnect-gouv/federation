@@ -1,18 +1,15 @@
-import { TestingBench } from "#testing";
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { Scenario } from "#testing";
+import { describe } from "node:test";
 
-describe("GET /api/v2/", () => {
-  it("should redirect permanently to the default redirect uri when the root is requested", async () => {
-    await using bench = await TestingBench.create()
-      .withDevelopmentSeed()
-      .start();
-
-    const response = await bench.agent.get("/api/v2/");
-
-    assert.deepEqual(
-      { location: response.headers.location, status: response.status },
-      { location: "https://www.proconnect.gouv.fr", status: 301 },
-    );
-  });
+describe("Racine du site", () => {
+  Scenario(
+    "la racine redirige définitivement vers le site ProConnect",
+    ({ I }) => {
+      I.fetch("/api/v2/");
+      I.seeResponse({
+        status: 301,
+        headers: { location: "https://www.proconnect.gouv.fr" },
+      });
+    },
+  );
 });
