@@ -17,6 +17,8 @@ const MOCKED_RESPONSE: CityResponse = {
 
 @Injectable()
 export class IpGeolocationClientService {
+  fetch = globalThis.fetch;
+
   constructor(private readonly config: ConfigService) {}
 
   /**
@@ -40,10 +42,13 @@ export class IpGeolocationClientService {
     );
 
     try {
-      const response = await fetch(`${baseUrl}/geoip/v2.1/city/${address}`, {
-        headers: { Authorization: `Basic ${credentials}` },
-        signal: AbortSignal.timeout(timeoutInMs),
-      });
+      const response = await this.fetch(
+        `${baseUrl}/geoip/v2.1/city/${address}`,
+        {
+          headers: { Authorization: `Basic ${credentials}` },
+          signal: AbortSignal.timeout(timeoutInMs),
+        },
+      );
 
       if (!response.ok) {
         const body = await response.json().catch(() => ({}));

@@ -6,6 +6,7 @@ import {
   submitForm,
   xdaRequestDates,
   xdaRequestIds,
+  xdaRequestLocations,
 } from "#testing";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
@@ -15,7 +16,14 @@ describe("GET /api/v2/cross-device-authentication-requests", () => {
   it("Accès aux demandes d'authentification cross-device depuis le bouton du fournisseur de service", async () => {
     await using bench = await TestingBench.create()
       .withDevelopmentSeed()
+      .withIpGeolocation({
+        "203.0.112.7": Response.json({
+          city: { names: { fr: "Lyon" } },
+          country: { names: { fr: "France" } },
+        }),
+      })
       .start();
+    bench.agent.set("X-Forwarded-For", "203.0.112.7");
     // Etant donné que la base de données est réinitialisée
     // Etant donné que les navigateurs sont réinitialisés
     // Quand j'utilise le navigateur "internet"
@@ -83,5 +91,8 @@ describe("GET /api/v2/cross-device-authentication-requests", () => {
         (date) => !Number.isNaN(Date.parse(date)),
       ),
     );
+    // Migrated from https://github.com/proconnect-gouv/federation/blob/f75946570386729e6a60efd2764e5f06c3e426c1/quality/cypress/integration/usager/xda.feature#L35
+    // Et la demande d'authentification cross-device vient de "La Bussière, France"
+    assert.deepEqual(xdaRequestLocations(page5.text), ["Lyon, France"]);
   });
 });

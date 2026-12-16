@@ -35,6 +35,7 @@ import { AppModule } from "#src/app.module";
 import type { AppConfig } from "#src/dto/index";
 import { dropUnknownForwardedHost } from "#src/middlewares/drop-unknown-forwarded-host";
 import TEST_CONFIG from "../apps/core-fca-low/.mocks/config";
+import { IpGeolocationClientService } from "../libs/ip-geolocation/src/ip-geolocation-client.service";
 import {
   AtServiceProvider,
   followRedirects,
@@ -64,6 +65,7 @@ class TestingBenchBuilder {
   };
   #identityProviderResponses: IdentityProviderResponses = {};
   #identityProviders: IdentityProviderDocument[] = [];
+  #ipGeolocationResponses: Record<string, Response> | undefined;
   #redisOfflineQueue = true;
   #serviceProviders: ServiceProviderDocument[] = [];
   #withDevelopmentSeed = false;
@@ -101,6 +103,11 @@ class TestingBenchBuilder {
 
   withIdentityProviderResponses(responses: IdentityProviderResponses) {
     this.#identityProviderResponses = responses;
+    return this;
+  }
+
+  withIpGeolocation(responses: Record<string, Response>) {
+    this.#ipGeolocationResponses = responses;
     return this;
   }
 
@@ -143,6 +150,10 @@ class TestingBenchBuilder {
             ...config.ApiEntreprise,
             shouldMockApi: !this.#apiEntrepriseResponses,
           },
+          IpGeolocation: {
+            ...config.IpGeolocation,
+            shouldMockApi: !this.#ipGeolocationResponses,
+          },
           Mailer: {
             ...config.Mailer,
             smtpUrl: mailCapture(mails, this.#withFailingMailer),
@@ -172,6 +183,7 @@ class TestingBenchBuilder {
 
       app.engine("ejs", renderFile);
       app.setViewEngine("ejs");
+      app.set("trust proxy", 1);
       const { urlPrefix, viewsPaths, fqdn, fqdnAlt } =
         configService.get<AppConfig>("App");
       app.setGlobalPrefix(urlPrefix);
@@ -202,6 +214,10 @@ class TestingBenchBuilder {
         ],
         responses: this.#identityProviderResponses,
       }).fetch;
+      if (this.#ipGeolocationResponses)
+        app.get(IpGeolocationClientService).fetch = ipGeolocationFake(
+          this.#ipGeolocationResponses,
+        );
       return new TestingBench(app, mongo, redis, events, mails);
     } catch (error) {
       try {
@@ -268,6 +284,26 @@ function apiEntrepriseFake(responses: Record<string, Response>): typeof fetch {
     )
       throw new Error(`Unrouted API Entreprise request: ${request.url}`);
     return responses[siret].clone();
+  };
+}
+
+function ipGeolocationFake(responses: Record<string, Response>): typeof fetch {
+  const { accountId, baseUrl, licenseKey } = TEST_CONFIG.IpGeolocation;
+  const credentials = Buffer.from(`${accountId}:${licenseKey}`).toString(
+    "base64",
+  );
+  return async (input, init) => {
+    const request = new Request(input, init);
+    const url = new URL(request.url);
+    const ip = url.pathname.match(/^\/geoip\/v2\.1\/city\/([^/]+)$/)?.[1];
+    if (
+      url.origin !== new URL(baseUrl).origin ||
+      request.headers.get("Authorization") !== `Basic ${credentials}` ||
+      !ip ||
+      !(ip in responses)
+    )
+      throw new Error(`Unrouted MaxMind request: ${request.url}`);
+    return responses[ip].clone();
   };
 }
 
