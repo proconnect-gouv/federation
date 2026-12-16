@@ -1,4 +1,6 @@
 import { errorPageCode, TestingBench } from "#testing";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
 describe("TestingBench", () => {
   it("should sign a seeded account in through the faked identity provider", async () => {
@@ -11,7 +13,8 @@ describe("TestingBench", () => {
       await interaction.continueWithEmail("test@fia1.fr");
     const { response } = await identityProvider.authenticate();
 
-    expect(response.headers.location.replace(/code=[^&]+/, "code=*")).toBe(
+    assert.equal(
+      response.headers.location.replace(/code=[^&]+/, "code=*"),
       "https://fsa1-low.docker.dev-franceconnect.fr/oidc-callback?code=*&state=00919d38c2f28fd6aa362042ee987200b8e8fee50a1a04bd34d192e40fe1186b&iss=https%3A%2F%2Fcore-fca-low.docker.dev-franceconnect.fr%2Fapi%2Fv2",
     );
   });
@@ -30,9 +33,12 @@ describe("TestingBench", () => {
     );
     const { response } = await identityProvider.authenticate();
 
-    expect({
-      code: errorPageCode(response.text),
-      status: response.status,
-    }).toEqual({ code: "Y500024", status: 400 });
+    assert.deepEqual(
+      {
+        code: errorPageCode(response.text),
+        status: response.status,
+      },
+      { code: "Y500024", status: 400 },
+    );
   });
 });

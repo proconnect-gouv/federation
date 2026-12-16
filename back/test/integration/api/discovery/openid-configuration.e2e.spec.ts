@@ -1,6 +1,10 @@
+import { buildOpenidConfiguration } from "#src/maintenance/openid-configuration";
 import { TestingBench } from "#testing";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import request from "supertest";
+
+import TEST_CONFIG from "../../../../apps/core-fca-low/.mocks/config";
 
 const ISSUER = "https://core-fca-low.docker.dev-franceconnect.fr/api/v2";
 
@@ -131,5 +135,58 @@ describe("GET /api/v2/.well-known/openid-configuration", () => {
         claim_types_supported: ["normal"],
       },
     );
+  });
+
+  for (const row of [
+    {
+      forwardedHost: "example.org",
+      expectedOrigin: "https://core-fca-low.docker.dev-franceconnect.fr",
+    },
+    {
+      forwardedHost: "core-fca-low.docker.dev-franceconnect.fr",
+      expectedOrigin: "https://core-fca-low.docker.dev-franceconnect.fr",
+    },
+  ]) {
+    it(`should build endpoints on ${row.expectedOrigin} when X-Forwarded-Host is ${row.forwardedHost}`, async () => {
+      await using bench = await TestingBench.create().start();
+
+      const response = await request(bench.app.getHttpServer())
+        .get("/api/v2/.well-known/openid-configuration")
+        .set("Host", "core-fca-low.docker.dev-franceconnect.fr")
+        .set("X-Forwarded-Proto", "https")
+        .set("X-Forwarded-Host", row.forwardedHost);
+
+      assert.equal(response.status, 200);
+      const urls = Object.entries(response.body).filter(
+        ([key]) =>
+          key === "issuer" || key.endsWith("_endpoint") || key === "jwks_uri",
+      );
+      assert.ok(urls.length > 3);
+      urls.forEach(([key, url]) => {
+        assert.deepEqual(
+          [key, new URL(url as string).origin],
+          [key, row.expectedOrigin],
+        );
+      });
+    });
+  }
+});
+
+// Guards against drift between the static maintenance discovery document and
+// the one served by `oidc-provider` (new scope, claim, acr…).
+describe("maintenance openid-configuration", () => {
+  it("matches the discovery document served by oidc-provider", async () => {
+    const { issuer } = TEST_CONFIG.OidcProvider;
+    await using bench = await TestingBench.create().start();
+
+    const { text } = await bench.get(
+      "/api/v2/.well-known/openid-configuration",
+    );
+    // The test bench serves endpoints on its ephemeral local origin.
+    const served = JSON.parse(
+      text.replace(/http:\/\/[^/"]+\/api\/v2/g, issuer),
+    );
+
+    assert.deepEqual(served, buildOpenidConfiguration(issuer));
   });
 });
