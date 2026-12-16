@@ -1,6 +1,6 @@
 import ejs from "ejs";
 import { readFile, writeFile } from "fs/promises";
-import glob from "glob";
+import { globSync } from "glob";
 import * as prettierMarkdown from "prettier/plugins/markdown";
 import { format } from "prettier/standalone";
 import { MarkdownGenerator } from "./markdown-generator";
@@ -34,7 +34,7 @@ export class Runner {
   }
 
   static getConfigFilesPath(searchPattern = FILE_SEARCH_PATTERN): string[] {
-    const paths = glob.sync(searchPattern);
+    const paths = globSync(searchPattern);
     return paths;
   }
 

@@ -79,7 +79,19 @@ jobs:
         run: node node_modules/mongodb-memory-server/postinstall.js
 
       - name: Test code coverage
-        run: npm test -- --coverage --maxWorkers=4
+        run: npm run test:cov
+        env:
+          NODE_OPTIONS: --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=junit.xml
+
+      - name: List the 10 slowest tests
+        if: always()
+        run: |
+          {
+            echo "| Seconds | Test |"
+            echo "| ---: | --- |"
+            sed -nE 's/.*<testcase name="([^"]*)" time="([^"]*)" classname="([^"]*)".*/\2\t\3 › \1/p' junit.xml |
+              sort -gr | head -10 | awk -F'\t' '{ printf "| %.2f | %s |\n", $1, $2 }'
+          } >> "$GITHUB_STEP_SUMMARY"
 
   test_snapshot:
     runs-on: ubuntu-26.04

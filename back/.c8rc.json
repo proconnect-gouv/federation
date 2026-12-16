@@ -1,0 +1,17 @@
+{
+  "all": true,
+  "include": ["apps/**/*.ts", "libs/**/*.ts"],
+  "exclude": [
+    "**/*.spec.ts",
+    "**/migrations/**",
+    "apps/*/src/config/**",
+    "apps/*/src/main.ts",
+    "apps/mock-service-provider-fca-low/**",
+    "apps/mock-identity-provider-fca-low/**",
+    "**/.mocks/**",
+    "**/index.ts",
+    "**/*.{config,descriptor,dto,enum,fixture,interface,module,plugin,schema,type,token}.ts"
+  ],
+  "reporter": ["text-summary", "lcov"],
+  "report-dir": "coverage"
+}
