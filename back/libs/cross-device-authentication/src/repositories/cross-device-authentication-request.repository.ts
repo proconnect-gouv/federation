@@ -1,10 +1,10 @@
 import { ConfigService } from "#libs/config";
+import { RedisService } from "#libs/redis";
 import { Injectable } from "@nestjs/common";
-import { InjectModel } from "@nestjs/mongoose";
-import { HydratedDocument, isValidObjectId, Model } from "mongoose";
+import { isUUID } from "class-validator";
+import { randomUUID } from "crypto";
 import { CrossDeviceAuthenticationConfig } from "../dto";
 import { NOT_REVIEWED_STATUSES, RequestStatus } from "../enums";
-import { CrossDeviceAuthenticationRequest } from "../schemas";
 
 export interface CrossDeviceAuthenticationRequestRecord {
   id: string;
@@ -24,13 +24,16 @@ export interface CrossDeviceAuthenticationRequestRecord {
   updatedAt: Date;
 }
 
-// Reads and writes only requests that have not expired: an expired request is
-// treated as if it did not exist
+const REQUEST_KEY_PREFIX = "xda-request:";
+const EMAIL_INDEX_KEY_PREFIX = "xda-requests-by-email:";
+
+// Requests expire with the Redis keys that store them: an expired request is
+// treated as if it did not exist. Every write first reads the request, so that
+// it never recreates an expired one without expiration
 @Injectable()
 export class CrossDeviceAuthenticationRequestRepository {
   constructor(
-    @InjectModel("CrossDeviceAuthenticationRequest")
-    private model: Model<CrossDeviceAuthenticationRequest>,
+    private readonly redis: RedisService,
     private readonly config: ConfigService,
   ) {}
 
@@ -42,42 +45,69 @@ export class CrossDeviceAuthenticationRequestRepository {
     interactionId: string;
     location: string | null;
   }): Promise<string> {
-    const { _id } = await this.model.insertOne({
-      status: RequestStatus.CREATED,
-      ...params,
-    });
-    return _id.toString();
+    const { maxDelayBetweenRequestCreationAndVerificationStartInMs } =
+      this.getConfig();
+    const id = randomUUID();
+    const now = Date.now();
+    const requestKey = this.getRequestKey(id);
+    const emailIndexKey = this.getEmailIndexKey(params.email);
+
+    await this.redis.client
+      .multi()
+      .hset(requestKey, {
+        status: RequestStatus.CREATED,
+        emojis: JSON.stringify(params.emojis),
+        userAgent: params.userAgent,
+        spName: params.spName,
+        email: params.email,
+        interactionId: params.interactionId,
+        ...(params.location !== null && { location: params.location }),
+        createdAt: now,
+        updatedAt: now,
+      })
+      .pexpire(
+        requestKey,
+        maxDelayBetweenRequestCreationAndVerificationStartInMs,
+      )
+      .zadd(emailIndexKey, now, id)
+      .pexpire(
+        emailIndexKey,
+        maxDelayBetweenRequestCreationAndVerificationStartInMs,
+      )
+      .exec();
+
+    return id;
   }
 
   async setHasEmailBeenSentSuccessfully(
     id: string,
     hasEmailBeenSentSuccessfully: boolean,
   ): Promise<void> {
-    await this.model.updateOne({ _id: id }, { hasEmailBeenSentSuccessfully });
+    if (!(await this.requestExists(id))) {
+      return;
+    }
+    await this.redis.client.hset(this.getRequestKey(id), {
+      hasEmailBeenSentSuccessfully: String(hasEmailBeenSentSuccessfully),
+    });
   }
 
   async findById(
     id: string,
   ): Promise<CrossDeviceAuthenticationRequestRecord | null> {
-    if (!isValidObjectId(id)) {
+    if (!isUUID(id, "4")) {
       return null;
     }
-    const request = await this.model.findOne({
-      _id: id,
-      ...this.getNotExpiredFilter(),
-    });
-    return request && this.toRecord(request);
+    const fields = await this.redis.client.hgetall(this.getRequestKey(id));
+    return this.toRecord(id, fields);
   }
 
   async findNotReviewedByEmail(
     email: string,
   ): Promise<CrossDeviceAuthenticationRequestRecord[]> {
-    const requests = await this.model.find({
-      status: { $in: NOT_REVIEWED_STATUSES },
-      email,
-      ...this.getNotExpiredFilter(),
-    });
-    return requests.map((request) => this.toRecord(request));
+    const requests = await this.findByEmail(email);
+    return requests.filter(({ status }) =>
+      NOT_REVIEWED_STATUSES.includes(status),
+    );
   }
 
   // Returns the id of the latest one
@@ -86,18 +116,14 @@ export class CrossDeviceAuthenticationRequestRepository {
     email: string;
     interactionId: string;
   }): Promise<string | null> {
-    const request = await this.model.findOne(
-      {
-        status: { $in: NOT_REVIEWED_STATUSES },
-        spName: params.spName,
-        email: params.email,
-        interactionId: params.interactionId,
-        ...this.getNotExpiredFilter(),
-      },
-      { _id: true },
-      { sort: { createdAt: -1 } },
-    );
-    return request ? request.id : null;
+    const requests = await this.findNotReviewedByEmail(params.email);
+    const latest = requests
+      .filter(
+        ({ spName, interactionId }) =>
+          spName === params.spName && interactionId === params.interactionId,
+      )
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0];
+    return latest ? latest.id : null;
   }
 
   // Returns the request as it was before the update, or null when no not
@@ -106,37 +132,41 @@ export class CrossDeviceAuthenticationRequestRepository {
     id: string;
     email: string;
   }): Promise<CrossDeviceAuthenticationRequestRecord | null> {
-    if (!isValidObjectId(params.id)) {
+    const request = await this.findById(params.id);
+    if (
+      !request ||
+      request.email !== params.email ||
+      !NOT_REVIEWED_STATUSES.includes(request.status)
+    ) {
       return null;
     }
-    const now = new Date();
-    const request = await this.model.findOneAndUpdate(
-      {
-        _id: params.id,
-        status: { $in: NOT_REVIEWED_STATUSES },
-        email: params.email,
-        ...this.getNotExpiredFilter(),
-      },
-      [
-        {
-          $set: {
-            // Reviewing again once the emojis are displayed keeps that status
-            status: {
-              $cond: [
-                { $eq: ["$status", RequestStatus.EMOJIS_DISPLAYED] },
-                "$status",
-                RequestStatus.VERIFICATION_STARTED,
-              ],
-            },
-            updatedAt: now,
-            // Keeps the first value, so that reviewing again does not extend the request
-            startedAt: { $ifNull: ["$startedAt", now] },
-          },
-        },
-      ],
-      { updatePipeline: true },
-    );
-    return request && this.toRecord(request);
+    const now = Date.now();
+    const requestKey = this.getRequestKey(params.id);
+    const transaction = this.redis.client.multi().hset(requestKey, {
+      // Reviewing again once the emojis are displayed keeps that status
+      ...(request.status !== RequestStatus.EMOJIS_DISPLAYED && {
+        status: RequestStatus.VERIFICATION_STARTED,
+      }),
+      updatedAt: now,
+    });
+    // Only the first review starts the expiration, so that reviewing again
+    // does not extend the request
+    if (!request.startedAt) {
+      const { requestExpirationDurationInMs } = this.getConfig();
+      const emailIndexKey = this.getEmailIndexKey(params.email);
+      transaction
+        .hset(requestKey, { startedAt: now })
+        .pexpire(requestKey, requestExpirationDurationInMs);
+      // The index must outlive the requests it lists
+      if (
+        (await this.redis.client.pttl(emailIndexKey)) <
+        requestExpirationDurationInMs
+      ) {
+        transaction.pexpire(emailIndexKey, requestExpirationDurationInMs);
+      }
+    }
+    await transaction.exec();
+    return request;
   }
 
   // Returns whether the request of the interaction whose verification started
@@ -145,18 +175,12 @@ export class CrossDeviceAuthenticationRequestRepository {
     id: string;
     interactionId: string;
   }): Promise<boolean> {
-    if (!isValidObjectId(params.id)) {
-      return false;
-    }
-    const request = await this.model.findOneAndUpdate(
-      {
-        _id: params.id,
-        status: RequestStatus.VERIFICATION_STARTED,
-        interactionId: params.interactionId,
-        ...this.getNotExpiredFilter(),
-      },
-      { status: RequestStatus.EMOJIS_DISPLAYED, updatedAt: new Date() },
-    );
+    const request = await this.transition({
+      id: params.id,
+      owner: ["interactionId", params.interactionId],
+      from: RequestStatus.VERIFICATION_STARTED,
+      to: RequestStatus.EMOJIS_DISPLAYED,
+    });
     return !!request;
   }
 
@@ -168,24 +192,15 @@ export class CrossDeviceAuthenticationRequestRepository {
     status: RequestStatus.APPROVED | RequestStatus.REJECTED;
     reviewerSessionId?: string;
   }): Promise<boolean> {
-    if (!isValidObjectId(params.id)) {
-      return false;
-    }
-    const request = await this.model.findOneAndUpdate(
-      {
-        _id: params.id,
-        status: RequestStatus.EMOJIS_DISPLAYED,
-        email: params.email,
-        ...this.getNotExpiredFilter(),
-      },
-      {
-        status: params.status,
-        updatedAt: new Date(),
-        ...(params.reviewerSessionId && {
-          reviewerSessionId: params.reviewerSessionId,
-        }),
-      },
-    );
+    const request = await this.transition({
+      id: params.id,
+      owner: ["email", params.email],
+      from: RequestStatus.EMOJIS_DISPLAYED,
+      to: params.status,
+      ...(params.reviewerSessionId && {
+        fieldsToSet: { reviewerSessionId: params.reviewerSessionId },
+      }),
+    });
     return !!request;
   }
 
@@ -196,67 +211,122 @@ export class CrossDeviceAuthenticationRequestRepository {
     id: string;
     interactionId: string;
   }): Promise<CrossDeviceAuthenticationRequestRecord | null> {
-    if (!isValidObjectId(params.id)) {
-      return null;
-    }
-    const request = await this.model.findOneAndUpdate(
-      {
-        _id: params.id,
-        status: RequestStatus.APPROVED,
-        interactionId: params.interactionId,
-        ...this.getNotExpiredFilter(),
-      },
-      {
-        $set: { status: RequestStatus.CONSUMED, updatedAt: new Date() },
-        $unset: { reviewerSessionId: "" },
-      },
-    );
-    return request && this.toRecord(request);
+    return this.transition({
+      id: params.id,
+      owner: ["interactionId", params.interactionId],
+      from: RequestStatus.APPROVED,
+      to: RequestStatus.CONSUMED,
+      fieldsToRemove: ["reviewerSessionId"],
+    });
   }
 
-  private getNotExpiredFilter() {
-    const {
-      requestExpirationDurationInMs,
-      maxDelayBetweenRequestCreationAndVerificationStartInMs,
-    } = this.config.get<CrossDeviceAuthenticationConfig>(
-      "CrossDeviceAuthentication",
+  // Returns the request as it was before the update, or null when no request
+  // of the owner with the current status matches
+  private async transition(params: {
+    id: string;
+    owner: ["email" | "interactionId", string];
+    from: RequestStatus;
+    to: RequestStatus;
+    fieldsToSet?: Record<string, string>;
+    fieldsToRemove?: string[];
+  }): Promise<CrossDeviceAuthenticationRequestRecord | null> {
+    const [ownerField, owner] = params.owner;
+    const request = await this.findById(params.id);
+    if (
+      !request ||
+      request[ownerField] !== owner ||
+      request.status !== params.from
+    ) {
+      return null;
+    }
+    const requestKey = this.getRequestKey(params.id);
+    const transaction = this.redis.client.multi().hset(requestKey, {
+      status: params.to,
+      updatedAt: Date.now(),
+      ...params.fieldsToSet,
+    });
+    if (params.fieldsToRemove) {
+      transaction.hdel(requestKey, ...params.fieldsToRemove);
+    }
+    await transaction.exec();
+    return request;
+  }
+
+  // Also removes from the index the requests that expired
+  private async findByEmail(
+    email: string,
+  ): Promise<CrossDeviceAuthenticationRequestRecord[]> {
+    const emailIndexKey = this.getEmailIndexKey(email);
+    const ids = await this.redis.client.zrange(emailIndexKey, 0, -1);
+    if (ids.length === 0) {
+      return [];
+    }
+
+    const results = await Promise.all(
+      ids.map((id) => this.redis.client.hgetall(this.getRequestKey(id))),
     );
-    const now = Date.now();
-    return {
-      $or: [
-        {
-          status: RequestStatus.CREATED,
-          createdAt: {
-            $gt: new Date(
-              now - maxDelayBetweenRequestCreationAndVerificationStartInMs,
-            ),
-          },
-        },
-        {
-          status: { $ne: RequestStatus.CREATED },
-          startedAt: { $gt: new Date(now - requestExpirationDurationInMs) },
-        },
-      ],
-    };
+
+    const requests: CrossDeviceAuthenticationRequestRecord[] = [];
+    const expiredIds: string[] = [];
+    ids.forEach((id, index) => {
+      const request = this.toRecord(id, results[index]);
+      if (request) {
+        requests.push(request);
+      } else {
+        expiredIds.push(id);
+      }
+    });
+    if (expiredIds.length > 0) {
+      await this.redis.client.zrem(emailIndexKey, ...expiredIds);
+    }
+    return requests;
   }
 
   private toRecord(
-    request: HydratedDocument<CrossDeviceAuthenticationRequest>,
-  ): CrossDeviceAuthenticationRequestRecord {
+    id: string,
+    fields: Record<string, string>,
+  ): CrossDeviceAuthenticationRequestRecord | null {
+    if (Object.keys(fields).length === 0) {
+      return null;
+    }
     return {
-      id: request.id,
-      status: request.status,
-      emojis: request.emojis,
-      userAgent: request.userAgent,
-      spName: request.spName,
-      interactionId: request.interactionId,
-      email: request.email,
-      location: request.location,
-      createdAt: request.createdAt,
-      startedAt: request.startedAt,
-      hasEmailBeenSentSuccessfully: request.hasEmailBeenSentSuccessfully,
-      reviewerSessionId: request.reviewerSessionId,
-      updatedAt: request.updatedAt,
+      id,
+      status: fields.status as RequestStatus,
+      emojis: JSON.parse(fields.emojis),
+      userAgent: fields.userAgent,
+      spName: fields.spName,
+      interactionId: fields.interactionId,
+      email: fields.email,
+      location: fields.location ?? null,
+      createdAt: new Date(Number(fields.createdAt)),
+      startedAt: fields.startedAt
+        ? new Date(Number(fields.startedAt))
+        : undefined,
+      hasEmailBeenSentSuccessfully:
+        fields.hasEmailBeenSentSuccessfully === undefined
+          ? undefined
+          : fields.hasEmailBeenSentSuccessfully === "true",
+      reviewerSessionId: fields.reviewerSessionId,
+      updatedAt: new Date(Number(fields.updatedAt)),
     };
+  }
+
+  // Writing to a request that expired would recreate it without expiration
+  private async requestExists(id: string): Promise<boolean> {
+    return (await this.redis.client.exists(this.getRequestKey(id))) === 1;
+  }
+
+  private getConfig() {
+    return this.config.get<CrossDeviceAuthenticationConfig>(
+      "CrossDeviceAuthentication",
+    );
+  }
+
+  private getRequestKey(id: string): string {
+    return `${REQUEST_KEY_PREFIX}${id}`;
+  }
+
+  private getEmailIndexKey(email: string): string {
+    return `${EMAIL_INDEX_KEY_PREFIX}${email}`;
   }
 }

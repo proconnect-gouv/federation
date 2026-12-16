@@ -1,68 +1,69 @@
 import { ConfigService } from "#libs/config";
+import { RedisService } from "#libs/redis";
 import { getConfigMock } from "#mocks/config";
-import { getModelToken } from "@nestjs/mongoose";
 import { Test, TestingModule } from "@nestjs/testing";
+import MockRedis from "ioredis-mock";
 import { RequestStatus } from "../enums";
 import { CrossDeviceAuthenticationRequestRepository } from "./cross-device-authentication-request.repository";
 
-const notExpiredFilter = {
-  $or: [
-    {
-      status: "created",
-      createdAt: { $gt: new Date("2026-01-01T09:00:00.000Z") },
-    },
-    {
-      status: { $ne: "created" },
-      startedAt: { $gt: new Date("2026-01-01T09:55:00.000Z") },
-    },
-  ],
-};
+const MINUTE = 60 * 1000;
 
 describe(CrossDeviceAuthenticationRequestRepository.name, () => {
   let repository: CrossDeviceAuthenticationRequestRepository;
+  let now: number;
 
-  const modelMock = {
-    insertOne: jest.fn(),
-    find: jest.fn(),
-    findOne: jest.fn(),
-    findOneAndUpdate: jest.fn(),
-    updateOne: jest.fn(),
-  };
+  const redis = new MockRedis();
   const configServiceMock = getConfigMock();
 
-  const requestId = "65a1b2c3d4e5f60718293a4b";
-  const now = new Date("2026-01-01T10:00:00.000Z");
-  const storedRequest = {
-    id: requestId,
-    status: "verification_started",
+  const newRequest = {
     emojis: ["🐱", "🐶"],
     userAgent: "Mozilla/5.0",
     spName: "My SP",
-    interactionId: "interaction-id",
     email: "user@example.com",
+    interactionId: "interaction-id",
     location: "Paris, France",
-    createdAt: new Date("2026-01-01T09:58:00.000Z"),
-    startedAt: new Date("2026-01-01T09:59:00.000Z"),
-    hasEmailBeenSentSuccessfully: true,
-    updatedAt: new Date("2026-01-01T09:59:00.000Z"),
+  };
+
+  const advanceTime = (durationInMs: number) => {
+    now += durationInMs;
+  };
+
+  const createRequestWithEmojisDisplayed = async () => {
+    const id = await repository.create(newRequest);
+    await repository.startVerification({ id, email: "user@example.com" });
+    await repository.markEmojisDisplayed({
+      id,
+      interactionId: "interaction-id",
+    });
+    return id;
+  };
+
+  const createApprovedRequest = async () => {
+    const id = await createRequestWithEmojisDisplayed();
+    await repository.review({
+      id,
+      email: "user@example.com",
+      status: RequestStatus.APPROVED,
+      reviewerSessionId: "reviewer-session-id",
+    });
+    return id;
   };
 
   beforeEach(async () => {
-    jest.resetAllMocks();
-    jest.useFakeTimers({ now });
+    jest.restoreAllMocks();
+    await redis.flushall();
+    now = new Date("2026-01-01T10:00:00.000Z").getTime();
+    jest.spyOn(Date, "now").mockImplementation(() => now);
     configServiceMock.get.mockReturnValue({
-      requestExpirationDurationInMs: 5 * 60 * 1000,
-      maxDelayBetweenRequestCreationAndVerificationStartInMs: 60 * 60 * 1000,
+      requestExpirationDurationInMs: 10 * MINUTE,
+      maxDelayBetweenRequestCreationAndVerificationStartInMs: 45 * MINUTE,
     });
 
     const app: TestingModule = await Test.createTestingModule({
       providers: [
         CrossDeviceAuthenticationRequestRepository,
         ConfigService,
-        {
-          provide: getModelToken("CrossDeviceAuthenticationRequest"),
-          useValue: modelMock,
-        },
+        { provide: RedisService, useValue: { client: redis } },
       ],
     })
       .overrideProvider(ConfigService)
@@ -74,35 +75,44 @@ describe(CrossDeviceAuthenticationRequestRepository.name, () => {
     );
   });
 
-  afterEach(() => {
-    jest.useRealTimers();
+  afterAll(() => {
+    redis.disconnect();
   });
 
   describe("create", () => {
-    it("should store a created request and return its id", async () => {
-      modelMock.insertOne.mockResolvedValue({
-        _id: { toString: () => requestId },
-      });
+    it("should store a created request under a random UUID", async () => {
+      const id = await repository.create(newRequest);
 
-      const result = await repository.create({
-        emojis: ["🐱", "🐶"],
-        userAgent: "Mozilla/5.0",
-        spName: "My SP",
-        email: "user@example.com",
-        interactionId: "interaction-id",
-        location: "Paris, France",
-      });
-
-      expect(modelMock.insertOne).toHaveBeenCalledWith({
+      expect(id).toMatch(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+      );
+      expect(await repository.findById(id)).toEqual({
+        id,
         status: "created",
-        emojis: ["🐱", "🐶"],
-        userAgent: "Mozilla/5.0",
-        spName: "My SP",
-        email: "user@example.com",
-        interactionId: "interaction-id",
-        location: "Paris, France",
+        ...newRequest,
+        createdAt: new Date("2026-01-01T10:00:00.000Z"),
+        updatedAt: new Date("2026-01-01T10:00:00.000Z"),
       });
-      expect(result).toBe(requestId);
+    });
+
+    it("should store a request without location", async () => {
+      const id = await repository.create({ ...newRequest, location: null });
+
+      expect(await repository.findById(id)).toEqual(
+        expect.objectContaining({ location: null }),
+      );
+    });
+
+    it("should expire the request and the index of its email after the maximum delay before the verification starts", async () => {
+      const id = await repository.create(newRequest);
+
+      expect(await redis.pttl(`xda-request:${id}`)).toBe(45 * MINUTE);
+      expect(await redis.pttl("xda-requests-by-email:user@example.com")).toBe(
+        45 * MINUTE,
+      );
+
+      advanceTime(45 * MINUTE + 1);
+      expect(await repository.findById(id)).toBeNull();
     });
   });
 
@@ -110,63 +120,90 @@ describe(CrossDeviceAuthenticationRequestRepository.name, () => {
     it.each([true, false])(
       "should store whether the email was sent (%s)",
       async (hasEmailBeenSentSuccessfully) => {
+        const id = await repository.create(newRequest);
+
         await repository.setHasEmailBeenSentSuccessfully(
-          requestId,
+          id,
           hasEmailBeenSentSuccessfully,
         );
 
-        expect(modelMock.updateOne).toHaveBeenCalledWith(
-          { _id: requestId },
-          { hasEmailBeenSentSuccessfully },
+        expect(await repository.findById(id)).toEqual(
+          expect.objectContaining({ hasEmailBeenSentSuccessfully }),
         );
       },
     );
+
+    it("should not recreate an expired request", async () => {
+      const id = await repository.create(newRequest);
+      advanceTime(45 * MINUTE + 1);
+
+      await repository.setHasEmailBeenSentSuccessfully(id, true);
+
+      expect(await redis.exists(`xda-request:${id}`)).toBe(0);
+    });
   });
 
   describe("findById", () => {
-    it("should return the non-expired request", async () => {
-      modelMock.findOne.mockResolvedValue(storedRequest);
-
-      const result = await repository.findById(requestId);
-
-      expect(modelMock.findOne).toHaveBeenCalledWith({
-        _id: requestId,
-        ...notExpiredFilter,
-      });
-      expect(result).toEqual(storedRequest);
-    });
-
     it("should return null when no request matches", async () => {
-      modelMock.findOne.mockResolvedValue(null);
-
-      const result = await repository.findById(requestId);
-
-      expect(result).toBeNull();
+      expect(
+        await repository.findById("8b9e3c5a-1f2d-4e6b-9a7c-0d1e2f3a4b5c"),
+      ).toBeNull();
     });
 
-    it("should return null without querying when the id is not a valid ObjectId", async () => {
-      const result = await repository.findById("not-an-object-id");
+    it("should return null without querying when the id is not a valid UUID", async () => {
+      const hgetall = jest.spyOn(redis, "hgetall");
 
-      expect(result).toBeNull();
-      expect(modelMock.findOne).not.toHaveBeenCalled();
+      expect(await repository.findById("not-a-uuid")).toBeNull();
+      expect(hgetall).not.toHaveBeenCalled();
     });
   });
 
   describe("findNotReviewedByEmail", () => {
-    it("should return the non-expired and not reviewed requests of the email", async () => {
-      modelMock.find.mockResolvedValue([storedRequest]);
+    it("should return the not reviewed requests of the email", async () => {
+      const createdId = await repository.create(newRequest);
+      const displayedId = await createRequestWithEmojisDisplayed();
+      await createApprovedRequest();
+      await repository.create({ ...newRequest, email: "other@example.com" });
 
       const result =
         await repository.findNotReviewedByEmail("user@example.com");
 
-      expect(modelMock.find).toHaveBeenCalledWith({
-        status: {
-          $in: ["created", "verification_started", "emojis_displayed"],
-        },
-        email: "user@example.com",
-        ...notExpiredFilter,
-      });
-      expect(result).toEqual([storedRequest]);
+      expect(result.map(({ id }) => id).sort()).toEqual(
+        [createdId, displayedId].sort(),
+      );
+    });
+
+    it("should remove the expired requests from the index of the email", async () => {
+      const expiredId = await repository.create(newRequest);
+      advanceTime(40 * MINUTE);
+      const id = await repository.create(newRequest);
+      advanceTime(6 * MINUTE);
+
+      const result =
+        await repository.findNotReviewedByEmail("user@example.com");
+
+      expect(result.map(({ id }) => id)).toEqual([id]);
+      expect(
+        await redis.zscore("xda-requests-by-email:user@example.com", expiredId),
+      ).toBeNull();
+    });
+
+    it("should keep listing a request whose verification started after its index was due to expire", async () => {
+      const id = await repository.create(newRequest);
+      advanceTime(44 * MINUTE);
+      await repository.startVerification({ id, email: "user@example.com" });
+      advanceTime(5 * MINUTE);
+
+      const result =
+        await repository.findNotReviewedByEmail("user@example.com");
+
+      expect(result.map(({ id }) => id)).toEqual([id]);
+    });
+
+    it("should return an empty list when the email has no request", async () => {
+      expect(
+        await repository.findNotReviewedByEmail("user@example.com"),
+      ).toEqual([]);
     });
   });
 
@@ -177,255 +214,324 @@ describe(CrossDeviceAuthenticationRequestRepository.name, () => {
       interactionId: "interaction-id",
     };
 
-    it("should return the id of the latest non-expired and not reviewed request of the interaction for the email and the service provider", async () => {
-      modelMock.findOne.mockResolvedValue({ id: requestId });
+    it("should return the id of the latest not reviewed request of the interaction for the email and the service provider", async () => {
+      await repository.create(newRequest);
+      advanceTime(1000);
+      const latestId = await repository.create(newRequest);
+      advanceTime(1000);
+      await repository.create({ ...newRequest, spName: "Other SP" });
+      await repository.create({
+        ...newRequest,
+        interactionId: "other-interaction-id",
+      });
 
-      const result = await repository.findLatestNotReviewed(params);
-
-      expect(modelMock.findOne).toHaveBeenCalledWith(
-        {
-          status: {
-            $in: ["created", "verification_started", "emojis_displayed"],
-          },
-          spName: "My SP",
-          email: "user@example.com",
-          interactionId: "interaction-id",
-          ...notExpiredFilter,
-        },
-        { _id: true },
-        { sort: { createdAt: -1 } },
-      );
-      expect(result).toBe(requestId);
+      expect(await repository.findLatestNotReviewed(params)).toBe(latestId);
     });
 
-    it("should return null when no request matches", async () => {
-      modelMock.findOne.mockResolvedValue(null);
+    it("should return null when the requests of the interaction are reviewed", async () => {
+      await createApprovedRequest();
 
-      const result = await repository.findLatestNotReviewed(params);
-
-      expect(result).toBeNull();
+      expect(await repository.findLatestNotReviewed(params)).toBeNull();
     });
   });
 
   describe("startVerification", () => {
-    it("should set the status of the reviewer's not reviewed request to verification_started, unless the emojis are already displayed, and return the request as it was before", async () => {
-      modelMock.findOneAndUpdate.mockResolvedValue(storedRequest);
+    it("should start the verification of the reviewer's created request and return the request as it was before", async () => {
+      const id = await repository.create(newRequest);
+      advanceTime(MINUTE);
 
       const result = await repository.startVerification({
-        id: requestId,
+        id,
         email: "user@example.com",
       });
 
-      expect(modelMock.findOneAndUpdate).toHaveBeenCalledWith(
-        {
-          _id: requestId,
-          status: {
-            $in: ["created", "verification_started", "emojis_displayed"],
-          },
-          email: "user@example.com",
-          ...notExpiredFilter,
-        },
-        [
-          {
-            $set: {
-              status: {
-                $cond: [
-                  { $eq: ["$status", "emojis_displayed"] },
-                  "$status",
-                  "verification_started",
-                ],
-              },
-              updatedAt: now,
-              startedAt: { $ifNull: ["$startedAt", now] },
-            },
-          },
-        ],
-        { updatePipeline: true },
+      expect(result).toEqual(
+        expect.objectContaining({
+          id,
+          status: "created",
+          emojis: ["🐱", "🐶"],
+        }),
       );
-      expect(result).toEqual(storedRequest);
+      expect(await repository.findById(id)).toEqual(
+        expect.objectContaining({
+          status: "verification_started",
+          startedAt: new Date("2026-01-01T10:01:00.000Z"),
+          updatedAt: new Date("2026-01-01T10:01:00.000Z"),
+        }),
+      );
     });
 
-    it("should return null when no not reviewed request matches", async () => {
-      modelMock.findOneAndUpdate.mockResolvedValue(null);
+    it("should expire the request once the expiration duration has passed since the verification started", async () => {
+      const id = await repository.create(newRequest);
+
+      await repository.startVerification({ id, email: "user@example.com" });
+
+      expect(await redis.pttl(`xda-request:${id}`)).toBe(10 * MINUTE);
+      advanceTime(10 * MINUTE + 1);
+      expect(await repository.findById(id)).toBeNull();
+    });
+
+    it("should not extend the request when the verification starts again", async () => {
+      const id = await repository.create(newRequest);
+      await repository.startVerification({ id, email: "user@example.com" });
+      advanceTime(5 * MINUTE);
 
       const result = await repository.startVerification({
-        id: requestId,
+        id,
         email: "user@example.com",
       });
 
-      expect(result).toBeNull();
+      expect(result).toEqual(
+        expect.objectContaining({ status: "verification_started" }),
+      );
+      expect(await redis.pttl(`xda-request:${id}`)).toBe(5 * MINUTE);
+      expect(await repository.findById(id)).toEqual(
+        expect.objectContaining({
+          startedAt: new Date("2026-01-01T10:00:00.000Z"),
+        }),
+      );
     });
 
-    it("should return null without querying when the id is not a valid ObjectId", async () => {
+    it("should keep the emojis_displayed status", async () => {
+      const id = await createRequestWithEmojisDisplayed();
+
       const result = await repository.startVerification({
-        id: "not-an-object-id",
+        id,
         email: "user@example.com",
       });
 
+      expect(result).toEqual(
+        expect.objectContaining({ status: "emojis_displayed" }),
+      );
+      expect(await repository.findById(id)).toEqual(
+        expect.objectContaining({ status: "emojis_displayed" }),
+      );
+    });
+
+    it("should return null without updating when the request belongs to another email", async () => {
+      const id = await repository.create(newRequest);
+
+      const result = await repository.startVerification({
+        id,
+        email: "other@example.com",
+      });
+
       expect(result).toBeNull();
-      expect(modelMock.findOneAndUpdate).not.toHaveBeenCalled();
+      expect(await repository.findById(id)).toEqual(
+        expect.objectContaining({ status: "created" }),
+      );
+    });
+
+    it("should return null when the request is reviewed", async () => {
+      const id = await createApprovedRequest();
+
+      expect(
+        await repository.startVerification({ id, email: "user@example.com" }),
+      ).toBeNull();
+    });
+
+    it("should return null when the request does not exist", async () => {
+      expect(
+        await repository.startVerification({
+          id: "8b9e3c5a-1f2d-4e6b-9a7c-0d1e2f3a4b5c",
+          email: "user@example.com",
+        }),
+      ).toBeNull();
+    });
+
+    it("should return null when the id is not a valid UUID", async () => {
+      expect(
+        await repository.startVerification({
+          id: "not-a-uuid",
+          email: "user@example.com",
+        }),
+      ).toBeNull();
     });
   });
 
   describe("markEmojisDisplayed", () => {
     it("should set the status of the request of the interaction whose verification started to emojis_displayed", async () => {
-      modelMock.findOneAndUpdate.mockResolvedValue(storedRequest);
+      const id = await repository.create(newRequest);
+      await repository.startVerification({ id, email: "user@example.com" });
+      advanceTime(MINUTE);
 
       const result = await repository.markEmojisDisplayed({
-        id: requestId,
+        id,
         interactionId: "interaction-id",
       });
 
-      expect(modelMock.findOneAndUpdate).toHaveBeenCalledWith(
-        {
-          _id: requestId,
-          status: "verification_started",
-          interactionId: "interaction-id",
-          ...notExpiredFilter,
-        },
-        { status: "emojis_displayed", updatedAt: now },
-      );
       expect(result).toBe(true);
+      expect(await repository.findById(id)).toEqual(
+        expect.objectContaining({
+          status: "emojis_displayed",
+          updatedAt: new Date("2026-01-01T10:01:00.000Z"),
+        }),
+      );
     });
 
-    it("should return false when no request whose verification started matches", async () => {
-      modelMock.findOneAndUpdate.mockResolvedValue(null);
+    it("should return false when the request belongs to another interaction", async () => {
+      const id = await repository.create(newRequest);
+      await repository.startVerification({ id, email: "user@example.com" });
 
-      const result = await repository.markEmojisDisplayed({
-        id: requestId,
-        interactionId: "interaction-id",
-      });
-
-      expect(result).toBe(false);
+      expect(
+        await repository.markEmojisDisplayed({
+          id,
+          interactionId: "other-interaction-id",
+        }),
+      ).toBe(false);
     });
 
-    it("should return false without querying when the id is not a valid ObjectId", async () => {
-      const result = await repository.markEmojisDisplayed({
-        id: "not-an-object-id",
-        interactionId: "interaction-id",
-      });
+    it("should return false when the verification did not start", async () => {
+      const id = await repository.create(newRequest);
 
-      expect(result).toBe(false);
-      expect(modelMock.findOneAndUpdate).not.toHaveBeenCalled();
+      expect(
+        await repository.markEmojisDisplayed({
+          id,
+          interactionId: "interaction-id",
+        }),
+      ).toBe(false);
+      expect(await repository.findById(id)).toEqual(
+        expect.objectContaining({ status: "created" }),
+      );
+    });
+
+    it("should return false when the id is not a valid UUID", async () => {
+      expect(
+        await repository.markEmojisDisplayed({
+          id: "not-a-uuid",
+          interactionId: "interaction-id",
+        }),
+      ).toBe(false);
     });
   });
 
   describe("review", () => {
-    const filter = {
-      _id: requestId,
-      status: "emojis_displayed",
-      email: "user@example.com",
-      ...notExpiredFilter,
-    };
-
-    it("should set the status of the reviewer's request with displayed emojis and store the given session of the reviewer", async () => {
-      modelMock.findOneAndUpdate.mockResolvedValue(storedRequest);
+    it("should approve the reviewer's request with displayed emojis and store the given session of the reviewer", async () => {
+      const id = await createRequestWithEmojisDisplayed();
 
       const result = await repository.review({
-        id: requestId,
+        id,
         email: "user@example.com",
         status: RequestStatus.APPROVED,
         reviewerSessionId: "reviewer-session-id",
       });
 
-      expect(modelMock.findOneAndUpdate).toHaveBeenCalledWith(filter, {
-        status: "approved",
-        updatedAt: now,
-        reviewerSessionId: "reviewer-session-id",
-      });
       expect(result).toBe(true);
+      expect(await repository.findById(id)).toEqual(
+        expect.objectContaining({
+          status: "approved",
+          reviewerSessionId: "reviewer-session-id",
+        }),
+      );
     });
 
-    it("should not store a session of the reviewer when none is given", async () => {
-      modelMock.findOneAndUpdate.mockResolvedValue(storedRequest);
+    it("should reject the request without storing a session of the reviewer when none is given", async () => {
+      const id = await createRequestWithEmojisDisplayed();
 
       const result = await repository.review({
-        id: requestId,
+        id,
         email: "user@example.com",
         status: RequestStatus.REJECTED,
       });
 
-      expect(modelMock.findOneAndUpdate).toHaveBeenCalledWith(filter, {
-        status: "rejected",
-        updatedAt: now,
-      });
       expect(result).toBe(true);
+      const request = await repository.findById(id);
+      expect(request?.status).toBe("rejected");
+      expect(request?.reviewerSessionId).toBeUndefined();
     });
 
-    it("should return false when no request with displayed emojis matches", async () => {
-      modelMock.findOneAndUpdate.mockResolvedValue(null);
+    it("should return false when the request belongs to another email", async () => {
+      const id = await createRequestWithEmojisDisplayed();
 
-      const result = await repository.review({
-        id: requestId,
-        email: "user@example.com",
-        status: RequestStatus.APPROVED,
-        reviewerSessionId: "reviewer-session-id",
-      });
-
-      expect(result).toBe(false);
+      expect(
+        await repository.review({
+          id,
+          email: "other@example.com",
+          status: RequestStatus.APPROVED,
+          reviewerSessionId: "reviewer-session-id",
+        }),
+      ).toBe(false);
     });
 
-    it("should return false without querying when the id is not a valid ObjectId", async () => {
-      const result = await repository.review({
-        id: "not-an-object-id",
-        email: "user@example.com",
-        status: RequestStatus.APPROVED,
-        reviewerSessionId: "reviewer-session-id",
-      });
+    it("should return false when the emojis are not displayed", async () => {
+      const id = await repository.create(newRequest);
 
-      expect(result).toBe(false);
-      expect(modelMock.findOneAndUpdate).not.toHaveBeenCalled();
+      expect(
+        await repository.review({
+          id,
+          email: "user@example.com",
+          status: RequestStatus.APPROVED,
+          reviewerSessionId: "reviewer-session-id",
+        }),
+      ).toBe(false);
+    });
+
+    it("should return false when the request expired", async () => {
+      const id = await createRequestWithEmojisDisplayed();
+      advanceTime(10 * MINUTE + 1);
+
+      expect(
+        await repository.review({
+          id,
+          email: "user@example.com",
+          status: RequestStatus.APPROVED,
+          reviewerSessionId: "reviewer-session-id",
+        }),
+      ).toBe(false);
+      expect(await redis.exists(`xda-request:${id}`)).toBe(0);
     });
   });
 
   describe("consume", () => {
     it("should consume the approved request of the interaction, remove the session of its reviewer and return the request as it was before", async () => {
-      const approvedRequest = {
-        ...storedRequest,
-        status: "approved",
-        reviewerSessionId: "reviewer-session-id",
-      };
-      modelMock.findOneAndUpdate.mockResolvedValue(approvedRequest);
+      const id = await createApprovedRequest();
 
       const result = await repository.consume({
-        id: requestId,
+        id,
         interactionId: "interaction-id",
       });
 
-      expect(modelMock.findOneAndUpdate).toHaveBeenCalledWith(
-        {
-          _id: requestId,
+      expect(result).toEqual(
+        expect.objectContaining({
           status: "approved",
-          interactionId: "interaction-id",
-          ...notExpiredFilter,
-        },
-        {
-          $set: { status: "consumed", updatedAt: now },
-          $unset: { reviewerSessionId: "" },
-        },
+          reviewerSessionId: "reviewer-session-id",
+        }),
       );
-      expect(result).toEqual(approvedRequest);
+      const request = await repository.findById(id);
+      expect(request?.status).toBe("consumed");
+      expect(request?.reviewerSessionId).toBeUndefined();
     });
 
-    it("should return null when no approved request matches", async () => {
-      modelMock.findOneAndUpdate.mockResolvedValue(null);
+    it("should consume a request only once", async () => {
+      const id = await createApprovedRequest();
+      await repository.consume({ id, interactionId: "interaction-id" });
 
-      const result = await repository.consume({
-        id: requestId,
-        interactionId: "interaction-id",
-      });
-
-      expect(result).toBeNull();
+      expect(
+        await repository.consume({ id, interactionId: "interaction-id" }),
+      ).toBeNull();
     });
 
-    it("should return null without querying when the id is not a valid ObjectId", async () => {
-      const result = await repository.consume({
-        id: "not-an-object-id",
-        interactionId: "interaction-id",
-      });
+    it("should return null when the request belongs to another interaction", async () => {
+      const id = await createApprovedRequest();
 
-      expect(result).toBeNull();
-      expect(modelMock.findOneAndUpdate).not.toHaveBeenCalled();
+      expect(
+        await repository.consume({
+          id,
+          interactionId: "other-interaction-id",
+        }),
+      ).toBeNull();
+      expect(await repository.findById(id)).toEqual(
+        expect.objectContaining({ status: "approved" }),
+      );
+    });
+
+    it("should return null when the id is not a valid UUID", async () => {
+      expect(
+        await repository.consume({
+          id: "not-a-uuid",
+          interactionId: "interaction-id",
+        }),
+      ).toBeNull();
     });
   });
 });
