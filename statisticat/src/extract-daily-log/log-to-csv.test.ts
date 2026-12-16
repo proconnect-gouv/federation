@@ -6,7 +6,7 @@ import {
   convertLogEntry,
   parseLogLine,
   toAnonymizedCsvLine,
-} from "./csv.ts";
+} from "./log-to-csv.ts";
 import { toCsvLine } from "../lib/csv.ts";
 
 const fixture = (name: string): string =>

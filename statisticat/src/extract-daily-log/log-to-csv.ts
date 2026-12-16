@@ -5,7 +5,7 @@ import { hashWithSalt } from "../lib/hash.ts";
  * Port of the former `convert_logs_to_csv.jq` + `hash_idp_sub.py` pipeline.
  *
  * The output must stay byte-for-byte identical to what those scripts produced
- * (see csv.test.ts and its fixtures, generated with the former scripts):
+ * (see log-to-csv.test.ts and its fixtures, generated with the former scripts):
  *  - column values follow jq's semantics (`//` fallback, `tostring`, `@csv`);
  *  - the file is written the way Python's `csv.DictWriter` does it
  *    (minimal quoting, CRLF line endings), since it rewrote the jq output.
