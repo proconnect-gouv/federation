@@ -1,26 +1,29 @@
-import { TestingBench, idpEndSession } from "#testing";
+import { idpEndSession, Scenario } from "#testing";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-describe("GET /api/v2/session/end", () => {
-  it("l'usager qui se déconnecte est redirigé vers la déconnexion du FI sans client_id", async () => {
-    await using bench = await TestingBench.create()
-      .withDevelopmentSeed()
-      .start();
-    const serviceProvider = bench.visitServiceProvider();
-    const interaction = await serviceProvider.clickProConnect();
-    const identityProvider =
-      await interaction.continueWithEmail("test@fia1.fr");
-    const signedIn = await identityProvider.authenticate();
-    const token = await serviceProvider.token(signedIn.code);
-
-    const { endSession } = await serviceProvider.logout(token.body.id_token);
-
-    assert.deepEqual(idpEndSession(endSession.headers.location), {
-      endpoint: "https://fia1-low.docker.dev-franceconnect.fr/session/end",
-      idTokenHintIssuer: "https://fia1-low.docker.dev-franceconnect.fr",
-      postLogoutRedirectUri:
-        "https://core-fca-low.docker.dev-franceconnect.fr/api/v2/client/logout-callback",
-    });
-  });
+describe("Déconnexion d'un usager", () => {
+  Scenario(
+    "le FS qui déconnecte l'usager l'envoie à la déconnexion du FI sans client_id",
+    ({ I }) => {
+      I.amOnServiceProvider({});
+      I.clickProConnect();
+      I.follow("/api/v2/interaction/<uid>");
+      I.continueWithEmail("test@fia1.fr");
+      I.follow("https://fia1-low.docker.dev-franceconnect.fr/authorize");
+      I.signInAtIdentityProvider({ acr: "eidas1" });
+      I.clickLogout();
+      I.follow("https://fia1-low.docker.dev-franceconnect.fr/session/end", {
+        client_id: null,
+        post_logout_redirect_uri:
+          "https://core-fca-low.docker.dev-franceconnect.fr/api/v2/client/logout-callback",
+      });
+      it("donne au FI le jeton qu'il a émis, sans autre paramètre", () => {
+        assert.equal(
+          idpEndSession(I.url).idTokenHintIssuer,
+          "https://fia1-low.docker.dev-franceconnect.fr",
+        );
+      });
+    },
+  );
 });

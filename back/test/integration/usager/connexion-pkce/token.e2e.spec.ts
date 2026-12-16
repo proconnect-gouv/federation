@@ -1,35 +1,36 @@
-import { TestingBench, tokenPkceRequest } from "#testing";
-import assert from "node:assert/strict";
+import { Scenario, tokenPkceRequest } from "#testing";
 import { createHash } from "node:crypto";
-import { describe, it } from "node:test";
+import { describe } from "node:test";
 
-describe("POST /api/v2/token", () => {
-  // Migrated from https://github.com/proconnect-gouv/federation/blob/pc-499/quality/cypress/integration/usager/connexion-pkce.feature#L4-L10
-  it("Authentification nominale avec PKCE", async () => {
-    await using bench = await TestingBench.create()
-      .withDevelopmentSeed()
-      .start();
-    // Etant donné que je navigue sur la page fournisseur de service
-    const serviceProvider = bench.visitServiceProvider();
-    // Et que je clique sur le bouton ProConnect PKCE
-    const interaction = await serviceProvider.clickProConnect({
-      code_challenge: createHash("sha256")
-        .update(tokenPkceRequest.code_verifier)
-        .digest("base64url"),
-      code_challenge_method: "S256",
-    });
-    // Et que j'entre l'email "test@fia1.fr"
-    // Quand je clique sur le bouton de connexion
-    const identityProvider =
-      await interaction.continueWithEmail("test@fia1.fr");
-    // Et je m'authentifie
-    const signedIn = await identityProvider.authenticate();
-    // Alors je suis connecté au fournisseur de service
-    const token = await serviceProvider.token(signedIn.code, {
-      code_verifier: tokenPkceRequest.code_verifier,
-    });
-    const userinfo = await serviceProvider.userinfo(token.body.access_token);
-    assert.equal(token.status, 200);
-    assert.equal(userinfo.status, 200);
-  });
+describe("PKCE", () => {
+  Scenario(
+    "le FS échange son code avec le code_verifier S256 et lit le userinfo",
+    ({ I }) => {
+      I.amOnServiceProvider({
+        code_challenge: createHash("sha256")
+          .update(tokenPkceRequest.code_verifier)
+          .digest("base64url"),
+        code_challenge_method: "S256",
+      });
+      I.clickProConnect();
+      I.follow("/api/v2/interaction/<uid>");
+      I.continueWithEmail("test@fia1.fr");
+      I.follow("https://fia1-low.docker.dev-franceconnect.fr/authorize");
+      I.authenticateAtIdentityProvider({ acr: "eidas1" });
+      I.follow("/api/v2/interaction/<uid>/verify");
+      I.follow("/api/v2/authorize/<uid>");
+      I.follow("https://fsa1-low.docker.dev-franceconnect.fr/oidc-callback", {
+        code: "<code>",
+      });
+      I.fetch("/api/v2/token", {
+        method: "POST",
+        body: new URLSearchParams({ ...tokenPkceRequest, code: "<code>" }),
+      });
+      I.seeResponse({ status: 200, body: { access_token: "<access_token>" } });
+      I.fetch("/api/v2/userinfo", {
+        headers: { authorization: "Bearer <access_token>" },
+      });
+      I.seeResponse({ status: 200 });
+    },
+  );
 });

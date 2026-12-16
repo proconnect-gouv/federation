@@ -1,52 +1,49 @@
-import { serviceProviders } from "#seed/service-providers";
-import { MOCK_SP_QUERY, TestingBench, spCallback } from "#testing";
+import { type Actor, MOCK_SP_QUERY, Scenario } from "#testing";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-describe("GET /api/v2/interaction/:uid/error", () => {
-  for (const { error, error_description, query } of [
-    {
+const onlyErrorParams = (I: Actor) =>
+  it("ne renvoie au FS que error, error_description, iss et state", () => {
+    assert.deepEqual([...new URL(I.url).searchParams.keys()].sort(), [
+      "error",
+      "error_description",
+      "iss",
+      "state",
+    ]);
+  });
+
+describe("Interaction interrompue", () => {
+  Scenario("l'erreur passée en query est renvoyée au FS", ({ I }) => {
+    I.amOnServiceProvider({});
+    I.clickProConnect();
+    I.follow("/api/v2/interaction/<uid>");
+    I.fetch(
+      "/api/v2/interaction/<uid>/error?error=access_denied&error_description=nope",
+    );
+    I.seeResponse({ status: 303 });
+    I.follow("/api/v2/authorize/<uid>");
+    I.follow(MOCK_SP_QUERY.redirect_uri, {
       error: "access_denied",
       error_description: "nope",
-      query: { error: "access_denied", error_description: "nope" },
-    },
-    {
+      iss: "https://core-fca-low.docker.dev-franceconnect.fr/api/v2",
+      state: MOCK_SP_QUERY.state,
+    });
+    onlyErrorParams(I);
+  });
+
+  Scenario("sans erreur en query, le FS reçoit server_error", ({ I }) => {
+    I.amOnServiceProvider({});
+    I.clickProConnect();
+    I.follow("/api/v2/interaction/<uid>");
+    I.fetch("/api/v2/interaction/<uid>/error");
+    I.seeResponse({ status: 303 });
+    I.follow("/api/v2/authorize/<uid>");
+    I.follow(MOCK_SP_QUERY.redirect_uri, {
       error: "server_error",
       error_description: "An unexpected error occurred",
-      query: {},
-    },
-  ]) {
-    it(`should send ${error} "${error_description}" to the service provider when the query is ${JSON.stringify(query)}`, async () => {
-      await using bench = await TestingBench.create()
-        .withDevelopmentSeed()
-        .start();
-      const serviceProvider = bench.visitServiceProvider();
-      const authorize = await serviceProvider.authorize();
-      const interaction = new URL(
-        authorize.headers.location,
-        "http://localhost",
-      ).pathname;
-
-      const response = await serviceProvider.get(`${interaction}/error`, query);
-
-      const { params, redirectUri } = spCallback(response.headers.location);
-      assert.deepEqual(
-        {
-          params: Object.fromEntries(params),
-          redirectUri,
-          status: response.status,
-        },
-        {
-          params: {
-            error,
-            error_description,
-            iss: "https://core-fca-low.docker.dev-franceconnect.fr/api/v2",
-            state: MOCK_SP_QUERY.state,
-          },
-          redirectUri: serviceProviders.mock_sp1.redirect_uris[0],
-          status: 303,
-        },
-      );
+      iss: "https://core-fca-low.docker.dev-franceconnect.fr/api/v2",
+      state: MOCK_SP_QUERY.state,
     });
-  }
+    onlyErrorParams(I);
+  });
 });

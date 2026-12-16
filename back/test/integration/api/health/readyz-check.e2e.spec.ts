@@ -1,12 +1,13 @@
-import { TestingBench } from "#testing";
+import { Scenario } from "#testing";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 describe("GET /api/v2/readyz/:check", () => {
-  it("should report a healthy check as ok", async () => {
-    await using bench = await TestingBench.create().start();
-    const response = await bench.get("/api/v2/readyz/mongodb");
-    assert.equal(response.status, 200);
-    assert.equal(response.text, "[+]mongodb ok");
+  Scenario("répond ok pour un service disponible", ({ I }) => {
+    I.fetch("/api/v2/readyz/mongodb", {});
+    I.seeResponse({ status: 200 });
+    it("le corps nomme le service ok", () => {
+      assert.equal(I.response.text, "[+]mongodb ok");
+    });
   });
 });

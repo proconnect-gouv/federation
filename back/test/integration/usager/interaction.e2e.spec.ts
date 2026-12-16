@@ -1,32 +1,22 @@
-import { TestingBench, errorPageCode, errorPageMessage } from "#testing";
-import assert from "node:assert/strict";
+import { Scenario } from "#testing";
 import { describe, it } from "node:test";
 
-describe("GET /api/v2/interaction/:uid", () => {
-  it("should render the internal error page when Redis drops before the interaction page loads", async () => {
-    await using bench = await TestingBench.create()
-      .withDevelopmentSeed()
-      .withoutRedisOfflineQueue()
-      .start();
-    const authorize = await bench.visitServiceProvider().authorize();
-    const interaction = new URL(authorize.headers.location, "http://localhost")
-      .pathname;
-    bench.redis.disconnect();
-
-    const response = await bench.agent.get(interaction);
-
-    assert.deepEqual(
-      {
-        code: errorPageCode(response.text),
-        message: errorPageMessage(response.text),
-        status: response.status,
-      },
-      {
-        code: "Y000500",
-        message:
-          "Stream isn't writeable and enableOfflineQueue options is false",
-        status: 500,
-      },
-    );
-  });
+describe("Page d'interaction", () => {
+  Scenario(
+    "Redis tombé avant la page d'interaction affiche l'erreur interne",
+    { bench: (bench) => bench.withoutRedisOfflineQueue() },
+    ({ I, redis }) => {
+      I.amOnServiceProvider({});
+      I.clickProConnect();
+      it("Redis tombe", () => {
+        redis.disconnect();
+      });
+      I.follow("/api/v2/interaction/<uid>");
+      I.seeResponse({ status: 500 });
+      I.see("code erreur : Y000500");
+      I.see(
+        `message erreur : "Stream isn't writeable and enableOfflineQueue options is false"`,
+      );
+    },
+  );
 });

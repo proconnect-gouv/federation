@@ -1,23 +1,22 @@
-import { MOCK_SP_QUERY, TestingBench } from "#testing";
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { MOCK_SP_QUERY, Scenario } from "#testing";
+import { describe } from "node:test";
 
-describe("GET /api/v2/userinfo", () => {
-  it("Connexion d'un usager - siret non fourni avec siret par défaut", async () => {
-    await using bench = await TestingBench.create()
-      .withDevelopmentSeed()
-      .withIdentityProviderAccount({})
-      .start();
-    const serviceProvider = bench.visitServiceProvider({
-      scope: `${MOCK_SP_QUERY.scope} siret`,
-    });
-    const interaction = await serviceProvider.clickProConnect();
-    const identityProvider =
-      await interaction.continueWithEmail("test@fia1.fr");
-    const signedIn = await identityProvider.authenticate();
-    const token = await serviceProvider.token(signedIn.code);
-    const userinfo = await serviceProvider.userinfo(token.body.access_token);
-    assert.equal(userinfo.status, 200);
-    assert.equal(userinfo.body.siret, "81801912700021");
-  });
+describe("Siret de l'usager", () => {
+  Scenario(
+    "un FI qui ne fournit pas de siret donne au FS le siret par défaut",
+    { bench: (bench) => bench.withIdentityProviderAccount({}) },
+    ({ I }) => {
+      I.amOnServiceProvider({ scope: `${MOCK_SP_QUERY.scope} siret` });
+      I.clickProConnect();
+      I.follow("/api/v2/interaction/<uid>");
+      I.continueWithEmail("test@fia1.fr");
+      I.follow("https://fia1-low.docker.dev-franceconnect.fr/authorize");
+      I.signInAtIdentityProvider({ acr: "eidas1" });
+      I.seeResponse({ status: 200, body: { access_token: "<access_token>" } });
+      I.fetch("/api/v2/userinfo", {
+        headers: { authorization: "Bearer <access_token>" },
+      });
+      I.seeResponse({ status: 200, body: { siret: "81801912700021" } });
+    },
+  );
 });

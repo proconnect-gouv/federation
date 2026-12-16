@@ -1,7 +1,12 @@
 import { jest } from "@jest/globals";
 import type { mock as nodeMock } from "node:test";
 
-export { describe, it } from "@jest/globals";
+export {
+  afterAll as after,
+  beforeAll as before,
+  describe,
+  it,
+} from "@jest/globals";
 
 export const mock = {
   timers: {

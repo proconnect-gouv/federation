@@ -1,6 +1,5 @@
-import { TestingBench, errorPageCode, errorPageMessage } from "#testing";
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { Scenario } from "#testing";
+import { describe } from "node:test";
 
 const serverError = () =>
   new Response("<html>503 Service Unavailable</html>", {
@@ -12,96 +11,77 @@ const unreachable = (): Response => {
   throw new TypeError("fetch failed");
 };
 
-describe("GET /api/v2/oidc-callback", () => {
-  it("le FI renvoie une erreur sans description : l'usager voit le code d'erreur du FI", async () => {
-    await using bench = await TestingBench.create()
-      .withDevelopmentSeed()
-      .start();
-    const serviceProvider = bench.visitServiceProvider();
-    const interaction = await serviceProvider.clickProConnect();
-    const identityProvider =
-      await interaction.continueWithEmail("test@fia1.fr");
+describe("FI en erreur", () => {
+  Scenario(
+    "une erreur du FI sans description affiche son code d'erreur",
+    ({ I }) => {
+      I.amOnServiceProvider({});
+      I.clickProConnect();
+      I.follow("/api/v2/interaction/<uid>");
+      I.continueWithEmail("test@fia1.fr");
+      I.follow("https://fia1-low.docker.dev-franceconnect.fr/authorize", {
+        state: "<idp_state>",
+      });
+      I.fetch("/api/v2/oidc-callback?error=access_denied&state=<idp_state>");
+      I.seeResponse({ status: 502 });
+      I.see("code erreur : Y020032");
+      I.see('message erreur : "access_denied"');
+    },
+  );
 
-    const response = await serviceProvider.get("/api/v2/oidc-callback", {
-      error: "access_denied",
-      state: identityProvider.state,
-    });
-
-    assert.deepEqual(
+  for (const [endpoint, failure, respond, status, code, message] of [
+    [
+      "token",
+      "en erreur serveur",
+      serverError,
+      400,
+      "Y020026",
+      "unexpected HTTP response status code",
+    ],
+    [
+      "userinfo",
+      "en erreur serveur",
+      serverError,
+      502,
+      "Y020027",
+      "unexpected HTTP response status code",
+    ],
+    ["userinfo", "injoignable", unreachable, 502, "Y020027", "fetch failed"],
+  ] as const) {
+    Scenario(
+      `l'endpoint ${endpoint} du FI ${failure} affiche l'erreur ${code}`,
       {
-        code: errorPageCode(response.text),
-        message: errorPageMessage(response.text),
-        status: response.status,
+        bench: (bench) =>
+          bench.withIdentityProviderResponses({ [endpoint]: respond }),
       },
-      { code: "Y020032", message: "access_denied", status: 502 },
+      ({ I }) => {
+        I.amOnServiceProvider({});
+        I.clickProConnect();
+        I.follow("/api/v2/interaction/<uid>");
+        I.continueWithEmail("test@fia1.fr");
+        I.follow("https://fia1-low.docker.dev-franceconnect.fr/authorize");
+        I.authenticateAtIdentityProvider({ acr: "eidas1" });
+        I.seeResponse({ status });
+        I.see(`code erreur : ${code}`);
+        I.see(`message erreur : "${message}"`);
+      },
     );
-  });
-
-  for (const row of [
-    {
-      code: "Y020026",
-      endpoint: "token" as const,
-      failure: "server-error",
-      message: "unexpected HTTP response status code",
-      respond: serverError,
-      status: 400,
-    },
-    {
-      code: "Y020027",
-      endpoint: "userinfo" as const,
-      failure: "server-error",
-      message: "unexpected HTTP response status code",
-      respond: serverError,
-      status: 502,
-    },
-    {
-      code: "Y020027",
-      endpoint: "userinfo" as const,
-      failure: "unreachable",
-      message: "fetch failed",
-      respond: unreachable,
-      status: 502,
-    },
-  ]) {
-    it(`l'endpoint ${row.endpoint} du FI est en panne (${row.failure}) : l'usager voit l'erreur ${row.code}`, async () => {
-      await using bench = await TestingBench.create()
-        .withDevelopmentSeed()
-        .withIdentityProviderResponses({ [row.endpoint]: row.respond })
-        .start();
-      const serviceProvider = bench.visitServiceProvider();
-      const interaction = await serviceProvider.clickProConnect();
-      const identityProvider =
-        await interaction.continueWithEmail("test@fia1.fr");
-
-      const { response } = await identityProvider.authenticate();
-
-      assert.deepEqual(
-        {
-          code: errorPageCode(response.text),
-          message: errorPageMessage(response.text),
-          status: response.status,
-        },
-        { code: row.code, message: row.message, status: row.status },
-      );
-    });
   }
 
-  it("le FI renvoie un id_token au claim amr mal formé : l'usager voit l'erreur de validation du jeton", async () => {
-    await using bench = await TestingBench.create()
-      .withDevelopmentSeed()
-      .start();
-    const serviceProvider = bench.visitServiceProvider();
-    const interaction = await serviceProvider.clickProConnect();
-    const identityProvider =
-      await interaction.continueWithEmail("test@fia1.fr");
-
-    const { response } = await identityProvider.authenticate({
-      idTokenClaims: { amr: "pwd" },
-    });
-
-    assert.deepEqual(
-      { code: errorPageCode(response.text), status: response.status },
-      { code: "Y020030", status: 500 },
-    );
-  });
+  Scenario(
+    "un id_token au claim amr mal formé affiche l'erreur de validation Y020030",
+    ({ I }) => {
+      I.amOnServiceProvider({});
+      I.clickProConnect();
+      I.follow("/api/v2/interaction/<uid>");
+      I.continueWithEmail("test@fia1.fr");
+      I.follow("https://fia1-low.docker.dev-franceconnect.fr/authorize");
+      I.authenticateAtIdentityProvider({
+        acr: "eidas1",
+        idTokenClaims: { amr: "pwd" },
+      });
+      I.seeResponse({ status: 500 });
+      I.see("code erreur : Y020030");
+    },
+  );
 });

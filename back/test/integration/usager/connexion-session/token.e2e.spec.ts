@@ -1,75 +1,72 @@
-import { TestingBench, cookieValue } from "#testing";
+import { Scenario, tokenRequest } from "#testing";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-describe("POST /api/v2/token", () => {
-  // Migrated from https://github.com/proconnect-gouv/federation/blob/8b065587047e1d6527504bcf5eb8345da9db2c26/quality/cypress/integration/usager/connexion-session.feature#L45-L52
-  it("Session avec SSO activé - Session non détachée avant le retour au FS", async () => {
-    await using bench = await TestingBench.create()
-      .withDevelopmentSeed()
-      .start();
-    // Etant donné que je navigue sur la page fournisseur de service
-    const serviceProvider = bench.visitServiceProvider();
-    // Et que je clique sur le bouton ProConnect
-    const interaction = await serviceProvider.clickProConnect();
-    // Et que j'entre l'email "test@fia1.fr"
-    // Et que je clique sur le bouton de connexion
-    const identityProvider =
-      await interaction.continueWithEmail("test@fia1.fr");
-    // Et que je m'authentifie
-    const signedIn = await identityProvider.authenticate();
-    // Et je suis connecté au fournisseur de service
-    const token = await serviceProvider.token(signedIn.code);
-    const userinfo = await serviceProvider.userinfo(token.body.access_token);
-    assert.equal(token.status, 200);
-    assert.equal(userinfo.status, 200);
-    // Et le cookie "pc_session_id" est présent
-    assert.ok(cookieValue(bench.agent, "pc_session_id"));
-  });
+describe("Session pendant l'échange du code", () => {
+  Scenario(
+    "le navigateur garde le cookie de session jusqu'au retour au FS",
+    ({ I }) => {
+      I.amOnServiceProvider({});
+      I.clickProConnect();
+      I.follow("/api/v2/interaction/<uid>");
+      I.continueWithEmail("test@fia1.fr");
+      I.follow("https://fia1-low.docker.dev-franceconnect.fr/authorize");
+      I.signInAtIdentityProvider({ acr: "eidas1" });
+      I.seeResponse({ status: 200 });
+      I.seeCookie("pc_session_id");
+    },
+  );
 
-  it("should log SP_REQUESTED_FC_TOKEN while the session is in Redis", async () => {
-    await using bench = await TestingBench.create()
-      .withDevelopmentSeed()
-      .start();
-    const serviceProvider = bench.visitServiceProvider();
-    const interaction = await serviceProvider.clickProConnect();
-    const identityProvider =
-      await interaction.continueWithEmail("test@fia1.fr");
-    const signedIn = await identityProvider.authenticate();
+  Scenario(
+    "l'échange du code journalise SP_REQUESTED_FC_TOKEN tant que la session est dans Redis",
+    ({ I, bench }) => {
+      I.amOnServiceProvider({});
+      I.clickProConnect();
+      I.follow("/api/v2/interaction/<uid>");
+      I.continueWithEmail("test@fia1.fr");
+      I.follow("https://fia1-low.docker.dev-franceconnect.fr/authorize");
+      I.signInAtIdentityProvider({ acr: "eidas1" });
+      it("journalise SP_REQUESTED_FC_TOKEN", () => {
+        assert.ok(bench.lastEvent("SP_REQUESTED_FC_TOKEN"));
+      });
+    },
+  );
 
-    await serviceProvider.token(signedIn.code);
-
-    assert.ok(bench.lastEvent("SP_REQUESTED_FC_TOKEN"));
-  });
-
-  it("should still answer token and userinfo without logging their events once the session left Redis", async () => {
-    await using bench = await TestingBench.create()
-      .withDevelopmentSeed()
-      .start();
-    const serviceProvider = bench.visitServiceProvider();
-    const interaction = await serviceProvider.clickProConnect();
-    const identityProvider =
-      await interaction.continueWithEmail("test@fia1.fr");
-    const signedIn = await identityProvider.authenticate();
-    const sessionKeys = await bench.redis.keys("FCA-LOW-SESS:*");
-    await bench.redis.del(...sessionKeys);
-
-    const token = await serviceProvider.token(signedIn.code);
-    const userinfo = await serviceProvider.userinfo(token.body.access_token);
-
-    assert.deepEqual(
-      {
-        token: token.status,
-        tokenEvent: bench.lastEvent("SP_REQUESTED_FC_TOKEN"),
-        userinfo: userinfo.status,
-        userinfoEvent: bench.lastEvent("SP_REQUESTED_FC_USERINFO"),
-      },
-      {
-        token: 200,
-        tokenEvent: undefined,
-        userinfo: 200,
-        userinfoEvent: undefined,
-      },
-    );
-  });
+  Scenario(
+    "token et userinfo répondent sans journaliser une fois la session sortie de Redis",
+    ({ I, bench, redis }) => {
+      I.amOnServiceProvider({});
+      I.clickProConnect();
+      I.follow("/api/v2/interaction/<uid>");
+      I.continueWithEmail("test@fia1.fr");
+      I.follow("https://fia1-low.docker.dev-franceconnect.fr/authorize");
+      I.authenticateAtIdentityProvider({ acr: "eidas1" });
+      I.follow("/api/v2/interaction/<uid>/verify");
+      I.follow("/api/v2/authorize/<uid>");
+      I.follow("https://fsa1-low.docker.dev-franceconnect.fr/oidc-callback", {
+        code: "<code>",
+      });
+      it("la session quitte Redis", async () => {
+        await redis.del(...(await redis.keys("FCA-LOW-SESS:*")));
+      });
+      I.fetch("/api/v2/token", {
+        method: "POST",
+        body: new URLSearchParams({ ...tokenRequest, code: "<code>" }),
+      });
+      I.seeResponse({ status: 200, body: { access_token: "<access_token>" } });
+      I.fetch("/api/v2/userinfo", {
+        headers: { authorization: "Bearer <access_token>" },
+      });
+      I.seeResponse({ status: 200 });
+      it("ne journalise ni le token ni le userinfo", () => {
+        assert.deepEqual(
+          {
+            token: bench.lastEvent("SP_REQUESTED_FC_TOKEN"),
+            userinfo: bench.lastEvent("SP_REQUESTED_FC_USERINFO"),
+          },
+          { token: undefined, userinfo: undefined },
+        );
+      });
+    },
+  );
 });

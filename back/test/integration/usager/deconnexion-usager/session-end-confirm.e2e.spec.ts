@@ -1,94 +1,94 @@
-import { serviceProviders } from "#seed/service-providers";
-import { TestingBench, cookieValue, idpEndSession, spCallback } from "#testing";
+import { cookieValue, idpEndSession, Scenario } from "#testing";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-describe("POST /api/v2/session/end/confirm", () => {
-  // Migrated from https://github.com/proconnect-gouv/federation/blob/pc-499/quality/cypress/integration/usager/deconnexion-usager.feature#L4-L17
-  it("Déconnexion d'un usager avec log métier", async () => {
-    await using bench = await TestingBench.create()
-      .withDevelopmentSeed()
-      .start();
-    // Etant donné que je navigue sur la page fournisseur de service
-    const serviceProvider = bench.visitServiceProvider();
-    // Et que je clique sur le bouton ProConnect
-    const interaction = await serviceProvider.clickProConnect();
-    // Et que j'entre l'email "test@fia1.fr"
-    // Et que je clique sur le bouton de connexion
-    const identityProvider =
-      await interaction.continueWithEmail("test@fia1.fr");
-    // Et que je m'authentifie
-    const signedIn = await identityProvider.authenticate();
-    // Et que je suis connecté au fournisseur de service
-    const token = await serviceProvider.token(signedIn.code);
-    const userinfo = await serviceProvider.userinfo(token.body.access_token);
-    assert.equal(token.status, 200);
-    assert.equal(userinfo.status, 200);
-    // Quand je clique sur le bouton de déconnexion
-    const page = await serviceProvider.logout(token.body.id_token);
-    assert.deepEqual(idpEndSession(page.endSession.headers.location), {
-      endpoint: "https://fia1-low.docker.dev-franceconnect.fr/session/end",
-      idTokenHintIssuer: "https://fia1-low.docker.dev-franceconnect.fr",
-      postLogoutRedirectUri:
-        "https://core-fca-low.docker.dev-franceconnect.fr/api/v2/client/logout-callback",
-    });
-    // Alors je suis déconnecté du fournisseur de service
-    assert.equal(
-      spCallback(page.response.headers.location).redirectUri,
-      serviceProviders.mock_sp1.post_logout_redirect_uris[0],
-    );
-    // Et je suis redirigé vers la page fournisseur de service "par défaut"
-    // Et le cookie "pc_session_id" est supprimé
-    assert.equal(cookieValue(bench.agent, "pc_session_id"), undefined);
-    // Et l'événement "SP_REQUESTED_LOGOUT" est journalisé
-    assert.ok(bench.lastEvent("SP_REQUESTED_LOGOUT"));
-    // Et l'événement "FC_REQUESTED_LOGOUT_FROM_IDP" est journalisé
-    assert.ok(bench.lastEvent("FC_REQUESTED_LOGOUT_FROM_IDP"));
-    // Et l'événement "FC_SESSION_TERMINATED" est journalisé
-    assert.ok(bench.lastEvent("FC_SESSION_TERMINATED"));
-  });
+const FI_END_SESSION = {
+  endpoint: "https://fia1-low.docker.dev-franceconnect.fr/session/end",
+  idTokenHintIssuer: "https://fia1-low.docker.dev-franceconnect.fr",
+  postLogoutRedirectUri:
+    "https://core-fca-low.docker.dev-franceconnect.fr/api/v2/client/logout-callback",
+};
 
-  // Migrated from https://github.com/proconnect-gouv/federation/blob/pc-499/quality/cypress/integration/usager/deconnexion-usager.feature#L19-L30
-  it("Déconnexion d'un usager avec un FS sans redirection post logout redirect uri", async () => {
-    await using bench = await TestingBench.create()
-      .withDevelopmentSeed()
-      .start();
-    // Etant donné que je navigue sur la page fournisseur de service
-    const serviceProvider = bench.visitServiceProvider();
-    // Et que je clique sur le bouton ProConnect
-    const interaction = await serviceProvider.clickProConnect();
-    // Et que j'entre l'email "test@fia1.fr"
-    // Et que je clique sur le bouton de connexion
-    const identityProvider =
-      await interaction.continueWithEmail("test@fia1.fr");
-    // Et que je m'authentifie
-    const signedIn = await identityProvider.authenticate();
-    // Et que je suis connecté au fournisseur de service
-    const token = await serviceProvider.token(signedIn.code);
-    const userinfo = await serviceProvider.userinfo(token.body.access_token);
-    assert.equal(token.status, 200);
-    assert.equal(userinfo.status, 200);
-    // Quand je clique sur le bouton de déconnexion sans redirection
-    const page = await serviceProvider.logout(token.body.id_token, {
-      postLogoutRedirect: false,
-    });
-    assert.deepEqual(idpEndSession(page.endSession.headers.location), {
-      endpoint: "https://fia1-low.docker.dev-franceconnect.fr/session/end",
-      idTokenHintIssuer: "https://fia1-low.docker.dev-franceconnect.fr",
-      postLogoutRedirectUri:
-        "https://core-fca-low.docker.dev-franceconnect.fr/api/v2/client/logout-callback",
-    });
-    // Alors je suis redirigé vers la page de déconnexion
-    assert.ok(
-      page.response.text.includes(
-        "Vous êtes bien déconnecté, vous pouvez fermer votre navigateur.",
-      ),
-    );
-    // Et l'événement "SP_REQUESTED_LOGOUT" est journalisé
-    assert.ok(bench.lastEvent("SP_REQUESTED_LOGOUT"));
-    // Et l'événement "FC_REQUESTED_LOGOUT_FROM_IDP" est journalisé
-    assert.ok(bench.lastEvent("FC_REQUESTED_LOGOUT_FROM_IDP"));
-    // Et l'événement "FC_SESSION_TERMINATED" est journalisé
-    assert.ok(bench.lastEvent("FC_SESSION_TERMINATED"));
-  });
+describe("Déconnexion d'un usager", () => {
+  Scenario(
+    "l'usager déconnecté revient au FS, perd son cookie et la déconnexion est journalisée",
+    ({ I, bench }) => {
+      I.amOnServiceProvider({});
+      I.clickProConnect();
+      I.follow("/api/v2/interaction/<uid>");
+      I.continueWithEmail("test@fia1.fr");
+      I.follow("https://fia1-low.docker.dev-franceconnect.fr/authorize");
+      I.signInAtIdentityProvider({ acr: "eidas1" });
+      I.seeResponse({ status: 200, body: { access_token: "<access_token>" } });
+      I.fetch("/api/v2/userinfo", {
+        headers: { authorization: "Bearer <access_token>" },
+      });
+      I.seeResponse({ status: 200 });
+      I.clickLogout();
+      I.follow("https://fia1-low.docker.dev-franceconnect.fr/session/end");
+      it("envoie au FI son jeton et le retour vers ProConnect", () => {
+        assert.deepEqual(idpEndSession(I.url), FI_END_SESSION);
+      });
+      I.logoutAtIdentityProvider();
+      I.follow("/api/v2/session/end", { from_idp: "true" });
+      I.confirmLogout();
+      I.follow("https://fsa1-low.docker.dev-franceconnect.fr/");
+      it("supprime le cookie pc_session_id et journalise la déconnexion", () => {
+        assert.deepEqual(
+          {
+            cookie: cookieValue(bench.agent, "pc_session_id"),
+            spLogout: !!bench.lastEvent("SP_REQUESTED_LOGOUT"),
+            idpLogout: !!bench.lastEvent("FC_REQUESTED_LOGOUT_FROM_IDP"),
+            terminated: !!bench.lastEvent("FC_SESSION_TERMINATED"),
+          },
+          {
+            cookie: undefined,
+            spLogout: true,
+            idpLogout: true,
+            terminated: true,
+          },
+        );
+      });
+    },
+  );
+
+  Scenario(
+    "sans post_logout_redirect_uri l'usager déconnecté voit la page de déconnexion",
+    ({ I, bench }) => {
+      I.amOnServiceProvider({});
+      I.clickProConnect();
+      I.follow("/api/v2/interaction/<uid>");
+      I.continueWithEmail("test@fia1.fr");
+      I.follow("https://fia1-low.docker.dev-franceconnect.fr/authorize");
+      I.signInAtIdentityProvider({ acr: "eidas1" });
+      I.seeResponse({
+        status: 200,
+        body: { access_token: "<access_token>", id_token: "<id_token>" },
+      });
+      I.fetch("/api/v2/userinfo", {
+        headers: { authorization: "Bearer <access_token>" },
+      });
+      I.seeResponse({ status: 200 });
+      I.fetch("/api/v2/session/end?id_token_hint=<id_token>", {});
+      I.follow("https://fia1-low.docker.dev-franceconnect.fr/session/end");
+      it("envoie au FI son jeton et le retour vers ProConnect", () => {
+        assert.deepEqual(idpEndSession(I.url), FI_END_SESSION);
+      });
+      I.logoutAtIdentityProvider();
+      I.follow("/api/v2/session/end", { from_idp: "true" });
+      I.confirmLogout();
+      I.follow("/api/v2/session/end/success");
+      I.see("Vous êtes bien déconnecté, vous pouvez fermer votre navigateur.");
+      it("journalise la déconnexion", () => {
+        assert.deepEqual(
+          {
+            spLogout: !!bench.lastEvent("SP_REQUESTED_LOGOUT"),
+            idpLogout: !!bench.lastEvent("FC_REQUESTED_LOGOUT_FROM_IDP"),
+            terminated: !!bench.lastEvent("FC_SESSION_TERMINATED"),
+          },
+          { spLogout: true, idpLogout: true, terminated: true },
+        );
+      });
+    },
+  );
 });

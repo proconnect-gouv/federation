@@ -1,129 +1,95 @@
 import { identityProviders } from "#seed/identity-providers";
-import {
-  MOCK_SP_QUERY,
-  TestingBench,
-  callbackParams,
-  errorPageCode,
-  errorPageMessage,
-  spCallback,
-} from "#testing";
+import { MOCK_SP_QUERY, Scenario } from "#testing";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-describe("GET /api/v2/interaction/:uid/verify", () => {
-  it("should restart the interaction when the session lacks the identity provider login", async () => {
-    await using bench = await TestingBench.create()
-      .withDevelopmentSeed()
-      .start();
-    const authorize = await bench.visitServiceProvider().authorize();
-    const interaction = new URL(authorize.headers.location, "http://localhost")
-      .pathname;
+describe("Vérification de l'interaction", () => {
+  Scenario(
+    "sans connexion au FI dans la session, l'interaction recommence",
+    ({ I }) => {
+      I.amOnServiceProvider({});
+      I.clickProConnect();
+      I.follow("/api/v2/interaction/<uid>");
+      I.fetch("/api/v2/interaction/<uid>/verify");
+      I.seeResponse({ status: 302 });
+      I.follow("/api/v2/interaction/<uid>");
+    },
+  );
 
-    const response = await bench.agent.get(`${interaction}/verify`);
+  Scenario(
+    "sans cookie, le navigateur voit l'erreur de session introuvable",
+    ({ I }) => {
+      I.fetch("/api/v2/interaction/unknown-interaction/verify");
+      I.seeResponse({ status: 400 });
+      I.see("code erreur : oidc-provider-error:session-not-found");
+      I.see('message erreur : "interaction session id cookie not found"');
+    },
+  );
 
-    assert.deepEqual(
-      { location: response.headers.location, status: response.status },
-      { location: interaction, status: 302 },
-    );
-  });
+  Scenario(
+    "une interaction stockée illisible affiche l'erreur interne",
+    ({ I, redis }) => {
+      I.amOnServiceProvider({});
+      I.clickProConnect();
+      I.follow("/api/v2/interaction/<uid>");
+      it("l'interaction stockée devient illisible", async () => {
+        await redis.set(`OIDC-P:Interaction:${I.grab("uid")}`, "not json");
+      });
+      I.fetch("/api/v2/interaction/<uid>/verify");
+      I.seeResponse({ status: 500 });
+      I.see("code erreur : Y000500");
+    },
+  );
 
-  it("should render the session not found error page when the browser sends no cookie", async () => {
-    await using bench = await TestingBench.create()
-      .withDevelopmentSeed()
-      .start();
+  Scenario(
+    "un FI désactivé depuis la connexion renvoie l'usager à la page d'interaction",
+    ({ I, bench }) => {
+      I.amOnServiceProvider({});
+      I.clickProConnect();
+      I.follow("/api/v2/interaction/<uid>");
+      I.continueWithEmail("test@fia1.fr");
+      I.follow("https://fia1-low.docker.dev-franceconnect.fr/authorize");
+      I.signInAtIdentityProvider({ acr: "eidas1" });
+      I.amOnServiceProvider({});
+      I.clickProConnect();
+      I.follow("/api/v2/interaction/<second_uid>");
+      it("le FI est désactivé", async () => {
+        await bench.updateIdentityProvider(identityProviders.mock_idp1.uid, {
+          $set: { active: false },
+        });
+      });
+      I.fetch("/api/v2/interaction/<second_uid>/verify");
+      I.seeResponse({ status: 302 });
+      I.follow("/api/v2/interaction/<second_uid>");
+      it("journalise FC_IDP_DISABLED", () => {
+        assert.ok(bench.lastEvent("FC_IDP_DISABLED"));
+      });
+    },
+  );
 
-    const response = await bench.agent.get(
-      "/api/v2/interaction/unknown-interaction/verify",
-    );
-
-    assert.deepEqual(
-      {
-        code: errorPageCode(response.text),
-        message: errorPageMessage(response.text),
-        status: response.status,
-      },
-      {
-        code: "oidc-provider-error:session-not-found",
-        message: "interaction session id cookie not found",
-        status: 400,
-      },
-    );
-  });
-
-  it("should render the internal error page when the stored interaction is unreadable", async () => {
-    await using bench = await TestingBench.create()
-      .withDevelopmentSeed()
-      .start();
-    const authorize = await bench.visitServiceProvider().authorize();
-    const interaction = new URL(authorize.headers.location, "http://localhost")
-      .pathname;
-    const uid = interaction.split("/").at(-1);
-    await bench.redis.set(`OIDC-P:Interaction:${uid}`, "not json");
-
-    const response = await bench.agent.get(`${interaction}/verify`);
-
-    assert.deepEqual(
-      { code: errorPageCode(response.text), status: response.status },
-      { code: "Y000500", status: 500 },
-    );
-  });
-
-  it("should send the user back to the interaction page when the identity provider was disabled since sign in", async () => {
-    await using bench = await TestingBench.create()
-      .withDevelopmentSeed()
-      .start();
-    const serviceProvider = bench.visitServiceProvider();
-    const interaction = await serviceProvider.clickProConnect();
-    const identityProvider =
-      await interaction.continueWithEmail("test@fia1.fr");
-    await identityProvider.authenticate();
-    const authorize = await serviceProvider.authorize();
-    const interaction2 = new URL(authorize.headers.location, "http://localhost")
-      .pathname;
-    await bench.agent.get(interaction2);
-    await bench.updateIdentityProvider(identityProviders.mock_idp1.uid, {
-      $set: { active: false },
-    });
-
-    const response = await bench.agent.get(`${interaction2}/verify`);
-
-    assert.deepEqual(
-      { location: response.headers.location, status: response.status },
-      { location: interaction2, status: 302 },
-    );
-    assert.ok(bench.lastEvent("FC_IDP_DISABLED"));
-  });
-
-  it("should send login_required to the service provider when the identity provider was disabled since sign in under prompt=none", async () => {
-    await using bench = await TestingBench.create()
-      .withDevelopmentSeed()
-      .start();
-    const serviceProvider = bench.visitServiceProvider();
-    const interaction = await serviceProvider.clickProConnect();
-    const identityProvider =
-      await interaction.continueWithEmail("test@fia1.fr");
-    await identityProvider.authenticate();
-    await bench.updateIdentityProvider(identityProviders.mock_idp1.uid, {
-      $set: { active: false },
-    });
-
-    const { response } = await bench
-      .visitServiceProvider({ prompt: "none" })
-      .clickProConnect();
-
-    assert.deepEqual(
-      {
-        error: callbackParams(response.headers.location).get("error"),
-        errorDescription: callbackParams(response.headers.location).get(
-          "error_description",
-        ),
-        redirectUri: spCallback(response.headers.location).redirectUri,
-      },
-      {
+  Scenario(
+    "un FI désactivé depuis la connexion renvoie login_required au FS en prompt=none",
+    ({ I, bench }) => {
+      I.amOnServiceProvider({});
+      I.clickProConnect();
+      I.follow("/api/v2/interaction/<uid>");
+      I.continueWithEmail("test@fia1.fr");
+      I.follow("https://fia1-low.docker.dev-franceconnect.fr/authorize");
+      I.signInAtIdentityProvider({ acr: "eidas1" });
+      it("le FI est désactivé", async () => {
+        await bench.updateIdentityProvider(identityProviders.mock_idp1.uid, {
+          $set: { active: false },
+        });
+      });
+      I.amOnServiceProvider({ prompt: "none" });
+      I.clickProConnect();
+      I.follow("/api/v2/interaction/<second_uid>");
+      I.follow("/api/v2/interaction/<second_uid>/verify");
+      I.follow("/api/v2/authorize/<second_uid>");
+      I.follow(MOCK_SP_QUERY.redirect_uri, {
         error: "login_required",
-        errorDescription: "end-user authentication is required",
-        redirectUri: MOCK_SP_QUERY.redirect_uri,
-      },
-    );
-  });
+        error_description: "end-user authentication is required",
+      });
+    },
+  );
 });
