@@ -1,7 +1,14 @@
 import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { mockClient, type AwsClientStub } from "aws-sdk-client-mock";
 import assert from "node:assert/strict";
-import { afterEach, beforeEach, describe, it, mock } from "node:test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  it,
+  mock,
+  type Mock,
+} from "node:test";
 import { IDENTITY_PROVIDER_PROJECTION } from "../extract-configuration/identity-provider.ts";
 import { SERVICE_PROVIDER_PROJECTION } from "../extract-configuration/service-provider.ts";
 import extractConfiguration, {
@@ -56,6 +63,11 @@ function fakeLoader(collections: Record<string, Record<string, unknown>[]>) {
 }
 
 let s3Mock: AwsClientStub<S3Client>;
+let logMock: Mock<(...args: unknown[]) => void>;
+
+/** Everything the job logged, one entry per console.log call. */
+const logged = (): string[] =>
+  logMock.mock.calls.map((call) => call.arguments.join(" "));
 
 function uploads(): Record<string, string> {
   return Object.fromEntries(
@@ -70,7 +82,7 @@ describe("extractConfiguration", () => {
     s3Mock = mockClient(S3Client);
     s3Mock.rejects(new Error("Unexpected S3 command"));
     s3Mock.on(PutObjectCommand).resolves({});
-    mock.method(console, "log", () => {});
+    logMock = mock.method(console, "log", () => {});
   });
 
   afterEach(() => {
@@ -114,6 +126,48 @@ describe("extractConfiguration", () => {
         "Reseau,Environnement,UID,Nom,Actif,Accepte_le_prive,Liste_des_URL_de_callback,Liste_des_URL_de_logout,Alg_ID_token,Alg_userinfo,Scopes\r\n" +
         'rie,production,sp-1,Service,Non,Oui,"https://sp.example/cb1\nhttps://sp.example/cb2",https://sp.example/logout,,RS256,"openid, email"\r\n',
     });
+  });
+
+  it("logs a summary of each CSV to check its format", async () => {
+    const { loader } = fakeLoader({
+      provider: [
+        identityProvider,
+        { ...identityProvider, uid: "idp-c", active: false },
+        { ...identityProvider, uid: "idp-d" },
+      ],
+      client: [serviceProvider],
+    });
+
+    await extractConfiguration(config, {
+      loadDocuments: loader,
+      s3Client: new S3Client({ region: "eu-west-1" }),
+      now: () => new Date("2026-12-09T03:00:00Z"),
+    });
+
+    const csv =
+      uploads()["grist/fournisseurs-d-identite_k8s-nubo12_20261209.csv"]!;
+    const [header, ...rows] = csv.split("\r\n");
+    const logs = logged();
+    const start = logs.indexOf(
+      `📄 CSV summary of fournisseurs-d-identite_k8s-nubo12_20261209.csv (${Buffer.byteLength(csv)} bytes):`,
+    );
+    assert.notEqual(start, -1, "summary logged");
+    assert.deepEqual(logs.slice(start + 1, start + 8), [
+      `  Header: ${header}`,
+      "  Data rows: 3",
+      "  Active: 2, inactive: 1",
+      "  First 2 rows (line breaks shown as \\n):",
+      `    ${rows[0]!.replaceAll("\n", "\\n")}`,
+      `    ${rows[1]!.replaceAll("\n", "\\n")}`,
+      "Sending grist/fournisseurs-d-identite_k8s-nubo12_20261209.csv to S3 bucket private-bucket",
+    ]);
+    assert.ok(
+      logs.includes(
+        "📄 CSV summary of fournisseurs-de-service_k8s-nubo12_20261209.csv (" +
+          `${Buffer.byteLength(uploads()["grist/fournisseurs-de-service_k8s-nubo12_20261209.csv"]!)} bytes):`,
+      ),
+      "service providers summary logged",
+    );
   });
 
   it("never reads the secrets from Mongo", () => {

@@ -1,12 +1,14 @@
 import { S3Client } from "@aws-sdk/client-s3";
 import { Upload } from "@aws-sdk/lib-storage";
 import {
+  GRIST_S3_PREFIX,
   parseDocuments,
   type GristTarget,
 } from "../extract-configuration/grist-records.ts";
 import {
   IDENTITY_PROVIDER_COLLECTION,
   IDENTITY_PROVIDER_COLUMNS,
+  IDENTITY_PROVIDER_FILE,
   IDENTITY_PROVIDER_PROJECTION,
   identityProviderSchema,
   toIdentityProviderRecord,
@@ -14,14 +16,12 @@ import {
 import {
   SERVICE_PROVIDER_COLLECTION,
   SERVICE_PROVIDER_COLUMNS,
+  SERVICE_PROVIDER_FILE,
   SERVICE_PROVIDER_PROJECTION,
   serviceProviderSchema,
   toServiceProviderRecord,
 } from "../extract-configuration/service-provider.ts";
 import { toCsvLine } from "../lib/csv.ts";
-
-/** Folder of the bucket the CSV files are published in. */
-const S3_PREFIX = "grist";
 
 export interface ExtractConfigurationConfig extends GristTarget {
   nuboEnv: string;
@@ -40,25 +40,58 @@ export interface ExtractConfigurationDeps {
   now?: () => Date;
 }
 
-function toCsv<Column extends string>(
+/** Number of data rows logged in the summary of each CSV file. */
+const SAMPLE_ROWS = 2;
+
+interface CsvFile {
+  name: string;
+  header: string;
+  /** Data rows, sorted by UID, as written in the CSV. */
+  rows: string[];
+  /** Number of rows whose `Actif` column is `Oui`. */
+  active: number;
+}
+
+function toCsvFile<Column extends string>(
+  name: string,
   columns: readonly Column[],
-  records: (Record<Column, string> & { UID: string })[],
-): string {
+  records: (Record<Column, string> & { UID: string; Actif: string })[],
+): CsvFile {
   // Sorted to get the same file when nothing changed.
   const sorted = [...records].sort((a, b) => a.UID.localeCompare(b.UID));
-  return [
-    toCsvLine(columns),
-    ...sorted.map((record) => toCsvLine(columns.map((c) => record[c]))),
-  ].join("");
+  return {
+    name,
+    header: toCsvLine(columns),
+    rows: sorted.map((record) => toCsvLine(columns.map((c) => record[c]))),
+    active: sorted.filter((record) => record.Actif === "Oui").length,
+  };
+}
+
+/** One log line per CSV row, even when a quoted cell holds line breaks. */
+const toLogLine = (csvLine: string): string =>
+  csvLine.trimEnd().replaceAll("\r", "\\r").replaceAll("\n", "\\n");
+
+/** Logs what the CSV looks like, so its format can be checked from the job logs. */
+function logCsvSummary(file: CsvFile, size: number): void {
+  const samples = file.rows.slice(0, SAMPLE_ROWS);
+  console.log(`📄 CSV summary of ${file.name} (${size} bytes):`);
+  console.log(`  Header: ${toLogLine(file.header)}`);
+  console.log(`  Data rows: ${file.rows.length}`);
+  console.log(
+    `  Active: ${file.active}, inactive: ${file.rows.length - file.active}`,
+  );
+  console.log(`  First ${samples.length} rows (line breaks shown as \\n):`);
+  for (const sample of samples) console.log(`    ${toLogLine(sample)}`);
 }
 
 async function publish(
-  name: string,
-  csv: string,
+  file: CsvFile,
   config: ExtractConfigurationConfig,
   s3Client: S3Client,
 ): Promise<void> {
-  const key = `${S3_PREFIX}/${name}`;
+  const csv = file.header + file.rows.join("");
+  logCsvSummary(file, Buffer.byteLength(csv));
+  const key = `${GRIST_S3_PREFIX}${file.name}`;
   console.log(`Sending ${key} to S3 bucket ${config.bucketName}`);
   await new Upload({
     client: s3Client,
@@ -132,28 +165,24 @@ export default async function extractConfiguration(
   }
 
   const files = [
-    {
-      name: `fournisseurs-d-identite_k8s-${config.nuboEnv}_${day}.csv`,
-      csv: toCsv(
-        IDENTITY_PROVIDER_COLUMNS,
-        identityProviders.documents.map((idp) =>
-          toIdentityProviderRecord(idp, config),
-        ),
+    toCsvFile(
+      `${IDENTITY_PROVIDER_FILE}_k8s-${config.nuboEnv}_${day}.csv`,
+      IDENTITY_PROVIDER_COLUMNS,
+      identityProviders.documents.map((idp) =>
+        toIdentityProviderRecord(idp, config),
       ),
-    },
-    {
-      name: `fournisseurs-de-service_k8s-${config.nuboEnv}_${day}.csv`,
-      csv: toCsv(
-        SERVICE_PROVIDER_COLUMNS,
-        serviceProviders.documents.map((sp) =>
-          toServiceProviderRecord(sp, config),
-        ),
+    ),
+    toCsvFile(
+      `${SERVICE_PROVIDER_FILE}_k8s-${config.nuboEnv}_${day}.csv`,
+      SERVICE_PROVIDER_COLUMNS,
+      serviceProviders.documents.map((sp) =>
+        toServiceProviderRecord(sp, config),
       ),
-    },
+    ),
   ];
 
-  for (const { name, csv } of files) {
-    await publish(name, csv, config, deps.s3Client);
+  for (const file of files) {
+    await publish(file, config, deps.s3Client);
   }
 
   console.log(
