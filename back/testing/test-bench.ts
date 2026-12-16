@@ -23,6 +23,7 @@ import { RedisService } from "#libs/redis";
 import type { SessionConfig } from "#libs/session";
 import {
   type IdentityProviderAccount,
+  type IdentityProviderResponses,
   IdentityProvidersMock,
 } from "#mocks/oidc-client";
 
@@ -56,6 +57,7 @@ class TestingBenchBuilder {
   #identityProviderAccount: IdentityProviderAccount = {
     siret: COMMUNE_DE_CLAMART_SIRET,
   };
+  #identityProviderResponses: IdentityProviderResponses = {};
   #identityProviders: IdentityProviderDocument[] = [];
   #redisOfflineQueue = true;
   #serviceProviders: ServiceProviderDocument[] = [];
@@ -84,6 +86,11 @@ class TestingBenchBuilder {
 
   withIdentityProviderAccount(account: IdentityProviderAccount) {
     this.#identityProviderAccount = account;
+    return this;
+  }
+
+  withIdentityProviderResponses(responses: IdentityProviderResponses) {
+    this.#identityProviderResponses = responses;
     return this;
   }
 
@@ -182,10 +189,14 @@ class TestingBenchBuilder {
         app.get(ApiEntrepriseClientService).fetch = apiEntrepriseFake(
           this.#apiEntrepriseEstablishments,
         );
-      app.get(OidcClientService).fetch = new IdentityProvidersMock(
-        [...Object.values(identityProviders), ...this.#identityProviders],
-        this.#identityProviderAccount,
-      ).fetch;
+      app.get(OidcClientService).fetch = new IdentityProvidersMock({
+        account: this.#identityProviderAccount,
+        identityProviders: [
+          ...Object.values(identityProviders),
+          ...this.#identityProviders,
+        ],
+        responses: this.#identityProviderResponses,
+      }).fetch;
       return new TestingBench(app, mongo, redis, events, mails);
     } catch (error) {
       try {

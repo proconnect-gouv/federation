@@ -40,6 +40,7 @@ export function idpAuthorization(location: string) {
     claims,
     login_hint: searchParams.get("login_hint"),
     origin,
+    scope: searchParams.get("scope"),
     siret_hint: searchParams.get("siret_hint"),
     sp_id: searchParams.get("sp_id"),
     sp_name: searchParams.get("sp_name"),
@@ -48,6 +49,10 @@ export function idpAuthorization(location: string) {
 
 export function idpEndSession(location: string) {
   const { origin, pathname, searchParams } = new URL(location);
+  const extra = [...searchParams.keys()].filter(
+    (key) => key !== "id_token_hint" && key !== "post_logout_redirect_uri",
+  );
+  if (extra.length) throw new Error(`unexpected ${extra} in ${location}`);
   return {
     endpoint: `${origin}${pathname}`,
     idTokenHintIssuer: jwtPayload(searchParams.get("id_token_hint")).iss,

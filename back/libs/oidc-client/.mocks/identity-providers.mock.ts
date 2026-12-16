@@ -11,7 +11,12 @@ export interface IdentityProviderAnswer {
   account?: IdentityProviderAccount;
   acr?: string;
   amr?: string[];
+  idTokenClaims?: Record<string, unknown>;
 }
+
+export type IdentityProviderResponses = Partial<
+  Record<"openid-configuration" | "token" | "userinfo", () => Response>
+>;
 
 export type IdentityProviderAccount = Record<
   string,
@@ -22,6 +27,7 @@ interface Login {
   account?: IdentityProviderAccount;
   acr?: string;
   amr?: string[];
+  idTokenClaims?: Record<string, unknown>;
   loginHint: string;
   nonce: string;
 }
@@ -41,11 +47,13 @@ export function loginAtIdentityProvider(
       requested?.values?.[0] ||
       url.searchParams.get("acr_values")?.split(" ")[0],
     amr,
+    idTokenClaims,
   } = answer;
   const login: Login = {
     account,
     acr,
     amr,
+    idTokenClaims,
     loginHint: url.searchParams.get("login_hint"),
     nonce: url.searchParams.get("nonce"),
   };
@@ -74,10 +82,23 @@ function loginOf(code: string): Login | undefined {
 export class IdentityProvidersMock {
   readonly #keys = new Map<string, jose.JWK.Key>();
 
-  constructor(
-    private readonly identityProviders: MockedIdentityProvider[],
-    private readonly account: IdentityProviderAccount,
-  ) {}
+  readonly #account: IdentityProviderAccount;
+  readonly #identityProviders: MockedIdentityProvider[];
+  readonly #responses: IdentityProviderResponses;
+
+  constructor({
+    account,
+    identityProviders,
+    responses = {},
+  }: {
+    account: IdentityProviderAccount;
+    identityProviders: MockedIdentityProvider[];
+    responses?: IdentityProviderResponses;
+  }) {
+    this.#account = account;
+    this.#identityProviders = identityProviders;
+    this.#responses = responses;
+  }
 
   fetch = async (
     _useTheHyyyperbridge: boolean,
@@ -92,8 +113,14 @@ export class IdentityProvidersMock {
         headers: { "content-type": "application/json" },
         status,
       });
+    const name = url.pathname.split("/").pop();
 
-    switch (url.pathname.split("/").pop()) {
+    const respond = Object.entries(this.#responses).find(
+      ([endpoint]) => endpoint === name,
+    )?.[1];
+    if (respond) return respond();
+
+    switch (name) {
       case "openid-configuration":
         return json({
           authorization_endpoint: endpoint("authorize"),
@@ -124,7 +151,7 @@ export class IdentityProvidersMock {
         const code = new URLSearchParams(String(options.body)).get("code");
         const login = loginOf(code);
         if (!login) return json({ error: "invalid_grant" }, 400);
-        const { acr, amr, nonce } = login;
+        const { acr, amr, idTokenClaims, nonce } = login;
         return json({
           access_token: code,
           expires_in: 3600,
@@ -133,6 +160,7 @@ export class IdentityProvidersMock {
             amr,
             nonce,
             sub: this.#accountOf(login).sub,
+            ...idTokenClaims,
           }),
           token_type: "Bearer",
         });
@@ -159,13 +187,13 @@ export class IdentityProvidersMock {
       sub: loginHint,
       uid: "1",
       usual_name: "DUBOIS",
-      ...this.account,
+      ...this.#account,
       ...account,
     };
   }
 
   #find(url: URL) {
-    const idp = this.identityProviders.find(
+    const idp = this.#identityProviders.find(
       (candidate) => new URL(candidate.url).origin === url.origin,
     );
     if (!idp) throw new Error(`unknown identity provider: ${url}`);

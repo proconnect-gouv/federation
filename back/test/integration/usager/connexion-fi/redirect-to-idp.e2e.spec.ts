@@ -1,3 +1,4 @@
+import { identityProviders } from "#seed/identity-providers";
 import { serviceProviders } from "#seed/service-providers";
 import {
   MOCK_SP_QUERY,
@@ -33,6 +34,10 @@ describe("POST /api/v2/redirect-to-idp", () => {
     assert.equal(
       idpAuthorization(response.headers.location).sp_id,
       serviceProviders.mock_sp1.key,
+    );
+    assert.equal(
+      bench.lastEvent("IDP_CHOSEN")?.idpLabel,
+      identityProviders.mock_idp1.title,
     );
   });
 
@@ -73,11 +78,16 @@ describe("POST /api/v2/redirect-to-idp", () => {
     // Quand je clique sur le bouton de connexion
     const { response } = await interaction.continueWithEmail("test@fia3.fr");
     // Alors je suis redirigé vers la page erreur technique
-    assert.ok(response.text.includes('data-testid="error-section"'));
     // Et le titre de la page d'erreur est "Accès indisponible"
-    assert.equal(errorPageTitle(response.text), "Accès indisponible");
     // Et le code d'erreur est "Y020017"
-    assert.equal(errorPageCode(response.text), "Y020017");
+    assert.deepEqual(
+      {
+        code: errorPageCode(response.text),
+        status: response.status,
+        title: errorPageTitle(response.text),
+      },
+      { code: "Y020017", status: 400, title: "Accès indisponible" },
+    );
     // Et je clique sur le bouton Réessayer de vous connecter
     const retryLink = linkHref(response.text, "Réessayer de vous connecter");
     assert.ok(retryLink);
