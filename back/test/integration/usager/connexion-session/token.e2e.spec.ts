@@ -26,4 +26,50 @@ describe("POST /api/v2/token", () => {
     // Et le cookie "pc_session_id" est présent
     assert.ok(cookieValue(bench.agent, "pc_session_id"));
   });
+
+  it("should log SP_REQUESTED_FC_TOKEN while the session is in Redis", async () => {
+    await using bench = await TestingBench.create()
+      .withDevelopmentSeed()
+      .start();
+    const serviceProvider = bench.visitServiceProvider();
+    const interaction = await serviceProvider.clickProConnect();
+    const identityProvider =
+      await interaction.continueWithEmail("test@fia1.fr");
+    const signedIn = await identityProvider.authenticate();
+
+    await serviceProvider.token(signedIn.code);
+
+    assert.ok(bench.lastEvent("SP_REQUESTED_FC_TOKEN"));
+  });
+
+  it("should still answer token and userinfo without logging their events once the session left Redis", async () => {
+    await using bench = await TestingBench.create()
+      .withDevelopmentSeed()
+      .start();
+    const serviceProvider = bench.visitServiceProvider();
+    const interaction = await serviceProvider.clickProConnect();
+    const identityProvider =
+      await interaction.continueWithEmail("test@fia1.fr");
+    const signedIn = await identityProvider.authenticate();
+    const sessionKeys = await bench.redis.keys("FCA-LOW-SESS:*");
+    await bench.redis.del(...sessionKeys);
+
+    const token = await serviceProvider.token(signedIn.code);
+    const userinfo = await serviceProvider.userinfo(token.body.access_token);
+
+    assert.deepEqual(
+      {
+        token: token.status,
+        tokenEvent: bench.lastEvent("SP_REQUESTED_FC_TOKEN"),
+        userinfo: userinfo.status,
+        userinfoEvent: bench.lastEvent("SP_REQUESTED_FC_USERINFO"),
+      },
+      {
+        token: 200,
+        tokenEvent: undefined,
+        userinfo: 200,
+        userinfoEvent: undefined,
+      },
+    );
+  });
 });
