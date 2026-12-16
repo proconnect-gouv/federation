@@ -26,11 +26,11 @@ describe("GET /api/v2/authorize", () => {
     const rieIdpWarning = await internet.get(
       internetIdentityProvider.response.headers.location,
     );
-    // Et que je clique sur le bouton "Vérifier depuis le poste sécurisé"
+    // Et que je clique sur le bouton "Autoriser depuis un poste sécurisé"
     const xdaFlow = await clickButton(
       internet.agent,
       rieIdpWarning,
-      "Vérifier depuis le poste sécurisé",
+      "Autoriser depuis un poste sécurisé",
     );
     // Et que j'utilise le navigateur "RIE"
     // Et que je me connecte au FI RIE avec l'email "xda@fi-rie.fr"
@@ -43,14 +43,14 @@ describe("GET /api/v2/authorize", () => {
     );
     await rie
       .atIdentityProvider(
-        await clickButton(rie.agent, rieIdpContinue, "Continuer"),
+        await clickButton(rie.agent, rieIdpContinue, "Continuer ici"),
       )
       .authenticate();
-    // Et que je clique sur le bouton "Vérifier"
+    // Et que je clique sur le bouton "Autoriser la connexion"
     await clickButton(
       rie.agent,
       await rie.get("/api/v2/cross-device-authentication-requests"),
-      "Vérifier",
+      "Autoriser la connexion",
     );
     // Et que j'utilise le navigateur "internet"
     // Et que j'affiche les emojis de la XDA
@@ -62,20 +62,20 @@ describe("GET /api/v2/authorize", () => {
       path: emojisForm.action,
     });
     // Et que j'utilise le navigateur "RIE"
-    // Et que je clique sur le bouton "Vérifier"
+    // Et que je clique sur le bouton "Autoriser la connexion"
     const review = await clickButton(
       rie.agent,
       await rie.get("/api/v2/cross-device-authentication-requests"),
-      "Vérifier",
+      "Autoriser la connexion",
     );
-    // Et que je clique sur le bouton "Oui"
-    await clickButton(rie.agent, review, "Oui");
+    // Et que je clique sur le bouton "Les émojis correspondent"
+    await clickButton(rie.agent, review, "Les émojis correspondent");
     // Et que j'utilise le navigateur "internet"
-    // Et que je clique sur le bouton "Continuer vers le Fournisseur de Service"
+    // Et que je clique sur le bouton "Continuer"
     const callback = await clickButton(
       internet.agent,
       await internet.get(pagePath(xdaFlow)),
-      "Continuer vers le Fournisseur de Service",
+      "Continuer",
     );
     // Et que je suis connecté au fournisseur de service
     const token = await internet.token(
