@@ -25,7 +25,8 @@
     "libs/**/*.ts",
     "apps/**/*.ts",
     "test/**/*.ts",
-    "testing/**/*.ts"
+    "testing/**/*.ts",
+    "testing/**/*.mts"
   ],
   "exclude": ["node_modules", "dist", "coverage", "scripts"]
 }

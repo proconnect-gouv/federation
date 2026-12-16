@@ -248,34 +248,20 @@ describe("CryptographyService", () => {
       //setup
       const WRONG_CIPHER = Buffer.from("LOWER_THAN_28_BYTES_STRING", "utf8");
 
-      // action
-      try {
-        service["decrypt"](mockEncryptKey, WRONG_CIPHER);
-      } catch (e) {
-        // expect
-        expect(e).toBeInstanceOf(Error);
-        expect(e.message).toBe("Authentication failed !");
-      }
-
-      // expect
-      expect.hasAssertions();
+      // action / expect
+      expect(() => service["decrypt"](mockEncryptKey, WRONG_CIPHER)).toThrow(
+        "Authentication failed !",
+      );
     });
 
     it("should throw an error when given cipher length is equal to cipher head length", () => {
       //setup
-      const WRONG_CIPHER = Buffer.from("------28_BYTES_STRING-------", "utf8");
+      const WRONG_CIPHER = Buffer.from("-----27_BYTES_STRING-------", "utf8");
 
-      // action
-      try {
-        service["decrypt"](mockEncryptKey, WRONG_CIPHER);
-      } catch (e) {
-        // expect
-        expect(e).toBeInstanceOf(Error);
-        expect(e.message).toBe("Authentication failed !");
-      }
-
-      // expect
-      expect.hasAssertions();
+      // action / expect
+      expect(() => service["decrypt"](mockEncryptKey, WRONG_CIPHER)).toThrow(
+        "Authentication failed !",
+      );
     });
 
     it("should create a decipher instance with aes-256-gcm and 16 bytes authTag", () => {
@@ -324,17 +310,10 @@ describe("CryptographyService", () => {
         throw new Error("Christmas is cancelled !");
       });
 
-      // action
-      try {
-        service["decrypt"](mockEncryptKey, mockCipher);
-      } catch (e) {
-        // expect
-        expect(e).toBeInstanceOf(Error);
-        expect(e.message).toBe("Authentication failed !");
-      }
-
-      // expect
-      expect.hasAssertions();
+      // action / expect
+      expect(() => service["decrypt"](mockEncryptKey, mockCipher)).toThrow(
+        "Authentication failed !",
+      );
     });
   });
 

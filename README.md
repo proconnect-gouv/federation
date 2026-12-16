@@ -160,28 +160,27 @@ dks help
 
 These tests are included directly in source code rather than in a dedicated test folder.
 
-### Check coverage
+### Run the tests
 
-ProConnect expects 100% code coverage. You can test the coverage using the following commands.
+`back/` runs its specs with `node --test`:
 
 ```bash
 cd $PC_ROOT/federation/back
-npm test -- --coverage --maxWorkers=50%
-cd $PC_ROOT/federation/admin
 npm test
 ```
 
-If you want to check the coverage for a single file:
+To run a single spec:
 
 ```bash
-npm run test:cov -- --collectCoverageFrom=path/to/file.ts path/to/file.spec.ts
+node -r @swc-node/register -r ./testing/jest-globals.ts --test path/to/file.spec.ts
 ```
 
-### Run the tests without coverage
-
-To execute the unit tests faster, you can run them without coverage.
+### Check coverage
 
 ```bash
+cd $PC_ROOT/federation/back
+npm run test:cov
+cd $PC_ROOT/federation/admin
 npm test
 ```
 

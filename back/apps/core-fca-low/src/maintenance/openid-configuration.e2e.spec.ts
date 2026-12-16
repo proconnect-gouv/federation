@@ -19,5 +19,5 @@ describe("maintenance openid-configuration", () => {
     );
 
     expect(served).toEqual(buildOpenidConfiguration(issuer));
-  }, 30_000);
+  });
 });
