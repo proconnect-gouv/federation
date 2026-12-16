@@ -81,6 +81,51 @@ jobs:
       - name: Test code coverage
         run: npm test -- --coverage --maxWorkers=4
 
+  test_node_back:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: ./back
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          cache: npm
+          cache-dependency-path: ./back/package-lock.json
+          node-version-file: ./back/package.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Pre-fetch MongoDB memory-server binary
+        run: node node_modules/mongodb-memory-server/postinstall.js
+
+      - name: Check every spec in test/jest-only.txt still needs jest
+        run: |
+          stale=$(xargs grep -L 'jest\.mock(' < test/jest-only.txt || true)
+          test -z "$stale" || { echo "Remove from test/jest-only.txt, they run on node --test now:"; echo "$stale"; exit 1; }
+
+      - name: Run every spec not in test/jest-only.txt on node --test
+        run: >-
+          git ls-files '*.spec.ts' | grep -vxFf test/jest-only.txt |
+          xargs node -r ts-node/register/transpile-only -r tsconfig-paths/register -r ./testing/jest-globals.ts --test
+          --test-reporter=spec --test-reporter-destination=stdout
+          --test-reporter=junit --test-reporter-destination=junit.xml
+
+      - name: List the 10 slowest tests
+        if: always()
+        run: |
+          {
+            echo "| Seconds | Test |"
+            echo "| ---: | --- |"
+            sed -nE 's/.*<testcase name="([^"]*)" time="([^"]*)" classname="([^"]*)".*/\2\t\3 › \1/p' junit.xml |
+              sort -gr | head -10 | awk -F'\t' '{ printf "| %.2f | %s |\n", $1, $2 }'
+          } >> "$GITHUB_STEP_SUMMARY"
+
   test_snapshot:
     runs-on: ubuntu-26.04
     defaults:
