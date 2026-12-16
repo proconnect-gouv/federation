@@ -88,13 +88,9 @@ export class SessionBackendStorageService {
     multi.set(key, serialized);
     multi.expire(key, lifetime);
 
-    /**
-     * ioredis uses an old school asynchrone with callback convention,
-     * the promise returns an array where the first element is the error or null on success.
-     */
-    const [error] = await multi.exec();
+    const replies = await multi.exec();
 
-    return !error;
+    return replies.every(([error]) => !error);
   }
 
   /**

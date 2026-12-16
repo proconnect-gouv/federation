@@ -1,7 +1,9 @@
+import { SessionBackendStorageService } from "#libs/session/services/session-backend-storage.service";
 import {
   TestingBench,
   alertMessage,
   dataAttribute,
+  errorPageCode,
   formOf,
   idpAuthorization,
   pagePath,
@@ -156,6 +158,97 @@ describe("POST /api/v2/verify-email", () => {
         error: alertMessage(page.text, "error"),
       },
       { countdownEndDate, error: "Le code rentré est invalide ou expiré." },
+    );
+  });
+
+  it("on vérifie mon e-mail après un login_hint alors que l'envoi de l'e-mail a échoué, puis je rentre un mauvais code", async () => {
+    await using bench = await TestingBench.create()
+      .withDevelopmentSeed()
+      .withFailingMailer()
+      .start();
+    // Etant donné que je navigue sur la page fournisseur de service
+    const serviceProvider = bench.visitServiceProvider({
+      // Et que le fournisseur de service requiert le claim "acr" avec les valeurs "eidas0-mfa eidas1-mfa eidas2 eidas3"
+      claims: {
+        id_token: {
+          acr: {
+            essential: true,
+            values: ["eidas0-mfa", "eidas1-mfa", "eidas2", "eidas3"],
+          },
+        },
+      },
+      // Et que le fournisseur de service envoie le login_hint "pc@fia2.fr"
+      login_hint: "pc@fia2.fr",
+    });
+    // Et que je clique sur le bouton ProConnect
+    const interaction = await serviceProvider.clickProConnect();
+    // Et que je m'authentifie
+    const { response } = await serviceProvider
+      .atIdentityProvider(interaction.response)
+      .authenticate({ acr: "eidas1" });
+    // Et que l'envoi de l'e-mail de vérification échoue
+    assert.equal(pagePath(response), "/api/v2/verify-email");
+    // Et que je rentre le code de confirmation "00000000"
+    const form = formOf(response.text, "Continuer");
+    assert.ok(form);
+    const page = await submitForm({
+      agent: bench.agent,
+      body: { ...form.fields, verify_email_token: "00000000" },
+      path: form.action,
+    });
+    // Alors je vois le message d'erreur "Le code rentré est invalide ou expiré."
+    assert.deepEqual(
+      {
+        alert: alertMessage(page.text, "error"),
+        errorCode: errorPageCode(page.text),
+      },
+      { alert: "Le code rentré est invalide ou expiré.", errorCode: undefined },
+    );
+  });
+
+  it("l'envoi de l'e-mail de vérification échoue alors que la session ne peut pas être sauvegardée", async () => {
+    await using bench = await TestingBench.create()
+      .withDevelopmentSeed()
+      .withFailingMailer()
+      .start();
+    // Etant donné que je navigue sur la page fournisseur de service
+    const serviceProvider = bench.visitServiceProvider({
+      // Et que le fournisseur de service requiert le claim "acr" avec les valeurs "eidas0-mfa eidas1-mfa eidas2 eidas3"
+      claims: {
+        id_token: {
+          acr: {
+            essential: true,
+            values: ["eidas0-mfa", "eidas1-mfa", "eidas2", "eidas3"],
+          },
+        },
+      },
+      // Et que le fournisseur de service envoie le login_hint "pc@fia2.fr"
+      login_hint: "pc@fia2.fr",
+    });
+    // Et que je clique sur le bouton ProConnect
+    const interaction = await serviceProvider.clickProConnect();
+    // Et que Redis refuse d'enregistrer la session dès qu'elle contient un jeton CSRF
+    const backendStorage = bench.app.get(SessionBackendStorageService);
+    const save = backendStorage.save.bind(backendStorage);
+    backendStorage.save = (id, data) =>
+      data.Csrf ? Promise.reject(new Error("EXECABORT")) : save(id, data);
+
+    // Quand je m'authentifie et que l'envoi de l'e-mail de vérification échoue
+    const { response } = await serviceProvider
+      .atIdentityProvider(interaction.response)
+      .authenticate({ acr: "eidas1" });
+
+    // Alors je vois la page de vérification de l'e-mail avec le message d'erreur
+    assert.deepEqual(
+      {
+        alert: alertMessage(response.text, "error"),
+        path: pagePath(response),
+      },
+      {
+        alert:
+          "Une erreur est survenue lors de l’envoi de l’e-mail de vérification. Veuillez réessayer plus tard.",
+        path: "/api/v2/verify-email",
+      },
     );
   });
 

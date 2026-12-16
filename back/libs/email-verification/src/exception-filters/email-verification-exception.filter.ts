@@ -33,10 +33,18 @@ export class EmailVerificationExceptionFilter extends BaseExceptionFilter {
       "spIdentity",
     );
 
-    return this.emailVerification.renderVerificationEmailTemplate(res, {
+    await this.emailVerification.renderVerificationEmailTemplate(res, {
       email,
       errorMessage: exception.userMessage,
       hasSentVerificationEmail: false,
     });
+    try {
+      await this.session.commit();
+    } catch (error) {
+      this.logger.error({
+        code: "email-verification-session-commit-failed",
+        error,
+      });
+    }
   }
 }
