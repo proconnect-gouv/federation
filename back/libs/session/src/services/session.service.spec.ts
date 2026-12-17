@@ -17,8 +17,6 @@ describe("SessionService", () => {
 
   const backendStorageMock = {
     get: jest.fn(),
-    setAlias: jest.fn(),
-    getAlias: jest.fn(),
   };
 
   const lifecycleMock = {
@@ -77,28 +75,14 @@ describe("SessionService", () => {
     });
   });
 
-  describe("getAlias()", () => {
-    it("should call backendStorage.getAlias()", async () => {
-      // Given
-      const key = "key";
-
+  describe("getDataFromBackend()", () => {
+    it("should return the session read by backendStorage.get()", async () => {
       // When
-      await service.getAlias(key);
+      const result = await service.getDataFromBackend(sessionId);
 
       // Then
-      expect(backendStorageMock.getAlias).toHaveBeenCalledTimes(1);
-      expect(backendStorageMock.getAlias).toHaveBeenCalledWith(key);
-    });
-
-    it("should return result of backendStorage.getAlias()", async () => {
-      // Given
-      const key = "key";
-
-      // When
-      const result = await service.getAlias(key);
-
-      // Then
-      expect(result).toBe("mockedReturnValue::getAlias");
+      expect(backendStorageMock.get).toHaveBeenCalledWith(sessionId);
+      expect(result).toBe("mockedReturnValue::get");
     });
   });
 });

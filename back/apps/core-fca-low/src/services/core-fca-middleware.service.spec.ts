@@ -6,7 +6,7 @@ import {
   OidcProviderService,
 } from "#libs/oidc-provider";
 import { ServiceProviderAdapterMongoService } from "#libs/service-provider-adapter-mongo";
-import { SessionService } from "#libs/session";
+import { SessionNotFoundException, SessionService } from "#libs/session";
 import { getLoggerMock } from "#mocks/logger";
 import { getSessionServiceMock } from "#mocks/session";
 import { Test, TestingModule } from "@nestjs/testing";
@@ -16,7 +16,7 @@ describe("CoreFcaMiddlewareService", () => {
   let service: CoreFcaMiddlewareService;
   let mockSessionService: jest.Mocked<SessionService>;
   const mockLoggerService: jest.Mocked<LoggerService> = getLoggerMock();
-  const grantIdentityMock = { save: jest.fn(), find: jest.fn() };
+  const grantIdentityMock = { findFromLoadedGrant: jest.fn() };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -76,27 +76,65 @@ describe("CoreFcaMiddlewareService", () => {
   });
 
   describe("loadSessionInAsyncLocalStorage", () => {
-    const mockCtx = {
-      oidc: {
-        entities: {
-          Account: { accountId: "test-sub" },
-          Grant: { jti: "grant-id" },
-        },
-      },
-    };
+    const mockCtx = { oidc: { entities: { Grant: { jti: "grant-id" } } } };
 
     beforeEach(() => {
-      grantIdentityMock.find.mockReset();
-    });
-
-    it("should rethrow the other errors when loading the session", async () => {
-      grantIdentityMock.find.mockResolvedValueOnce({
+      grantIdentityMock.findFromLoadedGrant.mockReset();
+      grantIdentityMock.findFromLoadedGrant.mockResolvedValue({
         spIdentity: { sub: "test-sub" },
         sessionId: "session-id",
       });
+    });
+
+    it("should load the session of the login that issued the grant", async () => {
+      // When
+      const result = await (service as any).loadSessionInAsyncLocalStorage(
+        mockCtx,
+      );
+
+      // Then
+      expect(grantIdentityMock.findFromLoadedGrant).toHaveBeenCalledWith(
+        mockCtx,
+      );
+      expect(mockSessionService.initCache).toHaveBeenCalledWith("session-id");
+      expect(result).toEqual({ isSessionLoaded: true });
+    });
+
+    it("should not load any session when the grant has no identity", async () => {
+      // Given
+      grantIdentityMock.findFromLoadedGrant.mockResolvedValueOnce(undefined);
+
+      // When
+      const result = await (service as any).loadSessionInAsyncLocalStorage(
+        mockCtx,
+      );
+
+      // Then
+      expect(mockSessionService.initCache).not.toHaveBeenCalled();
+      expect(result).toEqual({ isSessionLoaded: false });
+    });
+
+    it("should report the session as not loaded when it has expired", async () => {
+      // Given
+      mockSessionService.initCache.mockRejectedValueOnce(
+        new SessionNotFoundException(),
+      );
+
+      // When
+      const result = await (service as any).loadSessionInAsyncLocalStorage(
+        mockCtx,
+      );
+
+      // Then
+      expect(result).toEqual({ isSessionLoaded: false });
+    });
+
+    it("should rethrow the other errors when loading the session", async () => {
+      // Given
       const error = new Error("redis unavailable");
       mockSessionService.initCache.mockRejectedValueOnce(error);
 
+      // When / Then
       await expect(
         (service as any).loadSessionInAsyncLocalStorage(mockCtx),
       ).rejects.toBe(error);

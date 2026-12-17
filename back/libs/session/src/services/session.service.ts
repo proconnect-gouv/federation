@@ -5,8 +5,6 @@ import { SessionCookiesService } from "./session-cookies.service";
 import { SessionLifecycleService } from "./session-lifecycle.service";
 import { SessionLocalStorageService } from "./session-local-storage.service";
 
-export type RedisQueryResult = [Error | null, any];
-
 @Injectable()
 export class SessionService {
   constructor(
@@ -74,13 +72,5 @@ export class SessionService {
    */
   getDataFromBackend<T = unknown>(sessionId: string): Promise<T | never> {
     return this.backendStorage.get<T>(sessionId);
-  }
-
-  setAlias(alias: string, sessionId: string): Promise<RedisQueryResult[]> {
-    return this.backendStorage.setAlias(alias, sessionId);
-  }
-
-  getAlias(key: string): Promise<string> {
-    return this.backendStorage.getAlias(key);
   }
 }
