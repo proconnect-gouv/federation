@@ -100,10 +100,11 @@ describe("POST /api/v2/token", () => {
       idpAuthorization(identityProvider.response.headers.location).origin,
       "https://moncomptepro.docker.dev-franceconnect.fr",
     );
+    // Et j'utilise le compte usager avec l'email "minerva@polyfi.fr"
     // Et j'utilise l'identité avec le sub "minerva-mcp-sub"
     // Et je m'authentifie
     const signedIn = await identityProvider.authenticate({
-      account: { sub: "minerva-mcp-sub" },
+      account: { email: "minerva@polyfi.fr", sub: "minerva-mcp-sub" },
     });
     // Et je mémorise le sub envoyé au fournisseur de service
     const token = await serviceProvider.token(signedIn.code);
@@ -129,11 +130,11 @@ describe("POST /api/v2/token", () => {
       idpAuthorization(identityProvider2.response.headers.location).origin,
       "https://fia1-low.docker.dev-franceconnect.fr",
     );
-    // Et j'utilise le compte usager avec l'email "MINERVA@example.com"
+    // Et j'utilise le compte usager avec l'email "MINERVA@polyfi.fr"
     // Et j'utilise l'identité avec le sub "minerva-fia1-sub"
     // Et je m'authentifie
     const signedIn2 = await identityProvider2.authenticate({
-      account: { email: "MINERVA@example.com", sub: "minerva-fia1-sub" },
+      account: { email: "MINERVA@polyfi.fr", sub: "minerva-fia1-sub" },
     });
     // Alors je suis connecté au fournisseur de service
     const token2 = await serviceProvider2.token(signedIn2.code);

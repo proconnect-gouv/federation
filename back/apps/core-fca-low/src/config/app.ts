@@ -35,6 +35,9 @@ const appConfig: AppConfig = {
   maintenanceMode: env.boolean("FEATURE_MAINTENANCE_MODE"),
   maintenanceModeText: env.string("MAINTENANCE_MODE_TEXT"),
   matomoEnabled: env.boolean("FEATURE_MATOMO_ENABLED") ?? true,
+  acceptUnlistedEmailDomains: env.boolean(
+    "FEATURE_ACCEPT_UNLISTED_EMAIL_DOMAINS",
+  ),
   defaultRedirectUri: "https://www.proconnect.gouv.fr",
   supportEmail: "support+federation@proconnect.gouv.fr",
   idpRoutingForcingEmailSuffix: "+proconnect",

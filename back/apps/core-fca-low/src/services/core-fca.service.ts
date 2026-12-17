@@ -112,17 +112,21 @@ export class CoreFcaService {
     }
 
     if (identityProvider.extraAcceptedEmailDomains?.includes(emailDomain)) {
+      this.logger.warn({ code: "extra_accepted_email_domain" });
+
       return;
     }
 
-    // if no idp explicitly handles the domain, the only idp allowed is the default one
-    const { defaultIdpId } = this.config.get<AppConfig>("App");
+    // only the default idp is allowed to serve unlisted email domains
+    const { defaultIdpId, acceptUnlistedEmailDomains } =
+      this.config.get<AppConfig>("App");
     if (defaultIdpId === idpId) {
       return;
     }
 
-    if (!identityProvider.isBlockingForUnlistedEmailDomainsEnabled) {
-      this.logger.warn({ code: "fqdn_mismatch" });
+    // the sandbox environment still lets every idp serve any email domain
+    if (acceptUnlistedEmailDomains) {
+      this.logger.warn({ code: "unlisted_email_domain_accepted_by_flag" });
 
       return;
     }
