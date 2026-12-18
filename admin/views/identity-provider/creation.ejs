@@ -142,28 +142,6 @@
               </div>
             </div>
 
-            <%
-              let isBlockingForUnlistedEmailDomainsEnabledChecked = true
-              if (locals.messages.values && messages.values[0].isBlockingForUnlistedEmailDomainsEnabled !== undefined) {
-                isBlockingForUnlistedEmailDomainsEnabledChecked = messages.values[0].isBlockingForUnlistedEmailDomainsEnabled
-              } else {
-                isBlockingForUnlistedEmailDomainsEnabledChecked = true
-              }
-            %>
-            <div class="mb-3 row">
-              <label class="col-2 col-form-label">Bloquer les domaines email non listés dans les deux listes :</label>
-              <div class="mb-3 col-4 d-flex align-items-end">
-                <div class="form-check form-check-inline">
-                    <input type="radio" class="form-check-input is-valid" id="enableBlocking" name="isBlockingForUnlistedEmailDomainsEnabled" value="true" required <%= isBlockingForUnlistedEmailDomainsEnabledChecked ? 'checked' : '' %>>
-                    <label class="form-check-label" for="enableBlocking">oui</label>
-                </div>
-                <div class="form-check form-check-inline">
-                    <input type="radio" class="form-check-input is-valid" id="disableBlocking" name="isBlockingForUnlistedEmailDomainsEnabled" value="false" required <%= isBlockingForUnlistedEmailDomainsEnabledChecked ? '' : 'checked' %>>
-                    <label class="form-check-label" for="disableBlocking">non</label>
-                </div>
-              </div>
-            </div>
-
             <div class="mb-3 row">
               <label class="col-2 col-form-label" for="issuer"> Issuer URL * : </label>
               <div class="col-10">
