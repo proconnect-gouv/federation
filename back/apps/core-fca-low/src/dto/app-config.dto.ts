@@ -22,13 +22,6 @@ export class AppConfig extends AppGenericConfig {
   @IsString()
   readonly defaultIdpId: string;
 
-  // IdPs that are copies of the default IdP (same issuer, same subs) with
-  // another configuration, e.g. not MFA compliant. Their logins are stored
-  // in accounts under the default IdP's uid, so the user keeps one sub.
-  @IsArray()
-  @IsString({ each: true })
-  readonly defaultIdpAliasIds: string[];
-
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => SpAuthorizedAttachedEmailDomainsConfig)
