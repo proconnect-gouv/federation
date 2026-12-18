@@ -1,3 +1,4 @@
+import { toCsvLine } from "../lib/csv.ts";
 import { hashWithSalt } from "../lib/hash.ts";
 
 /**
@@ -109,15 +110,6 @@ export function convertLogEntry(
     spRoles,
     time: formatUtc(jqToNumber(alt(log["time"], 0)) / 1000),
   };
-}
-
-/** Python's csv.QUOTE_MINIMAL with the default dialect. */
-function quoteMinimal(field: string): string {
-  return /[",\r\n]/.test(field) ? `"${field.replaceAll('"', '""')}"` : field;
-}
-
-export function toCsvLine(cells: readonly string[]): string {
-  return `${cells.map(quoteMinimal).join(",")}\r\n`;
 }
 
 export function toAnonymizedCsvLine(
