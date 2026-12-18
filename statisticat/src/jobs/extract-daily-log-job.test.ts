@@ -87,7 +87,9 @@ describe("extractDailyLog", () => {
       s3Client: new S3Client({ region: "eu-west-1" }),
     });
 
-    assert.deepEqual(calls[0], [
+    assert.equal(calls[0]![0], "instant-query");
+    assert.ok(calls[0]!.includes("--now=2023-11-15T00:00:00Z"));
+    assert.deepEqual(calls[1], [
       "--output=raw",
       "--addr=http://loki-gateway.loki.svc.cluster.local",
       "query",
@@ -101,8 +103,6 @@ describe("extractDailyLog", () => {
       "--parallel-duration=1m",
       "--parallel-max-workers=2",
     ]);
-    assert.equal(calls[1]![0], "instant-query");
-    assert.ok(calls[1]!.includes("--now=2023-11-15T00:00:00Z"));
 
     const puts = s3Mock.commandCalls(PutObjectCommand);
     assert.equal(puts.length, 1);
@@ -174,7 +174,7 @@ describe("extractDailyLog", () => {
       now: () => new Date("2023-11-15T02:00:00Z"),
     });
 
-    assert.ok(calls[0]!.includes("--from=2023-11-14T00:00:00Z"));
+    assert.ok(calls[1]!.includes("--from=2023-11-14T00:00:00Z"));
   });
 
   it("fails without uploading when Loki returns fewer logs than expected", async () => {
@@ -185,7 +185,7 @@ describe("extractDailyLog", () => {
         runLogcli: runner,
         s3Client: new S3Client({ region: "eu-west-1" }),
       }),
-      /Count mismatch! Expected 7, got 6/,
+      /Count mismatch! Loki counts 7 logs, the CSV has 6 rows/,
     );
     assert.equal(s3Mock.commandCalls(PutObjectCommand).length, 0);
     assert.deepEqual(await readdir(workDir), [], "temporary files removed");
@@ -211,7 +211,7 @@ describe("extractDailyLog", () => {
         runLogcli: runner,
         s3Client: new S3Client({ region: "eu-west-1" }),
       }),
-      /Count mismatch! Expected 5, got 6/,
+      /Count mismatch! Loki counts 5 logs, the CSV has 6 rows/,
     );
   });
 
