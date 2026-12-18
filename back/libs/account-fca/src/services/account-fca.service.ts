@@ -64,7 +64,19 @@ export class AccountFcaService {
     );
   }
 
-  async getOrCreateAccount(idpUid: string, idpSub: string, idpMail: string) {
+  async getOrCreateAccount(
+    loginIdpUid: string,
+    idpSub: string,
+    idpMail: string,
+  ) {
+    // A copy of the default IdP shares its issuer and its subs: storing its
+    // logins under the default IdP's uid keeps the user's sub, and lets the
+    // reconciliation by email find it when the user moves to another IdP.
+    const { defaultIdpId, defaultIdpAliasIds } =
+      this.config.get<AppConfig>("App");
+    const idpUid = defaultIdpAliasIds.includes(loginIdpUid)
+      ? defaultIdpId
+      : loginIdpUid;
     const idpAgentKeys = { idpUid, idpSub };
     const idpFullKeys = { idpUid, idpSub, idpMail };
 

@@ -16,6 +16,7 @@ const appConfig: AppConfig = {
   },
   fqdn: process.env.FQDN,
   defaultIdpId: env.string("DEFAULT_IDP_UID"),
+  defaultIdpAliasIds: env.stringArray("DEFAULT_IDP_ALIAS_UIDS"),
   spAuthorizedAttachedEmailDomainsConfigs: env.json(
     "SP_AUTHORIZED_ATTACHED_EMAIL_DOMAINS_CONFIGS",
   ),
