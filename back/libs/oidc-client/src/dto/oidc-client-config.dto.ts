@@ -1,22 +1,10 @@
-import {
-  IsBoolean,
-  IsNumber,
-  IsObject,
-  IsOptional,
-  Matches,
-} from "class-validator";
-
-import { JSONWebKeySet } from "jose";
+import { IsBoolean, IsNumber, Matches } from "class-validator";
 
 const URL_REGEX = /^https?:\/\/[^/].+$/;
 
 export class OidcClientConfig {
   @IsNumber()
   readonly timeout: number;
-
-  @IsOptional()
-  @IsObject()
-  readonly jwks?: JSONWebKeySet;
 
   @Matches(URL_REGEX)
   readonly redirectUri: string;
