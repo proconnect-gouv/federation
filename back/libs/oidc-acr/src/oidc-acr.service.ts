@@ -66,7 +66,13 @@ export class OidcAcrService {
       return supportedIdpAcr;
     }
 
-    if (idpAmr?.includes("mail") || !isEmailVerifiedByPcf) {
+    // TEMPORARY: the "mail" amr check is disabled while a copy of the default
+    // IdP, not MFA compliant, serves a partner's email domain: ProConnect
+    // Identité may log these users in with an email link (amr "mail"), and
+    // the federation must still let them reach "-mfa" with its email OTP.
+    // Restore it when the partner's users move to their own IdP.
+    // if (idpAmr?.includes("mail") || !isEmailVerifiedByPcf) {
+    if (!isEmailVerifiedByPcf) {
       return undefined;
     }
 
@@ -116,9 +122,11 @@ export class OidcAcrService {
     isOtpEmailEnabled: boolean;
   }) {
     const spEssentialAcrValues = spEssentialAcr?.split(" ") || [];
-    if (idpAmr?.includes("mail")) {
-      return false;
-    }
+    // TEMPORARY: disabled for the partner's copy of the default IdP, see
+    // getInteractionAcr. Restore it when they move to their own IdP.
+    // if (idpAmr?.includes("mail")) {
+    //   return false;
+    // }
     if (!isOtpEmailEnabled) {
       return false;
     }

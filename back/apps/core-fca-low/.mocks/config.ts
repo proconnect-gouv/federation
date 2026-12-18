@@ -62,6 +62,7 @@ const TEST_CONFIG: CoreFcaConfig = {
     displayTestEnvWarning: false,
     displayMaintenanceNotice: false,
     rieIpRanges: [],
+    defaultIdpAliasIds: [],
   },
   ApiEntreprise: {
     token: "CeciEstUnTokenDeTest",
