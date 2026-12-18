@@ -46,6 +46,7 @@ export class CrossDeviceAuthenticationService {
     spName: string;
     email: string;
     interactionId: string;
+    essentialAcrs?: string;
   }): Promise<{ _id: Types.ObjectId }> {
     const latestRecentRequest = await this.findLatestNotReviewedRequest(params);
     if (latestRecentRequest) {
@@ -298,6 +299,7 @@ export class CrossDeviceAuthenticationService {
     spName: string;
     email: string;
     interactionId: string;
+    essentialAcrs?: string;
   }) {
     const location = await this.getFormattedLocation(params.ip);
 
@@ -314,6 +316,7 @@ export class CrossDeviceAuthenticationService {
 
     const hasEmailBeenSentSuccessfully = await this.sendVerificationMail(
       params.email,
+      params.essentialAcrs,
     );
     await this.model.updateOne({ _id }, { hasEmailBeenSentSuccessfully });
 
@@ -335,16 +338,16 @@ export class CrossDeviceAuthenticationService {
     return formatLocation(result);
   }
 
-  private async sendVerificationMail(email: string): Promise<boolean> {
-    const { xdaLink } = this.config.get<CrossDeviceAuthenticationConfig>(
-      "CrossDeviceAuthentication",
-    );
+  private async sendVerificationMail(
+    email: string,
+    essentialAcrs: string | undefined,
+  ): Promise<boolean> {
     try {
       await this.mailer.sendMail({
         to: email,
         subject: "Connexion via un appareil vérifié",
         htmlContent: AuthorizeDeviceXdaLink({
-          xda_link: xdaLink,
+          xda_link: this.buildXdaLink(email, essentialAcrs),
         }).toString(),
       });
       return true;
@@ -352,6 +355,20 @@ export class CrossDeviceAuthenticationService {
       this.logger.error({ code: "xda-send-verification-mail-failed", error });
       return false;
     }
+  }
+
+  // The service provider behind the link passes these on to ProConnect, so
+  // that the reviewer logs in with the same email and the same essential acrs
+  private buildXdaLink(email: string, essentialAcrs: string | undefined) {
+    const { xdaLink } = this.config.get<CrossDeviceAuthenticationConfig>(
+      "CrossDeviceAuthentication",
+    );
+    const url = new URL(xdaLink);
+    url.searchParams.set("email", email);
+    if (essentialAcrs) {
+      url.searchParams.set("essential_acrs", essentialAcrs);
+    }
+    return url.toString();
   }
 
   private getNotExpiredFilter() {

@@ -83,6 +83,7 @@ describe("CrossDeviceAuthenticationController", () => {
       get: jest.fn().mockReturnValue({
         spId: "sp-id",
         spName: "My SP",
+        spEssentialAcr: "eidas2 eidas3",
         idpLoginHint: "user@example.com",
         interactionId: "interaction-id",
       }),
@@ -114,6 +115,7 @@ describe("CrossDeviceAuthenticationController", () => {
         spName: "My SP",
         email: "user@example.com",
         interactionId: "interaction-id",
+        essentialAcrs: "eidas2 eidas3",
       });
       expect(res.redirect).toHaveBeenCalledWith(
         "/api/v2/cross-device-authentication-flow/request-id",

@@ -1,6 +1,6 @@
 import bodyParser from "body-parser";
 import express from "express";
-import type { RequestHandler } from "express";
+import type { Request, RequestHandler, Response } from "express";
 import session from "express-session";
 import { chain, isObject } from "lodash-es";
 import { z } from "zod";
@@ -139,7 +139,7 @@ export function createApp(config: EnvConfig) {
 
   const getAuthorizationControllerFactory = (
     extraParams: Record<string, unknown> = {},
-  ): RequestHandler => {
+  ): ((req: Request, res: Response) => Promise<void>) => {
     return async (req, res) => {
       const providerConfig = await getProviderConfig();
       const nonce = client.randomNonce();
@@ -163,7 +163,7 @@ export function createApp(config: EnvConfig) {
   };
 
   app.post("/login", getAuthorizationControllerFactory());
-  app.post("/login-pkce", async (req, res, next) => {
+  app.post("/login-pkce", async (req, res) => {
     const extraParams: Record<string, unknown> = {};
 
     const code_verifier = client.randomPKCECodeVerifier();
@@ -173,18 +173,18 @@ export function createApp(config: EnvConfig) {
     extraParams.code_challenge = code_challenge;
     extraParams.code_challenge_method = "S256";
 
-    return getAuthorizationControllerFactory(extraParams)(req, res, next);
+    return getAuthorizationControllerFactory(extraParams)(req, res);
   });
 
   app.post(
     "/custom-connection",
     bodyParser.urlencoded({ extended: false }),
-    (req, res, next) => {
+    (req, res) => {
       const customParams = JSON.parse(
         req.body["custom-params"] as string,
       ) as Record<string, unknown>;
 
-      return getAuthorizationControllerFactory(customParams)(req, res, next);
+      return getAuthorizationControllerFactory(customParams)(req, res);
     },
   );
 
@@ -315,12 +315,29 @@ export function createApp(config: EnvConfig) {
     }),
   );
 
-  app.get(
-    "/xda",
-    getAuthorizationControllerFactory({
+  // The XDA verification email links here with the email it was sent to and
+  // the essential acrs (separated by spaces) of the service provider that
+  // initiated the XDA, passed on as is to ProConnect
+  app.get("/xda", (req, res) => {
+    const { email, essential_acrs } = req.query;
+    const essentialAcrs =
+      typeof essential_acrs === "string"
+        ? essential_acrs.split(" ").filter(Boolean)
+        : [];
+
+    return getAuthorizationControllerFactory({
       redirect_uri: `${HOST}${XDA_REQUESTS_CALLBACK_URL}`,
-    }),
-  );
+      ...(typeof email === "string" && email && { login_hint: email }),
+      ...(essentialAcrs.length > 0 && {
+        claims: {
+          id_token: {
+            amr: null,
+            acr: { essential: true, values: essentialAcrs },
+          },
+        },
+      }),
+    })(req, res);
+  });
   app.get(
     XDA_REQUESTS_CALLBACK_URL,
     getCallbackControllerFactory(config.OidcClient_XDA_REQUESTS_URL),

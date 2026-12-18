@@ -55,7 +55,8 @@ export class CrossDeviceAuthenticationController {
     @UserSessionDecorator(AfterRedirectToRieWarningSessionDto)
     userSession: ISessionService<AfterRedirectToRieWarningSessionDto>,
   ): Promise<void> {
-    const { spId, spName, idpLoginHint, interactionId } = userSession.get();
+    const { spId, spName, spEssentialAcr, idpLoginHint, interactionId } =
+      userSession.get();
     await this.ensureXdaIsEnabled(spId, spName);
 
     const { _id: requestId } =
@@ -65,6 +66,7 @@ export class CrossDeviceAuthenticationController {
         spName,
         email: idpLoginHint,
         interactionId,
+        essentialAcrs: spEssentialAcr,
       });
 
     res.redirect(
