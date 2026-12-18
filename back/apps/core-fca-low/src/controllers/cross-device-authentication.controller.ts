@@ -58,7 +58,7 @@ export class CrossDeviceAuthenticationController {
     const { spId, spName, idpLoginHint, interactionId } = userSession.get();
     await this.ensureXdaIsEnabled(spId, spName);
 
-    const { _id: requestId } =
+    const { id: requestId } =
       await this.crossDeviceAuthenticationService.findOrCreateRequest({
         ip: req.ip,
         userAgent: req.headers["user-agent"] || "",
@@ -68,10 +68,7 @@ export class CrossDeviceAuthenticationController {
       });
 
     res.redirect(
-      this.getRequestUrl(
-        Routes.CROSS_DEVICE_AUTHENTICATION_FLOW,
-        requestId.toString(),
-      ),
+      this.getRequestUrl(Routes.CROSS_DEVICE_AUTHENTICATION_FLOW, requestId),
     );
   }
 

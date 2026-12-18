@@ -4,15 +4,13 @@ import { LoggerService, TrackedEvent } from "#libs/logger";
 import { MailerService } from "#libs/mailer";
 import { RateLimiterKeyPrefix, RateLimiterService } from "#libs/rate-limiter";
 import { Injectable } from "@nestjs/common";
-import { InjectModel } from "@nestjs/mongoose";
 import { AuthorizeDeviceXdaLink } from "@proconnect-gouv/proconnect.email";
 import { randomInt } from "crypto";
-import { isValidObjectId, Model, Types } from "mongoose";
 import { CrossDeviceAuthenticationConfig, Emoji } from "./dto";
-import { NOT_REVIEWED_STATUSES, RequestStatus } from "./enums";
+import { RequestStatus } from "./enums";
 import { XdaTooManyRequests } from "./exceptions";
 import { formatLocation, formatUserAgent } from "./helpers";
-import { CrossDeviceAuthenticationRequest } from "./schemas";
+import { CrossDeviceAuthenticationRequestRepository } from "./repositories";
 
 const TRACKED_EVENTS: Record<RequestStatus, TrackedEvent> = {
   [RequestStatus.CREATED]: TrackedEvent.FC_CROSS_DEVICE_AUTHENTICATION_CREATED,
@@ -31,8 +29,7 @@ const TRACKED_EVENTS: Record<RequestStatus, TrackedEvent> = {
 @Injectable()
 export class CrossDeviceAuthenticationService {
   constructor(
-    @InjectModel("CrossDeviceAuthenticationRequest")
-    private model: Model<CrossDeviceAuthenticationRequest>,
+    private readonly repository: CrossDeviceAuthenticationRequestRepository,
     private readonly config: ConfigService,
     private readonly logger: LoggerService,
     private readonly mailer: MailerService,
@@ -46,21 +43,23 @@ export class CrossDeviceAuthenticationService {
     spName: string;
     email: string;
     interactionId: string;
-  }): Promise<{ _id: Types.ObjectId }> {
-    const latestRecentRequest = await this.findLatestNotReviewedRequest(params);
-    if (latestRecentRequest) {
-      return { _id: latestRecentRequest._id };
+  }): Promise<{ id: string }> {
+    const latestRecentRequestId = await this.repository.findLatestNotReviewed({
+      spName: params.spName,
+      email: params.email.toLowerCase(),
+      interactionId: params.interactionId,
+    });
+    if (latestRecentRequestId) {
+      return { id: latestRecentRequestId };
     }
     await this.consumeRateLimits(params.email);
     return this.createRequest(params);
   }
 
   async getNotReviewedRequests(email: string) {
-    const result = await this.model.find({
-      status: { $in: NOT_REVIEWED_STATUSES },
-      email: email.toLowerCase(),
-      ...this.getNotExpiredFilter(),
-    });
+    const result = await this.repository.findNotReviewedByEmail(
+      email.toLowerCase(),
+    );
     return result.map(({ id, spName, userAgent, location, createdAt }) => ({
       id,
       spName,
@@ -74,15 +73,11 @@ export class CrossDeviceAuthenticationService {
     requestId: string;
     interactionId: string;
   }) {
-    if (!isValidObjectId(params.requestId) || !params.interactionId) {
+    if (!params.interactionId) {
       return null;
     }
-    const request = await this.model.findOne({
-      _id: params.requestId,
-      interactionId: params.interactionId,
-      ...this.getNotExpiredFilter(),
-    });
-    if (!request) {
+    const request = await this.repository.findById(params.requestId);
+    if (!request || request.interactionId !== params.interactionId) {
       return null;
     }
     return {
@@ -94,15 +89,8 @@ export class CrossDeviceAuthenticationService {
   }
 
   async getRequestForReviewer(params: { requestId: string; email: string }) {
-    if (!isValidObjectId(params.requestId)) {
-      return null;
-    }
-    const request = await this.model.findOne({
-      _id: params.requestId,
-      email: params.email.toLowerCase(),
-      ...this.getNotExpiredFilter(),
-    });
-    if (!request) {
+    const request = await this.repository.findById(params.requestId);
+    if (!request || request.email !== params.email.toLowerCase()) {
       return null;
     }
     return { status: request.status };
@@ -112,37 +100,11 @@ export class CrossDeviceAuthenticationService {
     requestId: string;
     email: string;
   }) {
-    if (!isValidObjectId(params.requestId)) {
-      return null;
-    }
-    const now = new Date();
     // The request as it was before the update
-    const request = await this.model.findOneAndUpdate(
-      {
-        _id: params.requestId,
-        status: { $in: NOT_REVIEWED_STATUSES },
-        email: params.email.toLowerCase(),
-        ...this.getNotExpiredFilter(),
-      },
-      [
-        {
-          $set: {
-            // Reviewing again once the emojis are displayed keeps that status
-            status: {
-              $cond: [
-                { $eq: ["$status", RequestStatus.EMOJIS_DISPLAYED] },
-                "$status",
-                RequestStatus.VERIFICATION_STARTED,
-              ],
-            },
-            updatedAt: now,
-            // Keeps the first value, so that reviewing again does not extend the request
-            startedAt: { $ifNull: ["$startedAt", now] },
-          },
-        },
-      ],
-      { updatePipeline: true },
-    );
+    const request = await this.repository.startVerification({
+      id: params.requestId,
+      email: params.email.toLowerCase(),
+    });
     if (!request) {
       return null;
     }
@@ -161,19 +123,14 @@ export class CrossDeviceAuthenticationService {
     requestId: string;
     interactionId: string;
   }): Promise<void> {
-    if (!isValidObjectId(params.requestId) || !params.interactionId) {
+    if (!params.interactionId) {
       return;
     }
-    const request = await this.model.findOneAndUpdate(
-      {
-        _id: params.requestId,
-        status: RequestStatus.VERIFICATION_STARTED,
-        interactionId: params.interactionId,
-        ...this.getNotExpiredFilter(),
-      },
-      { status: RequestStatus.EMOJIS_DISPLAYED, updatedAt: new Date() },
-    );
-    if (request) {
+    const isUpdated = await this.repository.markEmojisDisplayed({
+      id: params.requestId,
+      interactionId: params.interactionId,
+    });
+    if (isUpdated) {
       this.trackStatus(params.requestId, RequestStatus.EMOJIS_DISPLAYED);
     }
   }
@@ -184,26 +141,16 @@ export class CrossDeviceAuthenticationService {
     status: RequestStatus.APPROVED | RequestStatus.REJECTED;
     reviewerSessionId: string;
   }): Promise<boolean> {
-    if (!isValidObjectId(params.requestId)) {
-      return false;
-    }
-    const request = await this.model.findOneAndUpdate(
-      {
-        _id: params.requestId,
-        status: RequestStatus.EMOJIS_DISPLAYED,
-        email: params.email.toLowerCase(),
-        ...this.getNotExpiredFilter(),
-      },
-      {
-        status: params.status,
-        updatedAt: new Date(),
-        // Only an approved request needs the session of its reviewer
-        ...(params.status === RequestStatus.APPROVED && {
-          reviewerSessionId: params.reviewerSessionId,
-        }),
-      },
-    );
-    if (!request) {
+    const isUpdated = await this.repository.review({
+      id: params.requestId,
+      email: params.email.toLowerCase(),
+      status: params.status,
+      // Only an approved request needs the session of its reviewer
+      ...(params.status === RequestStatus.APPROVED && {
+        reviewerSessionId: params.reviewerSessionId,
+      }),
+    });
+    if (!isUpdated) {
       return false;
     }
     this.trackStatus(params.requestId, params.status);
@@ -215,47 +162,19 @@ export class CrossDeviceAuthenticationService {
     requestId: string;
     interactionId: string;
   }): Promise<{ reviewerSessionId: string | null } | null> {
-    if (!isValidObjectId(params.requestId) || !params.interactionId) {
+    if (!params.interactionId) {
       return null;
     }
-    // The request as it was before the update, with the session id that the
-    // update removes: it can only be used once
-    const request = await this.model.findOneAndUpdate(
-      {
-        _id: params.requestId,
-        status: RequestStatus.APPROVED,
-        interactionId: params.interactionId,
-        ...this.getNotExpiredFilter(),
-      },
-      {
-        $set: { status: RequestStatus.CONSUMED, updatedAt: new Date() },
-        $unset: { reviewerSessionId: "" },
-      },
-    );
+    const request = await this.repository.consume({
+      id: params.requestId,
+      interactionId: params.interactionId,
+    });
     if (!request) {
       return null;
     }
     this.trackStatus(params.requestId, RequestStatus.CONSUMED);
 
     return { reviewerSessionId: request.reviewerSessionId ?? null };
-  }
-
-  private async findLatestNotReviewedRequest(params: {
-    spName: string;
-    email: string;
-    interactionId: string;
-  }) {
-    return this.model.findOne(
-      {
-        status: { $in: NOT_REVIEWED_STATUSES },
-        spName: params.spName,
-        email: params.email.toLowerCase(),
-        interactionId: params.interactionId,
-        ...this.getNotExpiredFilter(),
-      },
-      { _id: true },
-      { sort: { createdAt: -1 } },
-    );
   }
 
   private async consumeRateLimits(email: string): Promise<void> {
@@ -301,8 +220,7 @@ export class CrossDeviceAuthenticationService {
   }) {
     const location = await this.getFormattedLocation(params.ip);
 
-    const { _id } = await this.model.insertOne({
-      status: RequestStatus.CREATED,
+    const id = await this.repository.create({
       emojis: this.generateEmojis(),
       userAgent: params.userAgent,
       spName: params.spName,
@@ -310,14 +228,17 @@ export class CrossDeviceAuthenticationService {
       interactionId: params.interactionId,
       location,
     });
-    this.trackStatus(_id.toString(), RequestStatus.CREATED);
+    this.trackStatus(id, RequestStatus.CREATED);
 
     const hasEmailBeenSentSuccessfully = await this.sendVerificationMail(
       params.email,
     );
-    await this.model.updateOne({ _id }, { hasEmailBeenSentSuccessfully });
+    await this.repository.setHasEmailBeenSentSuccessfully(
+      id,
+      hasEmailBeenSentSuccessfully,
+    );
 
-    return { _id };
+    return { id };
   }
 
   private async getFormattedLocation(
@@ -352,32 +273,6 @@ export class CrossDeviceAuthenticationService {
       this.logger.error({ code: "xda-send-verification-mail-failed", error });
       return false;
     }
-  }
-
-  private getNotExpiredFilter() {
-    const {
-      requestExpirationDurationInMs,
-      maxDelayBetweenRequestCreationAndVerificationStartInMs,
-    } = this.config.get<CrossDeviceAuthenticationConfig>(
-      "CrossDeviceAuthentication",
-    );
-    const now = Date.now();
-    return {
-      $or: [
-        {
-          status: RequestStatus.CREATED,
-          createdAt: {
-            $gt: new Date(
-              now - maxDelayBetweenRequestCreationAndVerificationStartInMs,
-            ),
-          },
-        },
-        {
-          status: { $ne: RequestStatus.CREATED },
-          startedAt: { $gt: new Date(now - requestExpirationDurationInMs) },
-        },
-      ],
-    };
   }
 
   private trackStatus(requestId: string, status: RequestStatus): void {

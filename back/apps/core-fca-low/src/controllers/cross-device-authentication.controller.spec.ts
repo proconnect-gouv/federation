@@ -92,7 +92,7 @@ describe("CrossDeviceAuthenticationController", () => {
       serviceProviderMock.getById.mockResolvedValue({ isXdaEnabled: true });
       crossDeviceAuthenticationServiceMock.findOrCreateRequest.mockResolvedValue(
         {
-          _id: "request-id",
+          id: "request-id",
           emojis: ["😀", "😎", "🤖", "👾"],
         },
       );

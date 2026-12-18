@@ -2,25 +2,23 @@ import { IpGeolocationModule } from "#libs/ip-geolocation";
 import { LoggerModule } from "#libs/logger";
 import { MailerModule } from "#libs/mailer";
 import { RateLimiterModule } from "#libs/rate-limiter";
+import { RedisModule } from "#libs/redis";
 import { Module } from "@nestjs/common";
-import { MongooseModule } from "@nestjs/mongoose";
 import { CrossDeviceAuthenticationService } from "./cross-device-authentication.service";
-import { CrossDeviceAuthenticationRequestSchema } from "./schemas";
+import { CrossDeviceAuthenticationRequestRepository } from "./repositories";
 
 @Module({
   imports: [
     IpGeolocationModule,
     LoggerModule,
     MailerModule.forRoot(),
-    MongooseModule.forFeature([
-      {
-        name: "CrossDeviceAuthenticationRequest",
-        schema: CrossDeviceAuthenticationRequestSchema,
-      },
-    ]),
     RateLimiterModule,
+    RedisModule,
   ],
-  providers: [CrossDeviceAuthenticationService],
+  providers: [
+    CrossDeviceAuthenticationRequestRepository,
+    CrossDeviceAuthenticationService,
+  ],
   exports: [CrossDeviceAuthenticationService],
 })
 export class CrossDeviceAuthenticationModule {}

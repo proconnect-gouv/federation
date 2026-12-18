@@ -45,7 +45,7 @@ describe("GET /api/v2/cross-device-authentication-requests", () => {
     assert.equal(page2.status, 200);
     assert.match(
       pagePath(page2),
-      /^\/api\/v2\/cross-device-authentication-flow\/[0-9a-f]{24}$/,
+      /^\/api\/v2\/cross-device-authentication-flow\/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
     );
     // Et que j'utilise le navigateur "RIE"
     const rieBrowser = bench.newAgent();
