@@ -58,15 +58,6 @@ function isoSeconds(ts: number): string {
   return `${new Date(ts).toISOString().slice(0, 19)}Z`;
 }
 
-/** Same as `wc -l`: counts newline characters. */
-async function countLines(file: string): Promise<number> {
-  let count = 0;
-  for await (const chunk of createReadStream(file)) {
-    for (const byte of chunk as Buffer) if (byte === 0x0a) count++;
-  }
-  return count;
-}
-
 /**
  * Yields the lines of `file`, split on "\n" only, like `wc -l` and jq.
  *
@@ -159,6 +150,15 @@ function logCsvSummary(key: string, size: number, summary: CsvSummary): void {
   for (const sample of summary.samples) console.log(`    ${sample}`);
 }
 
+/**
+ * Compares the number of logs Loki counts for the day with the number of CSV
+ * rows written.
+ *
+ * Both come from Loki, but not the same way: the count is aggregated by Loki
+ * itself (`count_over_time`), while the rows come from the logs logcli
+ * extracted in many small batches. A mismatch means logs were lost or
+ * duplicated between Loki and the CSV.
+ */
 function checkCount(
   expected: number,
   actual: number,
@@ -177,13 +177,13 @@ function checkCount(
 
   if (diff > allowed) {
     throw new Error(
-      `Count mismatch! Expected ${expected}, got ${actual} (diff=${diff}, allowed=${allowed}, tolerance=${tolerancePermille}‰)`,
+      `Count mismatch! Loki counts ${expected} logs, the CSV has ${actual} rows (diff=${diff}, allowed=${allowed}, tolerance=${tolerancePermille}‰)`,
     );
   }
   console.log(
     diff === 0
-      ? "✅ Count verification passed (exact match)"
-      : `⚠️ Count verification passed with tolerance (diff=${diff}, allowed=${allowed}, tolerance=${tolerancePermille}‰)`,
+      ? `✅ CSV rows match the Loki count (${actual})`
+      : `⚠️ CSV rows within tolerance of the Loki count: ${actual} / ${expected} (diff=${diff}, allowed=${allowed}, tolerance=${tolerancePermille}‰)`,
   );
 }
 
@@ -233,9 +233,7 @@ async function processDay(
     .replaceAll("-", "");
 
   console.log("");
-  console.log("=========================================");
-  console.log(`📅 Processing day: ${day}`);
-  console.log("=========================================");
+  console.log(`📅 ${day} (${from} → ${to})`);
 
   const logsFile = join(config.workDir, `loki-daily-logs-${nextDay}.json`);
   const countFile = join(config.workDir, `loki-count-${nextDay}.json`);
@@ -243,8 +241,12 @@ async function processDay(
   const csvFile = join(config.workDir, csvFileName);
 
   try {
-    // Step 1: extract the logs from Loki with logcli
-    console.log(`Querying Loki for logs between ${from} and ${to}`);
+    // Step 1: count the logs of the day in Loki, to check the extraction
+    const expected = await readExpectedCount(deps.runLogcli, to, countFile);
+    console.log(`Loki counts ${expected} logs for the day`);
+
+    // Step 2: extract the logs from Loki with logcli
+    console.log("Extracting the logs from Loki...");
     await deps.runLogcli(
       [
         "--output=raw",
@@ -263,27 +265,19 @@ async function processDay(
       logsFile,
     );
 
-    const actual = await countLines(logsFile);
-    console.log(`Loki logs count: ${actual}`);
-
-    console.log("Verifying count with Loki instant-query:");
-    const expected = await readExpectedCount(deps.runLogcli, to, countFile);
-    console.log(`Expected count from Loki: ${expected}`);
-    checkCount(expected, actual, config.countTolerancePermille);
-
-    // Step 2: convert the logs into an anonymized CSV
-    console.log(`Converting logs to CSV format in the file ${csvFile}`);
+    // Step 3: convert the logs into an anonymized CSV, then check its rows
     const summary = await writeCsv(logsFile, csvFile, config);
     await rm(logsFile, { force: true });
+    console.log(`Wrote ${summary.rows} CSV rows to ${csvFile}`);
+    checkCount(expected, summary.rows, config.countTolerancePermille);
     if (summary.rows === 0) {
       console.log(`⚠️ WARNING: No log to export for ${day}, skipping`);
       return;
     }
-    console.log(`CSV lines count: ${summary.rows + 1}`);
     const size = (await stat(csvFile)).size;
     logCsvSummary(csvFileName, size, summary);
 
-    // Step 3: publish the CSV on the private S3
+    // Step 4: publish the CSV on the private S3
     console.log(`Sending ${csvFileName} to S3 bucket ${config.bucketName}`);
     await new Upload({
       client: deps.s3Client,
@@ -335,7 +329,5 @@ export default async function extractDailyLog(
   }
 
   console.log("");
-  console.log("=========================================");
   console.log("✅ All days processed successfully");
-  console.log("=========================================");
 }
