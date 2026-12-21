@@ -140,6 +140,42 @@ describe("GristPublisherService", () => {
       expect(upsertBody.records[0].fields.UID).toBe("new-idp");
     });
 
+    it("should bound every Grist request with a timeout", async () => {
+      (configService.get as jest.Mock).mockReturnValue({
+        ...baseMockGristConfig,
+        gristIdentityProvidersTableId: "identity-providers-table",
+        gristNetworkName: "test-network",
+        gristEnvironmentName: "test-env",
+      });
+      (global.fetch as jest.Mock).mockResolvedValueOnce({
+        ok: true,
+        json: jest.fn().mockResolvedValue({
+          records: [
+            {
+              id: 1,
+              fields: {
+                UID: "deleted-idp",
+                Reseau: "test-network",
+                Environnement: "test-env",
+              },
+            },
+          ],
+        }),
+      });
+
+      await service.publishIdentityProviders(
+        [{ uid: "new-idp" }].map(
+          identityProviderFactory.createIdentityProviderFromDb,
+        ),
+      );
+
+      // Read, delete and upsert.
+      expect(global.fetch).toHaveBeenCalledTimes(3);
+      for (const [, options] of (global.fetch as jest.Mock).mock.calls) {
+        expect(options.signal).toBeInstanceOf(AbortSignal);
+      }
+    });
+
     it("should delete an identity provider when it no longer exists locally", async () => {
       const mockGristConfig = {
         ...baseMockGristConfig,
