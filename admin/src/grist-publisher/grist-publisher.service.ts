@@ -8,6 +8,12 @@ import { GristRecord } from "./interface/grist-record.interface";
 import { IdentityProviderGristRecord } from "./interface/identity-provider-grist-record.interface";
 import { ServiceProviderGristRecord } from "./interface/service-provider-grist-record.interface";
 
+/**
+ * The edits of the providers wait for their publication: an unreachable Grist
+ * only delays them by this much per request before the error shows.
+ */
+const GRIST_REQUEST_TIMEOUT_MS = 10_000;
+
 @Injectable()
 export class GristPublisherService {
   constructor(
@@ -221,6 +227,7 @@ export class GristPublisherService {
     });
     const response = await fetch(`${gristDocUrl}?${queryParams.toString()}`, {
       method: "GET",
+      signal: AbortSignal.timeout(GRIST_REQUEST_TIMEOUT_MS),
       headers: {
         Authorization: `Bearer ${gristApiKey}`,
       },
@@ -253,6 +260,7 @@ export class GristPublisherService {
     try {
       const deleteResponse = await fetch(`${gristDocUrl}`, {
         method: "POST",
+        signal: AbortSignal.timeout(GRIST_REQUEST_TIMEOUT_MS),
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${gristApiKey}`,
@@ -327,6 +335,7 @@ export class GristPublisherService {
     try {
       const response = await fetch(gristDocUrl, {
         method: "PUT",
+        signal: AbortSignal.timeout(GRIST_REQUEST_TIMEOUT_MS),
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${gristApiKey}`,
