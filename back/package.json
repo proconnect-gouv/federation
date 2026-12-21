@@ -74,7 +74,7 @@
     "@proconnect-gouv/proconnect.insee": "^2.0.1",
     "@proconnect-gouv/proconnect.registre_national_entreprises": "^4.1.1",
     "@types/ejs": "^3.1.5",
-    "@types/retry": "^0.12.2",
+    "@types/retry": "^0.12.5",
     "@zootools/email-spell-checker": "^1.12.0",
     "amqp-connection-manager": "^5.0.0",
     "amqplib": "^2.2.0",
