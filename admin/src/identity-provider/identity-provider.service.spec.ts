@@ -402,6 +402,33 @@ describe("IdentityProviderService", () => {
       );
     });
 
+    it("should publish the remaining identity providers to Grist", async () => {
+      // Given
+      const remainingIdentityProviders = [] as IdentityProviderFromDb[];
+      identityProviderRepository.delete.mockResolvedValueOnce({ affected: 1 });
+      identityProviderRepository.find
+        .mockReset()
+        .mockResolvedValueOnce(remainingIdentityProviders);
+      gristPublisherServiceMock.publishIdentityProviders.mockResolvedValueOnce({
+        ok: true,
+      });
+
+      // When
+      const result = await identityProviderService.deleteIdentityProvider(
+        objectId.toString(),
+        "mockUsername",
+      );
+
+      // Then
+      expect(
+        gristPublisherServiceMock.publishIdentityProviders,
+      ).toHaveBeenCalledWith(remainingIdentityProviders);
+      expect(result).toEqual({
+        gristPublicationResult: { ok: true },
+        hasDeletionSucceeded: true,
+      });
+    });
+
     it("should call the tracking method of the service", async () => {
       // Given
       const user = "mockUsername";
