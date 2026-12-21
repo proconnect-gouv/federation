@@ -1,9 +1,18 @@
 import { Injectable } from "@nestjs/common";
-import { chunk, isString } from "lodash";
+import { chunk } from "lodash";
 import { ConfigService } from "nestjs-config";
 import { IdentityProviderFromDb } from "../identity-provider/identity-provider.mongodb.entity";
 import { LoggerService } from "../logger/logger.service";
 import { ServiceProviderFromDb } from "../service-provider/service-provider.mongodb.entity";
+import { toGristCsv } from "./grist-csv";
+import {
+  GristTarget,
+  IDENTITY_PROVIDER_GRIST_COLUMNS,
+  SERVICE_PROVIDER_GRIST_COLUMNS,
+  toIdentityProviderGristRecord,
+  toServiceProviderGristRecord,
+} from "./grist-records";
+import { GristS3UploaderService } from "./grist-s3-uploader.service";
 import { GristRecord } from "./interface/grist-record.interface";
 import { IdentityProviderGristRecord } from "./interface/identity-provider-grist-record.interface";
 import { ServiceProviderGristRecord } from "./interface/service-provider-grist-record.interface";
@@ -14,30 +23,49 @@ import { ServiceProviderGristRecord } from "./interface/service-provider-grist-r
  */
 const GRIST_REQUEST_TIMEOUT_MS = 10_000;
 
+/**
+ * Publishes all the providers of the network after each edit:
+ * - to the Grist API: the rows of Grist are read and compared, and only the
+ *   differences are sent;
+ * - to the S3 bucket: the CSV file is written without any comparison, which
+ *   is cheap (one small file, overwritten) and simpler: the
+ *   `publish-to-grist` job of `statisticat` compares it with Grist, and
+ *   writes nothing when they match.
+ */
 @Injectable()
 export class GristPublisherService {
   constructor(
     private readonly logger: LoggerService,
     private readonly config: ConfigService,
+    private readonly s3Uploader: GristS3UploaderService,
   ) {}
 
   async publishServiceProviders(
     serviceProviders: ServiceProviderFromDb[],
   ): Promise<{ ok: true }> {
-    const { gristDomain, gristServiceProvidersTableId } =
-      this.config.get("grist");
-    if (!gristDomain) {
+    if (!this.isPublicationConfigured()) {
       return { ok: true };
     }
+
+    const target = this.getGristTarget();
+    const nextServiceProviderRecords = serviceProviders.map((serviceProvider) =>
+      toServiceProviderGristRecord(serviceProvider, target),
+    );
+
+    if (this.isS3Publication()) {
+      await this.s3Uploader.upload(
+        this.csvFileName("fournisseurs-de-service", target),
+        toGristCsv(SERVICE_PROVIDER_GRIST_COLUMNS, nextServiceProviderRecords),
+      );
+      return { ok: true };
+    }
+
+    const { gristServiceProvidersTableId } = this.config.get("grist");
 
     const previousServiceProviderRecords =
       await this.getProviderRecordsFromGrist<ServiceProviderGristRecord>(
         gristServiceProvidersTableId,
       );
-
-    const nextServiceProviderRecords = serviceProviders.map((serviceProvider) =>
-      this.transformServiceProviderToGristRecord(serviceProvider),
-    );
 
     const { recordIdsToDelete, recordsToUpsert } = this.computeRecordUpdates(
       previousServiceProviderRecords,
@@ -53,21 +81,33 @@ export class GristPublisherService {
   async publishIdentityProviders(
     identityProviders: IdentityProviderFromDb[],
   ): Promise<{ ok: true }> {
-    const { gristDomain, gristIdentityProvidersTableId } =
-      this.config.get("grist");
-    if (!gristDomain) {
+    if (!this.isPublicationConfigured()) {
       return { ok: true };
     }
+
+    const target = this.getGristTarget();
+    const nextIdentityProviderRecords = identityProviders.map(
+      (identityProvider) =>
+        toIdentityProviderGristRecord(identityProvider, target),
+    );
+
+    if (this.isS3Publication()) {
+      await this.s3Uploader.upload(
+        this.csvFileName("fournisseurs-d-identite", target),
+        toGristCsv(
+          IDENTITY_PROVIDER_GRIST_COLUMNS,
+          nextIdentityProviderRecords,
+        ),
+      );
+      return { ok: true };
+    }
+
+    const { gristIdentityProvidersTableId } = this.config.get("grist");
 
     const previousIdentityProviderRecords =
       await this.getProviderRecordsFromGrist<IdentityProviderGristRecord>(
         gristIdentityProvidersTableId,
       );
-
-    const nextIdentityProviderRecords = identityProviders.map(
-      (identityProvider) =>
-        this.transformIdentityProviderToGristRecord(identityProvider),
-    );
 
     const { recordIdsToDelete, recordsToUpsert } = this.computeRecordUpdates(
       previousIdentityProviderRecords,
@@ -80,53 +120,67 @@ export class GristPublisherService {
     );
   }
 
-  private transformIdentityProviderToGristRecord(
-    identityProviderFromDb: IdentityProviderFromDb,
-  ): IdentityProviderGristRecord {
-    const { gristNetworkName, gristEnvironmentName } = this.config.get("grist");
+  /**
+   * False when the providers are published nowhere: Grist API without
+   * GRIST_DOMAIN, as on the local stacks.
+   */
+  private isPublicationConfigured(): boolean {
+    return (
+      this.isS3Publication() || Boolean(this.config.get("grist").gristDomain)
+    );
+  }
 
+  private getGristTarget(): GristTarget {
+    const { gristNetworkName, gristEnvironmentName } = this.config.get("grist");
     return {
-      Reseau: gristNetworkName,
-      Environnement: gristEnvironmentName,
-      UID: identityProviderFromDb.uid,
-      Titre: identityProviderFromDb.title,
-      Actif: identityProviderFromDb.active ? "Oui" : "Non",
-      URL_de_decouverte: isString(identityProviderFromDb.discoveryUrl)
-        ? identityProviderFromDb.discoveryUrl
-        : "",
-      Liste_des_FQDN: identityProviderFromDb.attachedEmailDomains.join("\n"),
-      SIRET_par_defaut: identityProviderFromDb.siret || "",
-      Alg_ID_token: identityProviderFromDb.id_token_signed_response_alg || "",
-      Alg_userinfo: identityProviderFromDb.userinfo_signed_response_alg || "",
-      Routage_active: identityProviderFromDb.isRoutingEnabled ? "Oui" : "Non",
-      Adresse_e_mail_de_support: identityProviderFromDb.supportEmail || "",
-      Utilisation_de_l_hyyyperbridge: identityProviderFromDb.useTheHyyyperbridge
-        ? "Oui"
-        : "Non",
-      Entra_ID: identityProviderFromDb.isEntraID ? "Oui" : "Non",
-      MFA_compliant: identityProviderFromDb.isMfaCompliant ? "Oui" : "Non",
-      MFA_compliance_note: identityProviderFromDb.mfaComplianceNote || "",
+      networkName: gristNetworkName,
+      environmentName: gristEnvironmentName,
     };
   }
 
-  private transformServiceProviderToGristRecord(
-    serviceProvider: ServiceProviderFromDb,
-  ): ServiceProviderGristRecord {
-    const { gristNetworkName, gristEnvironmentName } = this.config.get("grist");
-    return {
-      Reseau: gristNetworkName,
-      Environnement: gristEnvironmentName,
-      UID: serviceProvider.key,
-      Nom: serviceProvider.name,
-      Actif: serviceProvider.active ? "Oui" : "Non",
-      Accepte_le_prive: serviceProvider.type === "private" ? "Oui" : "Non",
-      Liste_des_URL_de_callback: serviceProvider.redirect_uris.join("\n"),
-      Liste_des_URL_de_logout:
-        serviceProvider.post_logout_redirect_uris.join("\n"),
-      Alg_ID_token: serviceProvider.id_token_signed_response_alg || "",
-      Alg_userinfo: serviceProvider.userinfo_signed_response_alg || "",
-      Scopes: serviceProvider.scopes.join(", "),
-    };
+  /**
+   * A configuration error is thrown at publication time, like the Grist API
+   * errors: the admin shows it after the edit, which is saved anyway.
+   */
+  private isS3Publication(): boolean {
+    const grist = this.config.get("grist");
+    const target = grist.gristPublicationTarget;
+    if (target === "api") {
+      return false;
+    }
+    if (!target) {
+      throw new Error('GRIST_PUBLICATION_TARGET must be set to "api" or "s3"');
+    }
+    if (target !== "s3") {
+      throw new Error(
+        `GRIST_PUBLICATION_TARGET must be "api" or "s3", not "${target}"`,
+      );
+    }
+    const missing = [
+      ["GRIST_NETWORK_NAME", grist.gristNetworkName],
+      ["GRIST_ENVIRONMENT_NAME", grist.gristEnvironmentName],
+      ["PRIVATE_S3_ENDPOINT", grist.s3?.endpoint],
+      ["PRIVATE_S3_REGION", grist.s3?.region],
+      ["PRIVATE_S3_BUCKET_NAME", grist.s3?.bucketName],
+      ["PRIVATE_NETWORK_S3_ACCESS_KEY_ID", grist.s3?.accessKeyId],
+      ["PRIVATE_NETWORK_S3_SECRET_ACCESS_KEY", grist.s3?.secretAccessKey],
+    ]
+      .filter(([, value]) => !value)
+      .map(([name]) => name);
+    if (missing.length > 0) {
+      throw new Error(
+        `GRIST_PUBLICATION_TARGET is "s3" but these variables are missing: ${missing.join(", ")}`,
+      );
+    }
+    return true;
+  }
+
+  /**
+   * One file per table, network and environment, overwritten at each
+   * publication: each file holds all the providers, so the last one is enough.
+   */
+  private csvFileName(table: string, target: GristTarget): string {
+    return `${table}_${target.networkName}_${target.environmentName}.csv`;
   }
 
   private computeRecordUpdates<

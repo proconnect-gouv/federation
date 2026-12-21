@@ -4,13 +4,16 @@ import { identityProviderFactory } from "../identity-provider/fixtures";
 import { LoggerService } from "../logger/logger.service";
 import { serviceProviderFactory } from "../service-provider/fixtures";
 import { GristPublisherService } from "./grist-publisher.service";
+import { GristS3UploaderService } from "./grist-s3-uploader.service";
 
 describe("GristPublisherService", () => {
   let service: GristPublisherService;
   let configService: ConfigService;
   let loggerService: LoggerService;
+  const s3UploaderMock = { upload: jest.fn() };
 
   const baseMockGristConfig = {
+    gristPublicationTarget: "api",
     gristDomain: "test.grist.com",
     gristDocId: "test-doc-id",
     gristApiKey: "test-api-key",
@@ -26,6 +29,7 @@ describe("GristPublisherService", () => {
             get: jest.fn().mockReturnValue(baseMockGristConfig),
           },
         },
+        { provide: GristS3UploaderService, useValue: s3UploaderMock },
         {
           provide: LoggerService,
           useValue: {
@@ -53,7 +57,9 @@ describe("GristPublisherService", () => {
 
   describe("publishIdentityProviders", () => {
     it("should skip publication when Grist domain is not configured", async () => {
-      (configService.get as jest.Mock).mockReturnValue({});
+      (configService.get as jest.Mock).mockReturnValue({
+        gristPublicationTarget: "api",
+      });
 
       await expect(service.publishIdentityProviders([])).resolves.toEqual({
         ok: true,
@@ -263,7 +269,9 @@ describe("GristPublisherService", () => {
 
   describe("publishServiceProviders", () => {
     it("should skip publication when Grist domain is not configured", async () => {
-      (configService.get as jest.Mock).mockReturnValue({});
+      (configService.get as jest.Mock).mockReturnValue({
+        gristPublicationTarget: "api",
+      });
 
       await expect(service.publishServiceProviders([])).resolves.toEqual({
         ok: true,
@@ -411,6 +419,102 @@ describe("GristPublisherService", () => {
         (global.fetch as jest.Mock).mock.calls[1][1].body,
       );
       expect(upsertBody.records[0].fields.SIRET_par_defaut).toBe("");
+    });
+  });
+
+  describe("S3 publication", () => {
+    const s3GristConfig = {
+      gristPublicationTarget: "s3",
+      gristNetworkName: "rie",
+      gristEnvironmentName: "production",
+      s3: {
+        endpoint: "https://s3.example.com",
+        region: "fr",
+        bucketName: "private-bucket",
+        accessKeyId: "access-key-id",
+        secretAccessKey: "secret-access-key",
+      },
+    };
+
+    beforeEach(() => {
+      (configService.get as jest.Mock).mockReturnValue(s3GristConfig);
+    });
+
+    it("should write all the identity providers as one CSV file, without calling Grist", async () => {
+      const identityProviders = [
+        {
+          uid: "idp-b",
+          title: 'Fournisseur "B", le second',
+          attachedEmailDomains: ["b.fr", "b.gouv.fr"],
+        },
+        { uid: "idp-a", title: "Fournisseur A", active: false },
+      ].map(identityProviderFactory.createIdentityProviderFromDb);
+
+      await expect(
+        service.publishIdentityProviders(identityProviders),
+      ).resolves.toEqual({ ok: true });
+
+      expect(global.fetch).not.toHaveBeenCalled();
+      expect(s3UploaderMock.upload).toHaveBeenCalledTimes(1);
+      const [name, csv] = s3UploaderMock.upload.mock.calls[0];
+      expect(name).toBe("fournisseurs-d-identite_rie_production.csv");
+      expect(csv.split("\r\n")).toEqual([
+        "Reseau,Environnement,UID,Titre,Actif,URL_de_decouverte,Liste_des_FQDN,SIRET_par_defaut,Alg_ID_token,Alg_userinfo,Routage_active,Adresse_e_mail_de_support,Utilisation_de_l_hyyyperbridge,Entra_ID,MFA_compliant,MFA_compliance_note",
+        "rie,production,idp-a,Fournisseur A,Non,https://default.discovery-url.fr,,,ES256,ES256,Oui,support@email.fr,Non,Non,Non,",
+        'rie,production,idp-b,"Fournisseur ""B"", le second",Oui,https://default.discovery-url.fr,"b.fr\nb.gouv.fr",,ES256,ES256,Oui,support@email.fr,Non,Non,Non,',
+        "",
+      ]);
+    });
+
+    it("should write all the service providers as one CSV file, without calling Grist", async () => {
+      const serviceProviders = [
+        { key: "sp-a", name: "Service A", scopes: ["openid", "email"] },
+      ].map(serviceProviderFactory.createServiceProviderFromDb);
+
+      await service.publishServiceProviders(serviceProviders);
+
+      expect(global.fetch).not.toHaveBeenCalled();
+      const [name, csv] = s3UploaderMock.upload.mock.calls[0];
+      expect(name).toBe("fournisseurs-de-service_rie_production.csv");
+      const [header, line] = csv.split("\r\n");
+      expect(header).toBe(
+        "Reseau,Environnement,UID,Nom,Actif,Accepte_le_prive,Liste_des_URL_de_callback,Liste_des_URL_de_logout,Alg_ID_token,Alg_userinfo,Scopes",
+      );
+      expect(line).toMatch(
+        /^rie,production,sp-a,Service A,.*,"openid, email"$/,
+      );
+    });
+
+    it("should fail the publication, without writing, when a variable of the S3 bucket is missing", async () => {
+      (configService.get as jest.Mock).mockReturnValue({
+        ...s3GristConfig,
+        s3: { ...s3GristConfig.s3, bucketName: undefined },
+      });
+
+      await expect(service.publishIdentityProviders([])).rejects.toThrow(
+        'GRIST_PUBLICATION_TARGET is "s3" but these variables are missing: PRIVATE_S3_BUCKET_NAME',
+      );
+      expect(s3UploaderMock.upload).not.toHaveBeenCalled();
+    });
+
+    it("should fail the publication when the publication target is not set", async () => {
+      (configService.get as jest.Mock).mockReturnValue({});
+
+      await expect(service.publishServiceProviders([])).rejects.toThrow(
+        'GRIST_PUBLICATION_TARGET must be set to "api" or "s3"',
+      );
+      expect(global.fetch).not.toHaveBeenCalled();
+    });
+
+    it("should fail the publication with an unknown publication target", async () => {
+      (configService.get as jest.Mock).mockReturnValue({
+        gristPublicationTarget: "ftp",
+      });
+
+      await expect(service.publishServiceProviders([])).rejects.toThrow(
+        'GRIST_PUBLICATION_TARGET must be "api" or "s3", not "ftp"',
+      );
+      expect(global.fetch).not.toHaveBeenCalled();
     });
   });
 

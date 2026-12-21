@@ -1,7 +1,7 @@
 import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import crypto from "crypto";
-import { GristPublisherService } from "../grist-publisher/grist-publisher.service";
+import { GristPublisherModule } from "../grist-publisher/grist-publisher.module";
 import { PaginationService } from "../pagination";
 import { SecretManagerService } from "../utils/secret-manager.service";
 import { IdentityProviderController } from "./identity-provider.controller";
@@ -14,14 +14,16 @@ const cryptoProvider = {
 };
 
 @Module({
-  imports: [TypeOrmModule.forFeature([IdentityProviderFromDb], "fc-mongo")],
+  imports: [
+    TypeOrmModule.forFeature([IdentityProviderFromDb], "fc-mongo"),
+    GristPublisherModule,
+  ],
   controllers: [IdentityProviderController],
   providers: [
     IdentityProviderService,
     SecretManagerService,
     cryptoProvider,
     PaginationService,
-    GristPublisherService,
   ],
   exports: [IdentityProviderService],
 })
