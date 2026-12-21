@@ -145,14 +145,11 @@ export class IdentityProviderService {
     });
     const hasDeletionSucceeded = result.affected === 1;
 
-    // we do not know how to update grist after a deletion
-    return {
-      gristPublicationResult: {
-        ok: false,
-        error: "Deletion not handled by our grist publisher",
-      },
-      hasDeletionSucceeded,
-    };
+    // The publication replaces all the records of the network, so the deleted
+    // identity provider is removed from Grist, as for the service providers.
+    const gristPublicationResult = await this.publishIdentityProvidersToGrist();
+
+    return { gristPublicationResult, hasDeletionSucceeded };
   }
 
   async paginate(options: PaginationOptions) {
