@@ -48,4 +48,7 @@ export class CrossDeviceAuthenticationConfig {
 
   @IsUrl({ protocols: ["https"], require_protocol: true })
   readonly xdaLink: string;
+
+  @IsUrl({ protocols: ["https"], require_protocol: true })
+  readonly newDeviceSignInSupportLink: string;
 }

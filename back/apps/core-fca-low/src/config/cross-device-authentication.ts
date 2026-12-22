@@ -44,6 +44,8 @@ const crossDeviceAuthenticationConfig: CrossDeviceAuthenticationConfig = {
   // the requester (1 hour, started a few minutes before the request)
   maxDelayBetweenRequestCreationAndVerificationStartInMs: 45 * 60 * 1000,
   xdaLink: env.string("XDA_LINK"),
+  newDeviceSignInSupportLink:
+    "https://proconnect.crisp.help/fr/article/vous-avez-recu-un-e-mail-nouvel-appareil-verifie-sur-proconnect-3iqxw5/",
 };
 
 export default crossDeviceAuthenticationConfig;

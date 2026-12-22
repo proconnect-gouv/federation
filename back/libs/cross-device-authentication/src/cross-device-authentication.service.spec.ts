@@ -69,6 +69,7 @@ describe(CrossDeviceAuthenticationService.name, () => {
       requestExpirationDurationInMs: 5 * 60 * 1000,
       maxDelayBetweenRequestCreationAndVerificationStartInMs: 60 * 60 * 1000,
       xdaLink: "https://proconnect.gouv.fr/xda",
+      newDeviceSignInSupportLink: "https://proconnect.crisp.help/fr/xda",
     });
     ipGeolocationMock.getLocation.mockResolvedValue({
       city: "Paris",
@@ -881,5 +882,38 @@ describe(CrossDeviceAuthenticationService.name, () => {
         expect(modelMock.findOneAndUpdate).not.toHaveBeenCalled();
       },
     );
+  });
+
+  describe("sendNewDeviceSignInMail", () => {
+    const params = { email: "user@example.com", spName: "My SP" };
+
+    it("should warn the user that a new device was verified, with the service provider and the support link", async () => {
+      await service.sendNewDeviceSignInMail(params);
+
+      expect(mailerMock.sendMail).toHaveBeenCalledTimes(1);
+      expect(mailerMock.sendMail).toHaveBeenCalledWith({
+        to: "user@example.com",
+        subject: "Nouvel appareil vérifié sur ProConnect",
+        htmlContent: expect.any(String),
+      });
+      const { htmlContent } = mailerMock.sendMail.mock.calls[0][0];
+      expect(htmlContent).toContain("My SP");
+      expect(htmlContent).toContain(
+        'href="https://proconnect.crisp.help/fr/xda"',
+      );
+    });
+
+    it("should log an error without throwing when the email fails", async () => {
+      const error = new Error("SMTP down");
+      mailerMock.sendMail.mockRejectedValue(error);
+
+      await expect(
+        service.sendNewDeviceSignInMail(params),
+      ).resolves.toBeUndefined();
+      expect(loggerMock.error).toHaveBeenCalledWith({
+        code: "xda-send-new-device-sign-in-mail-failed",
+        error,
+      });
+    });
   });
 });
