@@ -3,12 +3,16 @@ import { ConfigService } from "nestjs-config";
 import { identityProviderFactory } from "../identity-provider/fixtures";
 import { LoggerService } from "../logger/logger.service";
 import { serviceProviderFactory } from "../service-provider/fixtures";
+import { GristApiClientService } from "./grist-api-client.service";
 import { GristPublisherService } from "./grist-publisher.service";
+import { GristS3UploaderService } from "./grist-s3-uploader.service";
 
 describe("GristPublisherService", () => {
   let service: GristPublisherService;
+  let apiClient: GristApiClientService;
   let configService: ConfigService;
   let loggerService: LoggerService;
+  const s3UploaderMock = { upload: jest.fn() };
 
   const baseMockGristConfig = {
     gristDomain: "test.grist.com",
@@ -20,22 +24,26 @@ describe("GristPublisherService", () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         GristPublisherService,
+        GristApiClientService,
         {
           provide: ConfigService,
           useValue: {
             get: jest.fn().mockReturnValue(baseMockGristConfig),
           },
         },
+        { provide: GristS3UploaderService, useValue: s3UploaderMock },
         {
           provide: LoggerService,
           useValue: {
             error: jest.fn(),
+            warn: jest.fn(),
           },
         },
       ],
     }).compile();
 
     service = module.get<GristPublisherService>(GristPublisherService);
+    apiClient = module.get<GristApiClientService>(GristApiClientService);
     configService = module.get<ConfigService>(ConfigService);
     loggerService = module.get<LoggerService>(LoggerService);
 
@@ -52,7 +60,7 @@ describe("GristPublisherService", () => {
   });
 
   describe("publishIdentityProviders", () => {
-    it("should skip publication when Grist domain is not configured", async () => {
+    it("should skip publication when no publication is enabled", async () => {
       (configService.get as jest.Mock).mockReturnValue({});
 
       await expect(service.publishIdentityProviders([])).resolves.toEqual({
@@ -262,7 +270,7 @@ describe("GristPublisherService", () => {
   });
 
   describe("publishServiceProviders", () => {
-    it("should skip publication when Grist domain is not configured", async () => {
+    it("should skip publication when no publication is enabled", async () => {
       (configService.get as jest.Mock).mockReturnValue({});
 
       await expect(service.publishServiceProviders([])).resolves.toEqual({
@@ -414,6 +422,85 @@ describe("GristPublisherService", () => {
     });
   });
 
+  describe("S3 publication", () => {
+    const s3GristConfig = {
+      gristS3PublicationEnabled: true,
+      gristNetworkName: "rie",
+      gristEnvironmentName: "production",
+      s3: {
+        endpoint: "https://s3.example.com",
+        region: "fr",
+        bucketName: "private-bucket",
+        accessKeyId: "access-key-id",
+        secretAccessKey: "secret-access-key",
+      },
+    };
+
+    beforeEach(() => {
+      (configService.get as jest.Mock).mockReturnValue(s3GristConfig);
+    });
+
+    it("should write all the identity providers as one CSV file, without calling Grist", async () => {
+      const identityProviders = [
+        {
+          uid: "idp-b",
+          title: 'Fournisseur "B", le second',
+          attachedEmailDomains: ["b.fr", "b.gouv.fr"],
+        },
+        { uid: "idp-a", title: "Fournisseur A", active: false },
+      ].map(identityProviderFactory.createIdentityProviderFromDb);
+
+      await expect(
+        service.publishIdentityProviders(identityProviders),
+      ).resolves.toEqual({ ok: true });
+
+      expect(global.fetch).not.toHaveBeenCalled();
+      expect(s3UploaderMock.upload).toHaveBeenCalledTimes(1);
+      const [name, csv] = s3UploaderMock.upload.mock.calls[0];
+      expect(name).toBe("fournisseurs-d-identite_rie_production.csv");
+      expect(csv.split("\r\n")).toEqual([
+        "Reseau,Environnement,UID,Titre,Actif,URL_de_decouverte,Liste_des_FQDN,SIRET_par_defaut,Alg_ID_token,Alg_userinfo,Routage_active,Adresse_e_mail_de_support,Utilisation_de_l_hyyyperbridge,Entra_ID,MFA_compliant,MFA_compliance_note",
+        "rie,production,idp-a,Fournisseur A,Non,https://default.discovery-url.fr,,,ES256,ES256,Oui,support@email.fr,Non,Non,Non,",
+        'rie,production,idp-b,"Fournisseur ""B"", le second",Oui,https://default.discovery-url.fr,"b.fr\nb.gouv.fr",,ES256,ES256,Oui,support@email.fr,Non,Non,Non,',
+        "",
+      ]);
+    });
+
+    it("should write all the service providers as one CSV file, without calling Grist", async () => {
+      const serviceProviders = [
+        { key: "sp-a", name: "Service A", scopes: ["openid", "email"] },
+      ].map(serviceProviderFactory.createServiceProviderFromDb);
+
+      await service.publishServiceProviders(serviceProviders);
+
+      expect(global.fetch).not.toHaveBeenCalled();
+      const [name, csv] = s3UploaderMock.upload.mock.calls[0];
+      expect(name).toBe("fournisseurs-de-service_rie_production.csv");
+      const [header, line] = csv.split("\r\n");
+      expect(header).toBe(
+        "Reseau,Environnement,UID,Nom,Actif,Accepte_le_prive,Liste_des_URL_de_callback,Liste_des_URL_de_logout,Alg_ID_token,Alg_userinfo,Scopes",
+      );
+      expect(line).toMatch(
+        /^rie,production,sp-a,Service A,.*,"openid, email"$/,
+      );
+    });
+
+    it("should warn and not call the Grist API when GRIST_DOMAIN is also set", async () => {
+      (configService.get as jest.Mock).mockReturnValue({
+        ...s3GristConfig,
+        ...baseMockGristConfig,
+      });
+
+      await service.publishIdentityProviders([]);
+
+      expect(global.fetch).not.toHaveBeenCalled();
+      expect(s3UploaderMock.upload).toHaveBeenCalledTimes(1);
+      expect(loggerService.warn).toHaveBeenCalledWith(
+        "GRIST_DOMAIN is ignored: the S3 publication replaces the Grist API one",
+      );
+    });
+  });
+
   describe("computeRecordUpdates", () => {
     it("should return empty arrays when nothing has changed", () => {
       const previousRecords = [
@@ -436,7 +523,7 @@ describe("GristPublisherService", () => {
         },
       ];
 
-      const result = service["computeRecordUpdates"](
+      const result = apiClient["computeRecordUpdates"](
         previousRecords,
         nextRecords,
       );
@@ -472,7 +559,7 @@ describe("GristPublisherService", () => {
         },
       ];
 
-      const result = service["computeRecordUpdates"](
+      const result = apiClient["computeRecordUpdates"](
         previousRecords,
         nextRecords,
       );
@@ -502,7 +589,7 @@ describe("GristPublisherService", () => {
         },
       ];
 
-      const result = service["computeRecordUpdates"](
+      const result = apiClient["computeRecordUpdates"](
         previousRecords,
         nextRecords,
       );
@@ -541,7 +628,7 @@ describe("GristPublisherService", () => {
         },
       ];
 
-      const result = service["computeRecordUpdates"](
+      const result = apiClient["computeRecordUpdates"](
         previousRecords,
         nextRecords,
       );
@@ -559,7 +646,7 @@ describe("GristPublisherService", () => {
         Environnement: "test-env",
       }));
 
-      await service["upsertGristRecords"](records, "test-table-id");
+      await apiClient["upsertGristRecords"](records, "test-table-id");
 
       expect(global.fetch).toHaveBeenCalledTimes(1);
     });
@@ -571,7 +658,7 @@ describe("GristPublisherService", () => {
         Environnement: "test-env",
       }));
 
-      await service["upsertGristRecords"](records, "test-table-id");
+      await apiClient["upsertGristRecords"](records, "test-table-id");
 
       expect(global.fetch).toHaveBeenCalledTimes(3);
     });
@@ -583,7 +670,7 @@ describe("GristPublisherService", () => {
         Environnement: "test-env",
       }));
 
-      await service["upsertGristRecords"](records, "test-table-id");
+      await apiClient["upsertGristRecords"](records, "test-table-id");
 
       const calls = (global.fetch as jest.Mock).mock.calls;
       const firstCallBody = JSON.parse(calls[0][1].body);

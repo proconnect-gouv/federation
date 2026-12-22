@@ -2,7 +2,7 @@ import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { FileStorage } from "../file-storage/file-storage.mongodb.entity";
 import { FileStorageService } from "../file-storage/file-storage.service";
-import { GristPublisherService } from "../grist-publisher/grist-publisher.service";
+import { GristPublisherModule } from "../grist-publisher/grist-publisher.module";
 import { IdentityProviderModule } from "../identity-provider";
 import { PaginationService } from "../pagination";
 import { SecretManagerService } from "../utils/secret-manager.service";
@@ -15,6 +15,7 @@ import { ServiceProviderService } from "./service-provider.service";
   imports: [
     TypeOrmModule.forFeature([ServiceProviderFromDb, FileStorage], "fc-mongo"),
     IdentityProviderModule,
+    GristPublisherModule,
   ],
   controllers: [ServiceProviderController],
   providers: [
@@ -23,7 +24,6 @@ import { ServiceProviderService } from "./service-provider.service";
     SecretManagerService,
     FileStorageService,
     SecretAdapter,
-    GristPublisherService,
   ],
 })
 export class ServiceProviderModule {}
