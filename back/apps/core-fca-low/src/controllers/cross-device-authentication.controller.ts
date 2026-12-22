@@ -158,6 +158,11 @@ export class CrossDeviceAuthenticationController {
       throw new XdaReviewerSessionInvalid();
     }
 
+    await this.crossDeviceAuthenticationService.sendNewDeviceSignInMail({
+      email: reviewerSession.idpIdentity.email,
+      spName,
+    });
+
     // The session is duplicated here to mitigate cookie-theft-based attacks,
     // as when the IdP calls back
     await userSession.duplicate();

@@ -34,6 +34,7 @@ describe("CrossDeviceAuthenticationController", () => {
       markAsVerificationStarted: jest.fn(),
       review: jest.fn(),
       consume: jest.fn(),
+      sendNewDeviceSignInMail: jest.fn(),
     };
     serviceProviderMock = { getById: jest.fn() };
     sessionServiceMock = {
@@ -328,6 +329,9 @@ describe("CrossDeviceAuthenticationController", () => {
       expect(sessionServiceMock.getDataFromBackend).toHaveBeenCalledWith(
         "reviewer-session-id",
       );
+      expect(
+        crossDeviceAuthenticationServiceMock.sendNewDeviceSignInMail,
+      ).toHaveBeenCalledWith({ email: "user@example.com", spName: "My SP" });
       expect(requesterSession.duplicate).toHaveBeenCalled();
       expect(requesterSession.set).toHaveBeenCalledWith({
         idpId: "rie-idp-id",
@@ -376,6 +380,9 @@ describe("CrossDeviceAuthenticationController", () => {
         ),
       ).rejects.toThrow(XdaRequestNotFound);
       expect(requesterSession.set).not.toHaveBeenCalled();
+      expect(
+        crossDeviceAuthenticationServiceMock.sendNewDeviceSignInMail,
+      ).not.toHaveBeenCalled();
     });
 
     it("should throw when the request has no session of its reviewer anymore", async () => {
@@ -407,6 +414,9 @@ describe("CrossDeviceAuthenticationController", () => {
         ),
       ).rejects.toThrow(XdaReviewerSessionInvalid);
       expect(requesterSession.set).not.toHaveBeenCalled();
+      expect(
+        crossDeviceAuthenticationServiceMock.sendNewDeviceSignInMail,
+      ).not.toHaveBeenCalled();
     });
 
     it("should throw when the session of the reviewer is not an active session", async () => {
@@ -422,6 +432,9 @@ describe("CrossDeviceAuthenticationController", () => {
         ),
       ).rejects.toThrow(XdaReviewerSessionInvalid);
       expect(requesterSession.set).not.toHaveBeenCalled();
+      expect(
+        crossDeviceAuthenticationServiceMock.sendNewDeviceSignInMail,
+      ).not.toHaveBeenCalled();
     });
 
     it("should throw when the session of the reviewer was obtained through cross-device authentication", async () => {
@@ -437,6 +450,9 @@ describe("CrossDeviceAuthenticationController", () => {
         ),
       ).rejects.toThrow(XdaReviewerSessionInvalid);
       expect(requesterSession.set).not.toHaveBeenCalled();
+      expect(
+        crossDeviceAuthenticationServiceMock.sendNewDeviceSignInMail,
+      ).not.toHaveBeenCalled();
     });
 
     it.each([
@@ -457,6 +473,9 @@ describe("CrossDeviceAuthenticationController", () => {
           ),
         ).rejects.toThrow(XdaReviewerSessionInvalid);
         expect(requesterSession.set).not.toHaveBeenCalled();
+        expect(
+          crossDeviceAuthenticationServiceMock.sendNewDeviceSignInMail,
+        ).not.toHaveBeenCalled();
       },
     );
   });

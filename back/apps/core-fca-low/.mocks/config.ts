@@ -88,6 +88,8 @@ const TEST_CONFIG: CoreFcaConfig = {
     requestExpirationDurationInMs: 5 * 60 * 1000,
     maxDelayBetweenRequestCreationAndVerificationStartInMs: 60 * 60 * 1000,
     xdaLink: "https://fsa1-low.docker.dev-franceconnect.fr/xda",
+    newDeviceSignInSupportLink:
+      "https://proconnect.crisp.help/fr/article/vous-avez-recu-un-e-mail-nouvel-appareil-verifie-sur-proconnect-3iqxw5/",
   },
   IpGeolocation: {
     baseUrl: "https://geoip.maxmind.com",

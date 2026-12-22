@@ -5,7 +5,10 @@ import { MailerService } from "#libs/mailer";
 import { RateLimiterKeyPrefix, RateLimiterService } from "#libs/rate-limiter";
 import { Injectable } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
-import { AuthorizeDeviceXdaLink } from "@proconnect-gouv/proconnect.email";
+import {
+  AuthorizeDeviceXdaLink,
+  NewXdaDeviceSignIn,
+} from "@proconnect-gouv/proconnect.email";
 import { randomInt } from "crypto";
 import { isValidObjectId, Model, Types } from "mongoose";
 import { CrossDeviceAuthenticationConfig, Emoji } from "./dto";
@@ -239,6 +242,33 @@ export class CrossDeviceAuthenticationService {
     this.trackStatus(params.requestId, RequestStatus.CONSUMED);
 
     return { reviewerSessionId: request.reviewerSessionId ?? null };
+  }
+
+  // Warns the user, who can contact the support if they did not verify the
+  // device themselves. A failure must not prevent the user from logging in.
+  async sendNewDeviceSignInMail(params: {
+    email: string;
+    spName: string;
+  }): Promise<void> {
+    const { newDeviceSignInSupportLink } =
+      this.config.get<CrossDeviceAuthenticationConfig>(
+        "CrossDeviceAuthentication",
+      );
+    try {
+      await this.mailer.sendMail({
+        to: params.email,
+        subject: "Nouvel appareil vérifié sur ProConnect",
+        htmlContent: NewXdaDeviceSignIn({
+          sp_name: params.spName,
+          support_link: newDeviceSignInSupportLink,
+        }).toString(),
+      });
+    } catch (error) {
+      this.logger.error({
+        code: "xda-send-new-device-sign-in-mail-failed",
+        error,
+      });
+    }
   }
 
   private async findLatestNotReviewedRequest(params: {
