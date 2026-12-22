@@ -385,6 +385,35 @@ describe("GristPublisherService", () => {
     });
   });
 
+  describe("default SIRET", () => {
+    beforeEach(() => {
+      (configService.get as jest.Mock).mockReturnValue({
+        ...baseMockGristConfig,
+        gristIdentityProvidersTableId: "identity-providers-table",
+        gristNetworkName: "test-network",
+        gristEnvironmentName: "test-env",
+      });
+    });
+
+    it("should publish an empty default SIRET when the identity provider has none", async () => {
+      (global.fetch as jest.Mock).mockResolvedValueOnce({
+        ok: true,
+        json: jest.fn().mockResolvedValue({ records: [] }),
+      });
+
+      await service.publishIdentityProviders([
+        identityProviderFactory.createIdentityProviderFromDb({
+          siret: undefined,
+        }),
+      ]);
+
+      const upsertBody = JSON.parse(
+        (global.fetch as jest.Mock).mock.calls[1][1].body,
+      );
+      expect(upsertBody.records[0].fields.SIRET_par_defaut).toBe("");
+    });
+  });
+
   describe("computeRecordUpdates", () => {
     it("should return empty arrays when nothing has changed", () => {
       const previousRecords = [
