@@ -61,3 +61,4 @@ sequenceDiagram
 
 - L'utilisation de Hyyyperbridge implique une instance **Fédération Internet** + un **consumer côté RIE**.
 - **L'instance Fédération RIE n'est pas impliquée** dans ce flux.
+- Un utilisateur sans accès au RIE peut à la place faire valider son appareil depuis un poste sécurisé, voir [XDA](xda.md).

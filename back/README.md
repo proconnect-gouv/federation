@@ -34,6 +34,8 @@ sequenceDiagram
 
 L'échange entre le FI et PCF est encapsulé dans l'échange entre PCF et le FS. Il faut garder en tête que cette représentation reste simplifiée car il existe en vérité d'autres étapes qui s'insèrent entre ces étapes. On garde cependant une bonne vision globale de ce qu'il se passe.
 
+Pour les FI accessibles uniquement depuis le RIE, voir aussi [Hyyyperbridge](_doc/hyyyperbridge.md) et la [connexion via un poste sécurisé (XDA)](_doc/xda.md).
+
 # Mode maintenance
 
 Pour activer le mode maintenance, définir `App_MAINTENANCE_MODE=true` et redémarrer l'application. La page de maintenance remplace l'application, mais le document de découverte OIDC et les routes d'observabilité (/healtz et /readiness) restent disponibles. La configuration habituelle reste requise.
