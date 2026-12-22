@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { ConfigService } from "nestjs-config";
 import { GristConfig } from "../config/grist";
 import { IdentityProviderFromDb } from "../identity-provider/identity-provider.mongodb.entity";
+import { LoggerService } from "../logger/logger.service";
 import { ServiceProviderFromDb } from "../service-provider/service-provider.mongodb.entity";
 import { GristApiClientService } from "./grist-api-client.service";
 import { toGristCsv } from "./grist-csv";
@@ -33,6 +34,7 @@ interface GristTable<providerT> {
 @Injectable()
 export class GristPublisherService {
   constructor(
+    private readonly logger: LoggerService,
     private readonly config: ConfigService,
     private readonly apiClient: GristApiClientService,
     private readonly s3Uploader: GristS3UploaderService,
@@ -75,6 +77,11 @@ export class GristPublisherService {
   >(table: GristTable<providerT>, records: providerT[]): Promise<{ ok: true }> {
     const { gristS3PublicationEnabled, gristDomain } = this.getConfig();
     if (gristS3PublicationEnabled) {
+      if (gristDomain) {
+        this.logger.warn(
+          "GRIST_DOMAIN is ignored: the S3 publication replaces the Grist API one",
+        );
+      }
       await this.s3Uploader.upload(
         this.csvFileName(table.csvName),
         toGristCsv(table.columns, records),

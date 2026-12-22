@@ -36,6 +36,7 @@ describe("GristPublisherService", () => {
           provide: LoggerService,
           useValue: {
             error: jest.fn(),
+            warn: jest.fn(),
           },
         },
       ],
@@ -484,7 +485,7 @@ describe("GristPublisherService", () => {
       );
     });
 
-    it("should not call the Grist API when GRIST_DOMAIN is also set", async () => {
+    it("should warn and not call the Grist API when GRIST_DOMAIN is also set", async () => {
       (configService.get as jest.Mock).mockReturnValue({
         ...s3GristConfig,
         ...baseMockGristConfig,
@@ -494,6 +495,9 @@ describe("GristPublisherService", () => {
 
       expect(global.fetch).not.toHaveBeenCalled();
       expect(s3UploaderMock.upload).toHaveBeenCalledTimes(1);
+      expect(loggerService.warn).toHaveBeenCalledWith(
+        "GRIST_DOMAIN is ignored: the S3 publication replaces the Grist API one",
+      );
     });
   });
 
