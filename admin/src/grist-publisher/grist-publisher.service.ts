@@ -4,6 +4,10 @@ import { ConfigService } from "nestjs-config";
 import { IdentityProviderFromDb } from "../identity-provider/identity-provider.mongodb.entity";
 import { LoggerService } from "../logger/logger.service";
 import { ServiceProviderFromDb } from "../service-provider/service-provider.mongodb.entity";
+import {
+  findMalformedIdentityProviders,
+  findMalformedServiceProviders,
+} from "./grist-records";
 import { GristRecord } from "./interface/grist-record.interface";
 import { IdentityProviderGristRecord } from "./interface/identity-provider-grist-record.interface";
 import { ServiceProviderGristRecord } from "./interface/service-provider-grist-record.interface";
@@ -29,6 +33,11 @@ export class GristPublisherService {
     if (!gristDomain) {
       return { ok: true };
     }
+    this.assertPublishable(
+      "service providers",
+      serviceProviders,
+      findMalformedServiceProviders(serviceProviders),
+    );
 
     const previousServiceProviderRecords =
       await this.getProviderRecordsFromGrist<ServiceProviderGristRecord>(
@@ -58,6 +67,11 @@ export class GristPublisherService {
     if (!gristDomain) {
       return { ok: true };
     }
+    this.assertPublishable(
+      "identity providers",
+      identityProviders,
+      findMalformedIdentityProviders(identityProviders),
+    );
 
     const previousIdentityProviderRecords =
       await this.getProviderRecordsFromGrist<IdentityProviderGristRecord>(
@@ -78,6 +92,30 @@ export class GristPublisherService {
       { recordIdsToDelete, recordsToUpsert },
       gristIdentityProvidersTableId,
     );
+  }
+
+  /**
+   * The publication replaces all the rows of the network and environment:
+   * an empty list would delete them all, and a skipped document would delete
+   * its row, so both are refused, and Grist keeps its rows. If all the
+   * providers were deleted by mistake, their rows stay in Grist as the last
+   * trace of what existed.
+   */
+  private assertPublishable(
+    label: string,
+    providers: unknown[],
+    malformedDocuments: string[],
+  ): void {
+    if (providers.length === 0) {
+      throw new Error(
+        `No ${label} to publish: Grist keeps the ${label} of the network and is no longer up to date`,
+      );
+    }
+    if (malformedDocuments.length > 0) {
+      throw new Error(
+        `Refusing to publish the ${label}, Grist is no longer up to date. Malformed documents (${malformedDocuments.length}):\n${malformedDocuments.join("\n")}`,
+      );
+    }
   }
 
   private transformIdentityProviderToGristRecord(

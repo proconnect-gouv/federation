@@ -75,7 +75,11 @@ describe("GristPublisherService", () => {
         json: jest.fn().mockResolvedValue({ message: "unexpected payload" }),
       });
 
-      await expect(service.publishIdentityProviders([])).rejects.toEqual(
+      await expect(
+        service.publishIdentityProviders([
+          identityProviderFactory.createIdentityProviderFromDb({}),
+        ]),
+      ).rejects.toEqual(
         new Error(
           `Unexpected Grist records response shape for table identity-providers-table: {"message":"unexpected payload"}`,
         ),
@@ -97,7 +101,11 @@ describe("GristPublisherService", () => {
         text: jest.fn().mockResolvedValue("invalid api key"),
       });
 
-      expect(service.publishIdentityProviders([])).rejects.toEqual(
+      await expect(
+        service.publishIdentityProviders([
+          identityProviderFactory.createIdentityProviderFromDb({}),
+        ]),
+      ).rejects.toEqual(
         new Error(
           "Could not fetch Grist records: Unauthorized (invalid api key)",
         ),
@@ -202,9 +210,14 @@ describe("GristPublisherService", () => {
         }),
       });
 
-      await service.publishIdentityProviders([]);
+      await service.publishIdentityProviders([
+        identityProviderFactory.createIdentityProviderFromDb({
+          uid: "new-idp",
+        }),
+      ]);
 
-      expect(global.fetch).toHaveBeenCalledTimes(2);
+      // Reading, deleting the old record, adding the new one
+      expect(global.fetch).toHaveBeenCalledTimes(3);
       const deleteCall = (global.fetch as jest.Mock).mock.calls[1];
       expect(deleteCall[0]).toContain("/records/delete");
       const deleteBody = JSON.parse(deleteCall[1].body);
@@ -329,9 +342,12 @@ describe("GristPublisherService", () => {
         }),
       });
 
-      await service.publishServiceProviders([]);
+      await service.publishServiceProviders([
+        serviceProviderFactory.createServiceProviderFromDb({ key: "new-sp" }),
+      ]);
 
-      expect(global.fetch).toHaveBeenCalledTimes(2);
+      // Reading, deleting the old record, adding the new one
+      expect(global.fetch).toHaveBeenCalledTimes(3);
       const deleteCall = (global.fetch as jest.Mock).mock.calls[1];
       expect(deleteCall[0]).toContain("/records/delete");
       const deleteBody = JSON.parse(deleteCall[1].body);
@@ -382,6 +398,66 @@ describe("GristPublisherService", () => {
       const upsertBody = JSON.parse(upsertCall[1].body);
       expect(upsertBody.records).toHaveLength(1);
       expect(upsertBody.records[0].fields.Nom).toBe("Updated Title");
+    });
+  });
+
+  describe("publication guards", () => {
+    const apiGristConfig = {
+      ...baseMockGristConfig,
+      gristIdentityProvidersTableId: "identity-providers-table",
+      gristServiceProvidersTableId: "service-providers-table",
+      gristNetworkName: "test-network",
+      gristEnvironmentName: "test-env",
+    };
+
+    beforeEach(() => {
+      (configService.get as jest.Mock).mockReturnValue(apiGristConfig);
+    });
+
+    it("should refuse to publish no identity provider, which would delete all the rows of the network", async () => {
+      await expect(service.publishIdentityProviders([])).rejects.toThrow(
+        "No identity providers to publish: Grist keeps the identity providers of the network and is no longer up to date",
+      );
+      expect(global.fetch).not.toHaveBeenCalled();
+    });
+
+    it("should refuse to publish no service provider", async () => {
+      await expect(service.publishServiceProviders([])).rejects.toThrow(
+        "No service providers to publish: Grist keeps the service providers of the network and is no longer up to date",
+      );
+      expect(global.fetch).not.toHaveBeenCalled();
+    });
+
+    it("should refuse to publish malformed identity providers, listing them all", async () => {
+      const identityProviders = [
+        { uid: "idp-ok" },
+        { uid: "", attachedEmailDomains: undefined },
+        { uid: "idp-no-title", title: undefined },
+      ].map(identityProviderFactory.createIdentityProviderFromDb);
+      identityProviders.forEach((identityProvider, index) => {
+        identityProvider._id = `id-${index}` as any;
+      });
+
+      await expect(
+        service.publishIdentityProviders(identityProviders),
+      ).rejects.toThrow(
+        "Refusing to publish the identity providers, Grist is no longer up to date. Malformed documents (2):\n" +
+          "id-1: uid is not a non-empty string, attachedEmailDomains is not a list of strings\n" +
+          "id-2: title is not a string",
+      );
+      expect(global.fetch).not.toHaveBeenCalled();
+    });
+
+    it("should refuse to publish malformed service providers", async () => {
+      const serviceProvider =
+        serviceProviderFactory.createServiceProviderFromDb({ key: "sp-a" });
+      serviceProvider._id = "id-0" as any;
+      delete serviceProvider.scopes;
+
+      await expect(
+        service.publishServiceProviders([serviceProvider]),
+      ).rejects.toThrow("id-0: scopes is not a list of strings");
+      expect(global.fetch).not.toHaveBeenCalled();
     });
   });
 
