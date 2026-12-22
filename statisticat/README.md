@@ -8,6 +8,9 @@ The CSV must stay identical to the one produced by the former shell job (jq + Py
 
 A second job, `s3-transfer`, transfers the daily stats CSV (`fcastats_k8s-<nubo env>_<YYYYMMDD>.csv`) from the private S3 endpoint to a public S3 endpoint. Any other file of the private bucket stays private.
 
+A third job, `publish-to-grist`, runs on a stack that can reach Grist (Internet). The admin of the networks that cannot reach the Internet, so neither Grist (RIE), writes its providers as CSV files to the `grist/` folder of the private S3 bucket, one per table, network and environment (`<table>_<network>_<environment>.csv`), overwritten at each edit. The job reads them and updates the Grist tables the way the admin does: for the `Reseau` and `Environnement` of each file, rows are added, updated or deleted. The files are kept: they are published again at each run, which writes nothing when Grist already matches them, and a failed publication is retried by the next run.
+Grist is configured with the same `GRIST_*` variables as the admin.
+
 ## Use in prod
 
 ```
@@ -21,6 +24,7 @@ TypeScript is run natively by Node (type stripping), there is no build step:
 ```
 npm run transfer
 npm run extract   # requires logcli and a reachable Loki
+npm run publish-to-grist   # requires a reachable Grist
 npm test
 npm run lint
 ```
