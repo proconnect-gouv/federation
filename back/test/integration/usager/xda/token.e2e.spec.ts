@@ -56,7 +56,7 @@ describe("POST /api/v2/token", () => {
       assert.equal(page2.status, 200);
       assert.match(
         pagePath(page2),
-        /^\/api\/v2\/cross-device-authentication-flow\/[0-9a-f]{24}$/,
+        /^\/api\/v2\/cross-device-authentication-flow\/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
       );
       // Et que je mémorise l'URL de la page du parcours d'authentification cross-device
       const xdaFlowPath = pagePath(page2);
@@ -140,7 +140,7 @@ describe("POST /api/v2/token", () => {
       assert.equal(page9.status, 200);
       assert.match(
         pagePath(page9),
-        /^\/api\/v2\/cross-device-authentication-requests\/[0-9a-f]{24}$/,
+        /^\/api\/v2\/cross-device-authentication-requests\/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
       );
       const reviewStatus = await rieBrowser.get(`${pagePath(page9)}/status`);
       assert.equal(reviewStatus.body.status, "approved");

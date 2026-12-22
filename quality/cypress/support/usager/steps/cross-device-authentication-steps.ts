@@ -174,7 +174,7 @@ Then(
   function () {
     cy.location("pathname").should(
       "match",
-      /^\/api\/v2\/cross-device-authentication-requests\/[0-9a-f]{24}$/,
+      /^\/api\/v2\/cross-device-authentication-requests\/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
     );
     cy.contains("h1", "Connexion autorisée").should("be.visible");
     cy.contains(
