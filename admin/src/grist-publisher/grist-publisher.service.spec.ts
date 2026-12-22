@@ -3,17 +3,18 @@ import { ConfigService } from "nestjs-config";
 import { identityProviderFactory } from "../identity-provider/fixtures";
 import { LoggerService } from "../logger/logger.service";
 import { serviceProviderFactory } from "../service-provider/fixtures";
+import { GristApiClientService } from "./grist-api-client.service";
 import { GristPublisherService } from "./grist-publisher.service";
 import { GristS3UploaderService } from "./grist-s3-uploader.service";
 
 describe("GristPublisherService", () => {
   let service: GristPublisherService;
+  let apiClient: GristApiClientService;
   let configService: ConfigService;
   let loggerService: LoggerService;
   const s3UploaderMock = { upload: jest.fn() };
 
   const baseMockGristConfig = {
-    gristPublicationTarget: "api",
     gristDomain: "test.grist.com",
     gristDocId: "test-doc-id",
     gristApiKey: "test-api-key",
@@ -23,6 +24,7 @@ describe("GristPublisherService", () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         GristPublisherService,
+        GristApiClientService,
         {
           provide: ConfigService,
           useValue: {
@@ -40,6 +42,7 @@ describe("GristPublisherService", () => {
     }).compile();
 
     service = module.get<GristPublisherService>(GristPublisherService);
+    apiClient = module.get<GristApiClientService>(GristApiClientService);
     configService = module.get<ConfigService>(ConfigService);
     loggerService = module.get<LoggerService>(LoggerService);
 
@@ -56,10 +59,8 @@ describe("GristPublisherService", () => {
   });
 
   describe("publishIdentityProviders", () => {
-    it("should skip publication when Grist domain is not configured", async () => {
-      (configService.get as jest.Mock).mockReturnValue({
-        gristPublicationTarget: "api",
-      });
+    it("should skip publication when no publication is enabled", async () => {
+      (configService.get as jest.Mock).mockReturnValue({});
 
       await expect(service.publishIdentityProviders([])).resolves.toEqual({
         ok: true,
@@ -268,10 +269,8 @@ describe("GristPublisherService", () => {
   });
 
   describe("publishServiceProviders", () => {
-    it("should skip publication when Grist domain is not configured", async () => {
-      (configService.get as jest.Mock).mockReturnValue({
-        gristPublicationTarget: "api",
-      });
+    it("should skip publication when no publication is enabled", async () => {
+      (configService.get as jest.Mock).mockReturnValue({});
 
       await expect(service.publishServiceProviders([])).resolves.toEqual({
         ok: true,
@@ -424,7 +423,7 @@ describe("GristPublisherService", () => {
 
   describe("S3 publication", () => {
     const s3GristConfig = {
-      gristPublicationTarget: "s3",
+      gristS3PublicationEnabled: true,
       gristNetworkName: "rie",
       gristEnvironmentName: "production",
       s3: {
@@ -485,36 +484,16 @@ describe("GristPublisherService", () => {
       );
     });
 
-    it("should fail the publication, without writing, when a variable of the S3 bucket is missing", async () => {
+    it("should not call the Grist API when GRIST_DOMAIN is also set", async () => {
       (configService.get as jest.Mock).mockReturnValue({
         ...s3GristConfig,
-        s3: { ...s3GristConfig.s3, bucketName: undefined },
+        ...baseMockGristConfig,
       });
 
-      await expect(service.publishIdentityProviders([])).rejects.toThrow(
-        'GRIST_PUBLICATION_TARGET is "s3" but these variables are missing: PRIVATE_S3_BUCKET_NAME',
-      );
-      expect(s3UploaderMock.upload).not.toHaveBeenCalled();
-    });
+      await service.publishIdentityProviders([]);
 
-    it("should fail the publication when the publication target is not set", async () => {
-      (configService.get as jest.Mock).mockReturnValue({});
-
-      await expect(service.publishServiceProviders([])).rejects.toThrow(
-        'GRIST_PUBLICATION_TARGET must be set to "api" or "s3"',
-      );
       expect(global.fetch).not.toHaveBeenCalled();
-    });
-
-    it("should fail the publication with an unknown publication target", async () => {
-      (configService.get as jest.Mock).mockReturnValue({
-        gristPublicationTarget: "ftp",
-      });
-
-      await expect(service.publishServiceProviders([])).rejects.toThrow(
-        'GRIST_PUBLICATION_TARGET must be "api" or "s3", not "ftp"',
-      );
-      expect(global.fetch).not.toHaveBeenCalled();
+      expect(s3UploaderMock.upload).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -540,7 +519,7 @@ describe("GristPublisherService", () => {
         },
       ];
 
-      const result = service["computeRecordUpdates"](
+      const result = apiClient["computeRecordUpdates"](
         previousRecords,
         nextRecords,
       );
@@ -576,7 +555,7 @@ describe("GristPublisherService", () => {
         },
       ];
 
-      const result = service["computeRecordUpdates"](
+      const result = apiClient["computeRecordUpdates"](
         previousRecords,
         nextRecords,
       );
@@ -606,7 +585,7 @@ describe("GristPublisherService", () => {
         },
       ];
 
-      const result = service["computeRecordUpdates"](
+      const result = apiClient["computeRecordUpdates"](
         previousRecords,
         nextRecords,
       );
@@ -645,7 +624,7 @@ describe("GristPublisherService", () => {
         },
       ];
 
-      const result = service["computeRecordUpdates"](
+      const result = apiClient["computeRecordUpdates"](
         previousRecords,
         nextRecords,
       );
@@ -663,7 +642,7 @@ describe("GristPublisherService", () => {
         Environnement: "test-env",
       }));
 
-      await service["upsertGristRecords"](records, "test-table-id");
+      await apiClient["upsertGristRecords"](records, "test-table-id");
 
       expect(global.fetch).toHaveBeenCalledTimes(1);
     });
@@ -675,7 +654,7 @@ describe("GristPublisherService", () => {
         Environnement: "test-env",
       }));
 
-      await service["upsertGristRecords"](records, "test-table-id");
+      await apiClient["upsertGristRecords"](records, "test-table-id");
 
       expect(global.fetch).toHaveBeenCalledTimes(3);
     });
@@ -687,7 +666,7 @@ describe("GristPublisherService", () => {
         Environnement: "test-env",
       }));
 
-      await service["upsertGristRecords"](records, "test-table-id");
+      await apiClient["upsertGristRecords"](records, "test-table-id");
 
       const calls = (global.fetch as jest.Mock).mock.calls;
       const firstCallBody = JSON.parse(calls[0][1].body);
