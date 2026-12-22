@@ -1,7 +1,7 @@
 import { S3Client } from "@aws-sdk/client-s3";
 import { NodeHttpHandler } from "@smithy/node-http-handler";
-import { HttpProxyAgent } from "http-proxy-agent";
-import { HttpsProxyAgent } from "https-proxy-agent";
+import { Agent as HttpAgent } from "node:http";
+import { Agent as HttpsAgent } from "node:https";
 
 export interface S3ClientConfig {
   endpoint: string;
@@ -33,11 +33,19 @@ export function createS3Client(config: S3ClientConfig): S3Client {
           responseChecksumValidation: "WHEN_REQUIRED",
         }
       : {}),
+    // Native proxy support of Node, scoped to this client: each bucket can
+    // have its own proxy, and the other calls of the process are left alone.
     ...(config.proxyUrl
       ? {
           requestHandler: new NodeHttpHandler({
-            httpsAgent: new HttpsProxyAgent(config.proxyUrl),
-            httpAgent: new HttpProxyAgent(config.proxyUrl),
+            httpsAgent: new HttpsAgent({
+              keepAlive: true,
+              proxyEnv: { HTTPS_PROXY: config.proxyUrl },
+            }),
+            httpAgent: new HttpAgent({
+              keepAlive: true,
+              proxyEnv: { HTTP_PROXY: config.proxyUrl },
+            }),
           }),
         }
       : {}),

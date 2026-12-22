@@ -27,9 +27,7 @@
     "@aws-sdk/client-s3": "^3.1146.0",
     "@aws-sdk/lib-storage": "^3.1147.0",
     "@noble/hashes": "^2.4.0",
-    "@smithy/node-http-handler": "^4.14.0",
-    "http-proxy-agent": "^9.1.0",
-    "https-proxy-agent": "^9.1.0"
+    "@smithy/node-http-handler": "^4.14.0"
   },
   "engines": {
     "node": "^26.15.1"
