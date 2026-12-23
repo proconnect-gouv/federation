@@ -47,7 +47,6 @@ describe("OidcAcrService", () => {
         "https://proconnect.gouv.fr/assurance/certification-dirigeant",
       ],
       acrValuesThatRequireNewSession: ["eidas2", "eidas3"],
-      defaultIdpId: "defaultIdpId",
     });
   });
 
@@ -195,6 +194,49 @@ describe("OidcAcrService", () => {
 
       // Then
       expect(result).toEqual(["eidas1"]);
+    });
+  });
+
+  describe("getFilteredAcrParamsFromInteraction()", () => {
+    it("should ignore acr_values and log a warning when no essential ACR is requested", () => {
+      // Given
+      const interactionMock = {
+        params: { acr_values: "eidas2" },
+        prompt: { name: "consent", reasons: [], details: {} },
+      } as unknown as ExtendedInteraction;
+
+      // When
+      const result =
+        service.getFilteredAcrParamsFromInteraction(interactionMock);
+
+      // Then
+      expect(result).toEqual({});
+      expect(loggerServiceMock.warn).toHaveBeenCalledWith({
+        code: "oidc-acr:acr_values_params_present",
+        acrValues: "eidas2",
+        promptDetails: {},
+      });
+    });
+
+    it("should only return the essential ACR claim when acr_values is also sent", () => {
+      // Given
+      const interactionMock = {
+        params: { acr_values: "eidas3" },
+        prompt: {
+          name: "login",
+          reasons: ["essential_acr"],
+          details: { acr: { essential: true, value: "eidas2" } },
+        },
+      } as unknown as ExtendedInteraction;
+
+      // When
+      const result =
+        service.getFilteredAcrParamsFromInteraction(interactionMock);
+
+      // Then
+      expect(result).toEqual({
+        acrClaims: { essential: true, value: "eidas2" },
+      });
     });
   });
 

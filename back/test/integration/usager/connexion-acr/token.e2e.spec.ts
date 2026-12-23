@@ -47,57 +47,36 @@ describe("POST /api/v2/token", () => {
     });
   }
 
-  for (const row of [
-    // Migrated from https://github.com/proconnect-gouv/federation/blob/pc-499/quality/cypress/integration/usager/connexion-acr.feature#L49-L60
-    { acrValues: "eidas1", actualAcr: "eidas1", forwardedAcrValues: "eidas1" },
-    // Migrated from https://github.com/proconnect-gouv/federation/blob/pc-499/quality/cypress/integration/usager/connexion-acr.feature#L49-L61
-    { acrValues: "inconnu", actualAcr: "eidas1", forwardedAcrValues: null },
-    // Migrated from https://github.com/proconnect-gouv/federation/blob/pc-499/quality/cypress/integration/usager/connexion-acr.feature#L49-L62
-    {
-      acrValues: "eidas2 eidas3",
-      actualAcr: "eidas2",
-      forwardedAcrValues: "eidas2 eidas3",
-    },
-    // Migrated from https://github.com/proconnect-gouv/federation/blob/pc-499/quality/cypress/integration/usager/connexion-acr.feature#L49-L63
-    {
-      acrValues: "inconnu eidas3",
-      actualAcr: "eidas3",
-      forwardedAcrValues: "eidas3",
-    },
-  ]) {
-    it(`identification niveau "${row.acrValues}" utilise "${row.actualAcr}"`, async () => {
-      await using bench = await TestingBench.create()
-        .withDevelopmentSeed()
-        .start();
-      // Etant donné que je navigue sur la page fournisseur de service
-      const serviceProvider = bench.visitServiceProvider({
-        // Et que le fournisseur de service demande un niveau de sécurité "<acrValues>" via acr_values
-        acr_values: row.acrValues,
-      });
-      // Et que je clique sur le bouton ProConnect
-      const interaction = await serviceProvider.clickProConnect();
-      // Et que j'entre l'email "test@fia1.fr"
-      // Quand je clique sur le bouton de connexion
-      const identityProvider =
-        await interaction.continueWithEmail("test@fia1.fr");
-      // Et je m'authentifie
-      const signedIn = await identityProvider.authenticate();
-      // Alors la cinématique a utilisé le niveau de sécurité "<actualAcr>"
-      const idpRequest = idpAuthorization(
-        identityProvider.response.headers.location,
-      );
-      assert.deepEqual(
-        { acr_values: idpRequest.acr_values, claims: idpRequest.claims },
-        {
-          acr_values: row.forwardedAcrValues,
-          claims: { id_token: { amr: null, acr: null } },
-        },
-      );
-      const token = await serviceProvider.token(signedIn.code);
-      const idToken = jwtPayload(token.body.id_token);
-      assert.equal(idToken.acr, row.actualAcr);
+  it("le paramètre acr_values envoyé par le FS est ignoré", async () => {
+    await using bench = await TestingBench.create()
+      .withDevelopmentSeed()
+      .start();
+    // Etant donné que je navigue sur la page fournisseur de service
+    const serviceProvider = bench.visitServiceProvider({
+      // Et que le fournisseur de service demande un niveau de sécurité "eidas2 eidas3" via acr_values
+      acr_values: "eidas2 eidas3",
     });
-  }
+    // Et que je clique sur le bouton ProConnect
+    const interaction = await serviceProvider.clickProConnect();
+    // Et que j'entre l'email "test@fia1.fr"
+    // Quand je clique sur le bouton de connexion
+    const identityProvider =
+      await interaction.continueWithEmail("test@fia1.fr");
+    // Et je m'authentifie
+    const signedIn = await identityProvider.authenticate();
+    // Alors aucun niveau de sécurité n'est demandé au FI
+    const idpRequest = idpAuthorization(
+      identityProvider.response.headers.location,
+    );
+    assert.deepEqual(
+      { acr_values: idpRequest.acr_values, claims: idpRequest.claims },
+      { acr_values: null, claims: { id_token: { amr: null, acr: null } } },
+    );
+    // Et la cinématique a utilisé le niveau de sécurité "eidas1"
+    const token = await serviceProvider.token(signedIn.code);
+    const idToken = jwtPayload(token.body.id_token);
+    assert.equal(idToken.acr, "eidas1");
+  });
 
   // Migrated from https://github.com/proconnect-gouv/federation/blob/pc-499/quality/cypress/integration/usager/connexion-acr.feature#L65-L73
   it("FI retourne le niveau eidas3", async () => {
@@ -106,8 +85,8 @@ describe("POST /api/v2/token", () => {
       .start();
     // Etant donné que je navigue sur la page fournisseur de service
     const serviceProvider = bench.visitServiceProvider({
-      // Et que le fournisseur de service demande un niveau de sécurité "eidas1" via acr_values
-      acr_values: "eidas1",
+      // Et que le fournisseur de service demande le claim "acr"
+      claims: { id_token: { amr: null, acr: null } },
     });
     // Et que je clique sur le bouton ProConnect
     const interaction = await serviceProvider.clickProConnect();
@@ -131,8 +110,8 @@ describe("POST /api/v2/token", () => {
       .start();
     // Etant donné que je navigue sur la page fournisseur de service
     const serviceProvider = bench.visitServiceProvider({
-      // Et que le fournisseur de service demande un niveau de sécurité "eidas1" via acr_values
-      acr_values: "eidas1",
+      // Et que le fournisseur de service demande le claim "acr"
+      claims: { id_token: { amr: null, acr: null } },
     });
     // Et que je clique sur le bouton ProConnect
     const interaction = await serviceProvider.clickProConnect();
@@ -173,7 +152,7 @@ describe("POST /api/v2/token", () => {
     );
     assert.deepEqual(
       { acr_values: idpRequest.acr_values, claims: idpRequest.claims },
-      { acr_values: "eidas1", claims: { id_token: { amr: null, acr: null } } },
+      { acr_values: null, claims: { id_token: { amr: null, acr: null } } },
     );
     const token = await serviceProvider.token(signedIn.code);
     const idToken = jwtPayload(token.body.id_token);

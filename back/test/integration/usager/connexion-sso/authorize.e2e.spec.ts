@@ -117,7 +117,7 @@ describe("GET /api/v2/authorize", () => {
     );
     assert.deepEqual(
       { acr_values: idpRequest.acr_values, claims: idpRequest.claims },
-      { acr_values: "eidas1", claims: { id_token: { amr: null, acr: null } } },
+      { acr_values: null, claims: { id_token: { amr: null, acr: null } } },
     );
     const token = await serviceProvider.token(signedIn.code);
     const idToken = jwtPayload(token.body.id_token);

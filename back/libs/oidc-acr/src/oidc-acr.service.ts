@@ -4,10 +4,10 @@ import { Injectable } from "@nestjs/common";
 
 import { ConfigService } from "#libs/config";
 import { OidcProviderConfig } from "#libs/oidc-provider";
-import { AppConfig, UserSession } from "#src";
+import { UserSession } from "#src";
 
 import { LoggerService } from "#libs/logger";
-import { AcrClaims, AcrValues, ExtendedInteraction } from "./oidc-acr.type";
+import { AcrClaims, ExtendedInteraction } from "./oidc-acr.type";
 
 @Injectable()
 export class OidcAcrService {
@@ -200,10 +200,19 @@ export class OidcAcrService {
     return true;
   }
 
-  getFilteredAcrParamsFromInteraction(
-    { params, prompt }: ExtendedInteraction,
-    idpId?: string,
-  ): { acrValues?: AcrValues; acrClaims?: AcrClaims } {
+  getFilteredAcrParamsFromInteraction({
+    params,
+    prompt,
+  }: ExtendedInteraction): { acrClaims?: AcrClaims } {
+    // TODO: remove this log once no service provider sends acr_values anymore
+    if (isString(params?.acr_values)) {
+      this.logger.warn({
+        code: "oidc-acr:acr_values_params_present",
+        acrValues: params.acr_values,
+        promptDetails: prompt.details,
+      });
+    }
+
     if (prompt.name === "login" && prompt.reasons.includes("essential_acr")) {
       return {
         acrClaims: {
@@ -222,23 +231,6 @@ export class OidcAcrService {
           values: this.getFilteredAcrValues(get(prompt.details, "acr.values")),
         },
       };
-    }
-
-    if (isString(params?.acr_values)) {
-      this.logger.warn({
-        code: "oidc-acr:acr_values_params_present",
-        acrValues: params.acr_values,
-        promptDetails: prompt.details,
-      });
-      return {
-        acrValues: this.getFilteredAcrValues(params.acr_values).join(" "),
-      };
-    }
-
-    const defaultIdpId = this.config.get<AppConfig>("App").defaultIdpId;
-    // this specific behavior is a legacy implementation and should be homogenized in the future
-    if (idpId !== defaultIdpId) {
-      return { acrValues: "eidas1" };
     }
 
     return {};

@@ -29,8 +29,6 @@ export interface ExtendedInteraction extends Interaction {
   };
 }
 
-export type AcrValues = string;
-
 export type AcrClaims = {
   essential: true;
   value?: string;

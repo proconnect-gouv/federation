@@ -35,7 +35,7 @@ import {
   HyyyperbridgeMessageType,
   HyyyperbridgeResponseDto,
 } from "#libs/hyyyperbridge";
-import { AcrClaims, AcrValues } from "#libs/oidc-acr";
+import { AcrClaims } from "#libs/oidc-acr";
 import { SessionService } from "#libs/session";
 import { AppConfig } from "#src/dto/index";
 import { OidcClientConfig, TokenDto } from "../dto";
@@ -290,7 +290,7 @@ export class OidcClientService {
 
   async getAuthorizationUrl(
     idpId: string,
-    { acrClaims, acrValues }: { acrClaims?: AcrClaims; acrValues?: AcrValues },
+    { acrClaims }: { acrClaims?: AcrClaims },
     customParams: { [key: string]: any },
   ): Promise<{
     authorizationUrl: string;
@@ -310,7 +310,6 @@ export class OidcClientService {
       nonce,
       state,
       redirect_uri,
-      acr_values: null,
       claims: {
         id_token: {
           amr: null,
@@ -326,8 +325,6 @@ export class OidcClientService {
 
     if (!isEmpty(acrClaims) && isIdpConsideredMfaCompliant) {
       params.claims.id_token.acr = acrClaims;
-    } else if (!isEmpty(acrValues)) {
-      params.acr_values = acrValues;
     }
 
     if (idp.isEntraID) {

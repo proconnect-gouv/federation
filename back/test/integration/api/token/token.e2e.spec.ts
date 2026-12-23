@@ -18,10 +18,10 @@ describe("POST /api/v2/token", () => {
       .withDevelopmentSeed()
       .start();
     // Etant donné que je navigue sur la page fournisseur de service
+    // Et que je paramètre un intercepteur pour l'appel à la redirect_uri du fournisseur de service "par défaut"
     const serviceProvider = bench.visitServiceProvider({
-      // Et que je paramètre un intercepteur pour l'appel à la redirect_uri du fournisseur de service "par défaut"
-      // Et que le fournisseur de service demande un niveau de sécurité "eidas1" via acr_values
-      acr_values: "eidas1",
+      // Et que le fournisseur de service demande le claim "acr"
+      claims: { id_token: { amr: null, acr: null } },
     });
     // Et que je clique sur le bouton ProConnect
     const interaction = await serviceProvider.clickProConnect();
@@ -195,10 +195,10 @@ describe("POST /api/v2/token", () => {
       .withDevelopmentSeed()
       .start();
     // Etant donné que je navigue sur la page fournisseur de service
+    // Et que je paramètre un intercepteur pour l'appel à la redirect_uri du fournisseur de service "par défaut"
     const serviceProvider = bench.visitServiceProvider({
-      // Et que je paramètre un intercepteur pour l'appel à la redirect_uri du fournisseur de service "par défaut"
-      // Et que le fournisseur de service demande un niveau de sécurité "eidas1" via acr_values
-      acr_values: "eidas1",
+      // Et que le fournisseur de service demande le claim "acr"
+      claims: { id_token: { amr: null, acr: null } },
     });
     // Et que je clique sur le bouton ProConnect
     const interaction = await serviceProvider.clickProConnect();
