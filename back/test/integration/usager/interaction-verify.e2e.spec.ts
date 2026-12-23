@@ -27,6 +27,33 @@ describe("GET /api/v2/interaction/:uid/verify", () => {
     );
   });
 
+  it("should render the internal error page when the session cannot be saved", async () => {
+    // Etant donné un usager dont l'interaction a démarré sans connexion au FI
+    await using bench = await TestingBench.create()
+      .withDevelopmentSeed()
+      .start();
+    const authorize = await bench.visitServiceProvider().authorize();
+    const interaction = new URL(authorize.headers.location, "http://localhost")
+      .pathname;
+    // Et Redis refuse toute écriture
+    const multi = bench.redis.multi.bind(bench.redis);
+    Object.assign(bench.redis, {
+      multi: () =>
+        Object.assign(multi(), {
+          exec: () => Promise.reject(new Error("EXECABORT")),
+        }),
+    });
+
+    // Quand il revient sur la vérification
+    const response = await bench.agent.get(`${interaction}/verify`);
+
+    // Alors il voit la page d'erreur interne
+    assert.deepEqual(
+      { code: errorPageCode(response.text), status: response.status },
+      { code: "Y000500", status: 500 },
+    );
+  });
+
   it("should render the session not found error page when the browser sends no cookie", async () => {
     await using bench = await TestingBench.create()
       .withDevelopmentSeed()
