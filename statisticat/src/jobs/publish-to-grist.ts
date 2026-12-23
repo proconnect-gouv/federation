@@ -27,6 +27,9 @@ async function main(): Promise<void> {
       bucketName: getRequiredEnv("PRIVATE_S3_BUCKET_NAME"),
       identityProvidersTableId: getRequiredEnv("GRIST_DOC_IDP_TABLE"),
       serviceProvidersTableId: getRequiredEnv("GRIST_DOC_SP_TABLE"),
+      // The job runs every hour: 48 hours leave time to fix a Grist outage
+      // before the files kept by the failed publications are dropped.
+      maxFileAgeMs: 48 * 3_600_000,
     },
     { s3Client, grist },
   );
