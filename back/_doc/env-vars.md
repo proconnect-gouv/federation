@@ -21,7 +21,6 @@
 | App_ASSETS_CACHE_TTL                             | number        |
 | App_ASSETS_PATHS                                 | json          |
 | App_DEFAULT_EMAIL_RENATER                        | string        |
-| App_DEFAULT_IDP_ALIAS_UIDS                       | stringArray   |
 | App_DEFAULT_IDP_UID                              | string        |
 | App_DSFR_ASSETS_PATHS                            | json          |
 | App_FEATURE_ACCEPT_UNLISTED_EMAIL_DOMAINS        | boolean       |
