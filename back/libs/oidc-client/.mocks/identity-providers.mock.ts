@@ -43,9 +43,7 @@ export function loginAtIdentityProvider(
     ?.acr;
   const {
     account,
-    acr = requested?.value ||
-      requested?.values?.[0] ||
-      url.searchParams.get("acr_values")?.split(" ")[0],
+    acr = requested?.value || requested?.values?.[0],
     amr,
     idTokenClaims,
   } = answer;
