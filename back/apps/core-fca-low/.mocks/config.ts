@@ -166,7 +166,6 @@ const TEST_CONFIG: CoreFcaConfig = {
           y: "o9BoK63TMCGmXjOcCZbtOTmw5HdGiy5ZzY4Qo5KG638",
           d: "sMJDu7_nEjB0SwTKuKR8XiZPHvoUkem3rdgxP39kkfQ",
           kty: "EC",
-          kid: "pkcs11:ES256:hsm",
           use: "sig",
         },
         {
@@ -188,7 +187,6 @@ const TEST_CONFIG: CoreFcaConfig = {
   },
   OidcClient: {
     timeout: 6000,
-    jwks: { keys: [] },
     postLogoutRedirectUri:
       "https://core-fca-low.docker.dev-franceconnect.fr/api/v2/client/logout-callback",
     redirectUri:
