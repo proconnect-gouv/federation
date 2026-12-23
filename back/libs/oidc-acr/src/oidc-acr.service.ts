@@ -101,7 +101,7 @@ export class OidcAcrService {
     const hasIdpAmr = isArray(idpAmr) && !isEmpty(idpAmr);
     const amr = hasIdpAmr ? [...idpAmr] : [];
 
-    if (hasIdpAmr && isEmailVerifiedByPcf && !amr.includes("mail")) {
+    if (isEmailVerifiedByPcf && !amr.includes("mail")) {
       amr.push("mail");
     }
 
