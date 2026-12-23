@@ -59,7 +59,7 @@
     ]
   },
   "dependencies": {
-    "@gouvfr/dsfr": "^1.15.2",
+    "@gouvfr/dsfr": "^1.15.4",
     "@nestjs/common": "^11.2.5",
     "@nestjs/core": "^11.2.5",
     "@nestjs/cqrs": "^11.0.3",
