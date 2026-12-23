@@ -98,6 +98,70 @@ describe("OidcClientService", () => {
     jest.resetAllMocks();
   });
 
+  describe("getAuthorizationUrl()", () => {
+    async function requestedAcr(
+      identityProvider: object,
+      acrParams: Parameters<OidcClientService["getAuthorizationUrl"]>[1],
+      loginHint = "angela@fia-unitaire.fr",
+    ) {
+      const service = await createService(identityProvider);
+      const { authorizationUrl } = await service.getAuthorizationUrl(
+        "fia-unitaire",
+        acrParams,
+        { login_hint: loginHint },
+      );
+      const claims = new URL(authorizationUrl).searchParams.get("claims");
+      return JSON.parse(claims).id_token.acr;
+    }
+
+    it("forwards the acr required by the service provider to an MFA compliant identity provider", async () => {
+      // When
+      const acr = await requestedAcr(identityProviderWithoutDiscovery, {
+        acrClaims: { essential: true, value: "eidas2" },
+      });
+
+      // Then
+      expect(acr).toEqual({ essential: true, value: "eidas2" });
+    });
+
+    it("requires at least eidas1 from an MFA compliant identity provider when the service provider requires no acr", async () => {
+      // When
+      const acr = await requestedAcr(identityProviderWithoutDiscovery, {});
+
+      // Then
+      expect(acr).toEqual({
+        essential: true,
+        values: ["eidas1", "eidas1-mfa", "eidas2", "eidas3"],
+      });
+    });
+
+    it("requires at least eidas1 without eidas1-mfa from an identity provider that is not MFA compliant", async () => {
+      // When
+      const acr = await requestedAcr(
+        { ...identityProviderWithoutDiscovery, isMfaCompliant: false },
+        { acrClaims: { essential: true, value: "eidas1-mfa" } },
+      );
+
+      // Then
+      expect(acr).toEqual({
+        essential: true,
+        values: ["eidas1", "eidas2", "eidas3"],
+      });
+    });
+
+    it("considers an identity provider MFA compliant for an email forcing it", async () => {
+      // When
+      const acr = await requestedAcr(
+        { ...identityProviderWithoutDiscovery, isMfaCompliant: false },
+        { acrClaims: { essential: true, value: "eidas1-mfa" } },
+        "angela+mfa@fia-unitaire.fr",
+      );
+
+      // Then
+      expect(acr).toEqual({ essential: true, value: "eidas1-mfa" });
+    });
+  });
+
   describe("through the hyyyperbridge", () => {
     const url = `${issuer}/token`;
     const options: RequestInit = {

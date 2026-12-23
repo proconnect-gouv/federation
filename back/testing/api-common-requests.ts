@@ -1,6 +1,5 @@
 export const authorizeRequest = {
   scope: "openid profile",
-  acr_values: "eidas1",
   claims: '{"id_token":{"amr":{"essential":true}}}',
   prompt: "login consent",
   client_id: "6925fb8143c76eded44d32b40c0cb1006065f7f003de52712b78985704f39950",

@@ -35,7 +35,7 @@ import {
   HyyyperbridgeMessageType,
   HyyyperbridgeResponseDto,
 } from "#libs/hyyyperbridge";
-import { AcrClaims, AcrValues } from "#libs/oidc-acr";
+import { AcrClaims } from "#libs/oidc-acr";
 import { SessionService } from "#libs/session";
 import { AppConfig } from "#src/dto/index";
 import { OidcClientConfig, TokenDto } from "../dto";
@@ -80,6 +80,20 @@ export class OidcClientService {
   };
 
   prioritizedAcrValues = ["eidas3", "eidas2", "eidas1-mfa", "eidas1"];
+
+  // Requested from an MFA compliant identity provider when the service
+  // provider does not require any acr: at least eidas1
+  defaultAcrClaims: AcrClaims = {
+    essential: true,
+    values: ["eidas1", "eidas1-mfa", "eidas2", "eidas3"],
+  };
+
+  // Always requested from an identity provider that is not MFA compliant:
+  // eidas1-mfa is left out, the federation reaches it with its email OTP
+  nonMfaCompliantIdpAcrClaims: AcrClaims = {
+    essential: true,
+    values: ["eidas1", "eidas2", "eidas3"],
+  };
 
   constructor(
     private readonly config: ConfigService,
@@ -290,7 +304,7 @@ export class OidcClientService {
 
   async getAuthorizationUrl(
     idpId: string,
-    { acrClaims, acrValues }: { acrClaims?: AcrClaims; acrValues?: AcrValues },
+    { acrClaims }: { acrClaims?: AcrClaims },
     customParams: { [key: string]: any },
   ): Promise<{
     authorizationUrl: string;
@@ -310,25 +324,18 @@ export class OidcClientService {
       nonce,
       state,
       redirect_uri,
-      acr_values: null,
       claims: {
         id_token: {
           amr: null,
-          acr: null,
+          acr: this.computeRequestedAcrClaims(
+            idp,
+            acrClaims,
+            customParams.login_hint,
+          ),
         },
       },
       ...customParams,
     };
-    const isIdpConsideredMfaCompliant = this.computeIsConsideredMfaCompliant(
-      idp,
-      customParams.login_hint,
-    );
-
-    if (!isEmpty(acrClaims) && isIdpConsideredMfaCompliant) {
-      params.claims.id_token.acr = acrClaims;
-    } else if (!isEmpty(acrValues)) {
-      params.acr_values = acrValues;
-    }
 
     if (idp.isEntraID) {
       params.scope = "openid email profile";
@@ -513,6 +520,20 @@ export class OidcClientService {
         error,
       );
     }
+  }
+
+  private computeRequestedAcrClaims(
+    idp: IdentityProviderMetadata,
+    spAcrClaims: AcrClaims | undefined,
+    email: string | undefined,
+  ): AcrClaims {
+    if (!this.computeIsConsideredMfaCompliant(idp, email)) {
+      return this.nonMfaCompliantIdpAcrClaims;
+    }
+    if (!isEmpty(spAcrClaims)) {
+      return spAcrClaims;
+    }
+    return this.defaultAcrClaims;
   }
 
   private computeIsConsideredMfaCompliant(

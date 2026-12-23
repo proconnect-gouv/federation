@@ -86,7 +86,7 @@ async function signInWithMfaThroughPciCopy(
   const interaction = await serviceProvider.clickProConnect();
   // Et que j'entre l'email "agent@partenaire.gouv.fr"
   const identityProvider = await interaction.continueWithEmail(EMAIL);
-  // Alors l'exigence d'acr n'est pas transmise à la copie de ProConnect Identité
+  // Alors l'exigence d'acr du FS n'est pas transmise à la copie de ProConnect Identité, qui doit seulement garantir au moins eidas1 sans MFA
   const idpRequest = idpAuthorization(
     identityProvider.response.headers.location,
   );
@@ -98,7 +98,12 @@ async function signInWithMfaThroughPciCopy(
     },
     {
       acr_values: null,
-      claims: { id_token: { amr: null, acr: null } },
+      claims: {
+        id_token: {
+          amr: null,
+          acr: { essential: true, values: ["eidas1", "eidas2", "eidas3"] },
+        },
+      },
       origin: "https://moncomptepro.docker.dev-franceconnect.fr",
     },
   );
