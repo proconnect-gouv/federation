@@ -8,7 +8,7 @@ The CSV must stay identical to the one produced by the former shell job (jq + Py
 
 A second job, `s3-transfer`, transfers the daily stats CSV (`fcastats_k8s-<nubo env>_<YYYYMMDD>.csv`) from the private S3 endpoint to a public S3 endpoint. Any other file of the private bucket stays private.
 
-A third job, `publish-to-grist`, runs on a stack that can reach Grist (Internet). The admin of the networks that cannot reach the Internet, so neither Grist (RIE), writes its providers as CSV files to the `grist/` folder of the private S3 bucket, one per table, network and environment (`<table>_<network>_<environment>.csv`), overwritten at each edit. The job reads them and updates the Grist tables the way the admin does: for the `Reseau` and `Environnement` of each file, rows are added, updated or deleted. The files are kept: they are published again at each run, which writes nothing when Grist already matches them, and a failed publication is retried by the next run.
+A third job, `publish-to-grist`, runs on a stack that can reach Grist (Internet). The admin of the networks that cannot reach the Internet, so neither Grist (RIE), writes its providers as CSV files to the `grist/` folder of the private S3 bucket, one per table, network and environment (`<table>_<network>_<environment>.csv`), overwritten at each edit. The job publishes each file the way the admin does (for the `Reseau` and `Environnement` of the file, rows are added, updated or deleted), then deletes it and checks it is gone. A failed publication keeps the file for the next run; a file older than 48 hours is deleted without being published. See [the architecture and its reasons](_doc/publication-grist.md).
 Grist is configured with the same `GRIST_*` variables as the admin.
 
 ## Use in prod

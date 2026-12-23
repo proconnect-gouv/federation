@@ -2,7 +2,8 @@
  * The CSV files the admin writes to the private S3 bucket for the networks
  * that cannot reach the Internet, so neither Grist (RIE): one file per table,
  * network and environment, `grist/<table>_<network>_<environment>.csv`,
- * overwritten at each edit of the providers.
+ * overwritten at each edit of the providers, and deleted by
+ * `publish-to-grist` once published.
  *
  * The columns are the ids of the columns of the Grist tables, in the order the
  * admin writes them (`admin/src/grist-publisher/grist-records.ts`).

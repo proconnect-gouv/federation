@@ -1,4 +1,5 @@
 import {
+  DeleteObjectCommand,
   GetObjectCommand,
   ListObjectsV2Command,
   S3Client,
@@ -80,14 +81,31 @@ function fakeGrist(tables: Record<string, Fields[]>) {
   };
 }
 
+const HOUR = 3_600_000;
+
 const config = {
   bucketName: "private-bucket",
   identityProvidersTableId: "Fournisseurs_d_identite",
   serviceProvidersTableId: "Fournisseurs_de_Service",
+  maxFileAgeMs: 48 * HOUR,
 };
 
+const NOW = new Date("2026-12-23T03:00:00.000Z");
+
 let s3Mock: AwsClientStub<S3Client>;
-let bucket: Map<string, string>;
+let bucket: Map<string, { text: string; lastModified: Date }>;
+
+function put(key: string, text: string, lastModified = NOW) {
+  bucket.set(key, { text, lastModified });
+}
+
+function run(grist: GristClient) {
+  return publishToGrist(config, {
+    s3Client: new S3Client({}),
+    grist,
+    now: () => NOW,
+  });
+}
 
 /** The only part of the S3 body stream the job uses. */
 function body(text: string) {
@@ -110,21 +128,30 @@ function csv(columns: readonly string[], rows: Fields[]): string {
 
 const RIE = { Reseau: "rie", Environnement: "production" };
 
-/** Writes the files of the RIE production admin. */
-function adminWrites(idps: Fields[], sps: Fields[]) {
-  bucket.set(
-    "grist/fournisseurs-d-identite_rie_production.csv",
+const IDP_FILE = "grist/fournisseurs-d-identite_rie_production.csv";
+const SP_FILE = "grist/fournisseurs-de-service_rie_production.csv";
+
+/** Writes (overwrites) the files of the RIE production admin, at `time`. */
+function adminWrites(
+  idps: Fields[],
+  sps: Fields[],
+  time = new Date(NOW.getTime() - HOUR),
+) {
+  put(
+    IDP_FILE,
     csv(
       IDENTITY_PROVIDER_COLUMNS,
       idps.map((idp) => ({ ...RIE, ...idp })),
     ),
+    time,
   );
-  bucket.set(
-    "grist/fournisseurs-de-service_rie_production.csv",
+  put(
+    SP_FILE,
     csv(
       SERVICE_PROVIDER_COLUMNS,
       sps.map((sp) => ({ ...RIE, ...sp })),
     ),
+    time,
   );
 }
 
@@ -134,14 +161,22 @@ describe("publishToGrist", () => {
     s3Mock = mockClient(S3Client);
     s3Mock.rejects(new Error("Unexpected S3 command"));
     s3Mock.on(ListObjectsV2Command).callsFake(({ Prefix }) => ({
-      Contents: [...bucket.keys()]
-        .filter((Key) => Key.startsWith(Prefix ?? ""))
-        .map((Key) => ({ Key })),
+      Contents: [...bucket.entries()]
+        .filter(([Key]) => Key.startsWith(Prefix ?? ""))
+        .map(([Key, { lastModified }]) => ({
+          Key,
+          LastModified: lastModified,
+        })),
     }));
     s3Mock.on(GetObjectCommand).callsFake(({ Key }) => ({
-      Body: body(bucket.get(Key) ?? ""),
+      Body: body(bucket.get(Key)?.text ?? ""),
     }));
+    s3Mock.on(DeleteObjectCommand).callsFake(({ Key }) => {
+      bucket.delete(Key);
+      return {};
+    });
     mock.method(console, "log", () => {});
+    mock.method(console, "warn", () => {});
     mock.method(console, "error", () => {});
   });
 
@@ -150,7 +185,7 @@ describe("publishToGrist", () => {
     mock.restoreAll();
   });
 
-  it("replaces the rows of the network in Grist and keeps the files", async () => {
+  it("replaces the rows of the network in Grist and deletes the files", async () => {
     const grist = fakeGrist({
       Fournisseurs_de_Service: [
         // other network: untouched
@@ -174,10 +209,7 @@ describe("publishToGrist", () => {
       ],
     );
 
-    await publishToGrist(config, {
-      s3Client: new S3Client({}),
-      grist: grist.client,
-    });
+    await run(grist.client);
 
     assert.deepEqual(grist.uids("Fournisseurs_de_Service"), [
       "internet/sp-1",
@@ -196,22 +228,17 @@ describe("publishToGrist", () => {
       grist.fields("Fournisseurs_d_identite", "idp-1")?.["Liste_des_FQDN"],
       "a.gouv.fr\nb.gouv.fr",
     );
-    assert.equal(bucket.size, 2);
+    assert.equal(bucket.size, 0);
   });
 
   it("writes nothing to Grist when it already matches the files", async () => {
     const grist = fakeGrist({});
     adminWrites([{ UID: "idp-1" }], [{ UID: "sp-1" }]);
-    await publishToGrist(config, {
-      s3Client: new S3Client({}),
-      grist: grist.client,
-    });
+    await run(grist.client);
     grist.calls.length = 0;
 
-    await publishToGrist(config, {
-      s3Client: new S3Client({}),
-      grist: grist.client,
-    });
+    adminWrites([{ UID: "idp-1" }], [{ UID: "sp-1" }]);
+    await run(grist.client);
 
     assert.deepEqual(grist.calls.sort(), [
       "GET Fournisseurs_d_identite",
@@ -230,39 +257,56 @@ describe("publishToGrist", () => {
         })) as typeof fetch,
     );
 
-    await assert.rejects(
-      publishToGrist(config, { s3Client: new S3Client({}), grist: failing }),
-      /Service Unavailable/,
-    );
+    await assert.rejects(run(failing), /Service Unavailable/);
     assert.equal(bucket.size, 2);
   });
 
   it("refuses a file with unexpected columns", async () => {
     const grist = fakeGrist({});
-    bucket.set(
-      "grist/fournisseurs-de-service_rie_production.csv",
-      "UID,Reseau\r\nsp-1,rie\r\n",
-    );
+    put(SP_FILE, "UID,Reseau\r\nsp-1,rie\r\n");
 
-    await assert.rejects(
-      publishToGrist(config, {
-        s3Client: new S3Client({}),
-        grist: grist.client,
-      }),
-      /Unexpected columns/,
-    );
+    await assert.rejects(run(grist.client), /Unexpected columns/);
     assert.deepEqual(grist.calls, []);
+    assert.equal(bucket.size, 1);
   });
 
   it("does nothing when there is no file", async () => {
     const grist = fakeGrist({});
-    bucket.set("fcastats_k8s-nubo11_20261209.csv", "id\r\n");
+    put("fcastats_k8s-nubo11_20261209.csv", "id\r\n");
 
-    await publishToGrist(config, {
-      s3Client: new S3Client({}),
-      grist: grist.client,
-    });
+    await run(grist.client);
 
     assert.deepEqual(grist.calls, []);
+    assert.equal(bucket.size, 1);
+  });
+
+  it("deletes without publishing a file older than the maximum age", async () => {
+    const grist = fakeGrist({
+      Fournisseurs_d_identite: [{ ...RIE, UID: "idp-current" }],
+    });
+    adminWrites(
+      [{ UID: "idp-stale" }],
+      [{ UID: "sp-stale" }],
+      new Date(NOW.getTime() - 49 * HOUR),
+    );
+
+    await run(grist.client);
+
+    assert.deepEqual(grist.calls, []);
+    assert.deepEqual(grist.uids("Fournisseurs_d_identite"), [
+      "rie/idp-current",
+    ]);
+    assert.equal(bucket.size, 0);
+  });
+
+  it("fails when a file is still in the bucket after its deletion", async () => {
+    const grist = fakeGrist({});
+    adminWrites([{ UID: "idp-1" }], [{ UID: "sp-1" }]);
+    s3Mock.on(DeleteObjectCommand).resolves({});
+
+    await assert.rejects(
+      run(grist.client),
+      /still in the bucket after their deletion/,
+    );
   });
 });

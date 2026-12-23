@@ -1,4 +1,5 @@
 import {
+  DeleteObjectCommand,
   GetObjectCommand,
   ListObjectsV2Command,
   S3Client,
@@ -21,15 +22,27 @@ export interface PublishToGristConfig {
   bucketName: string;
   identityProvidersTableId: string;
   serviceProvidersTableId: string;
+  /**
+   * Files older than this are deleted without being published: the job runs
+   * every hour, so a file left behind, e.g. by a failed deletion on the
+   * standby site, never overwrites Grist after a switchover.
+   */
+  maxFileAgeMs: number;
 }
 
 export interface PublishToGristDeps {
   s3Client: S3Client;
   grist: GristClient;
+  now?: () => Date;
 }
 
 /** `<table>_<network>_<environment>.csv`: only the table is read from the name. */
 const FILE_NAME = /^([a-z-]+)_.+\.csv$/;
+
+interface GristFile {
+  key: string;
+  lastModified: Date | undefined;
+}
 
 interface Table {
   tableId: string;
@@ -39,8 +52,8 @@ interface Table {
 async function listGristFiles(
   s3Client: S3Client,
   bucketName: string,
-): Promise<string[]> {
-  const keys: string[] = [];
+): Promise<GristFile[]> {
+  const files: GristFile[] = [];
   let token: string | undefined;
   do {
     const page = await s3Client.send(
@@ -50,12 +63,39 @@ async function listGristFiles(
         ContinuationToken: token,
       }),
     );
-    for (const { Key } of page.Contents ?? []) {
-      if (Key?.endsWith(".csv")) keys.push(Key);
+    for (const { Key, LastModified } of page.Contents ?? []) {
+      if (Key?.endsWith(".csv"))
+        files.push({ key: Key, lastModified: LastModified });
     }
     token = page.IsTruncated ? page.NextContinuationToken : undefined;
   } while (token);
-  return keys;
+  return files;
+}
+
+/**
+ * Deletes the files, then lists the bucket again to check they are gone: S3
+ * answers a deletion with success even when nothing was deleted, and a file
+ * left behind could be published again after a switchover.
+ */
+async function deleteFiles(
+  s3Client: S3Client,
+  bucketName: string,
+  keys: string[],
+): Promise<void> {
+  for (const key of keys) {
+    await s3Client.send(
+      new DeleteObjectCommand({ Bucket: bucketName, Key: key }),
+    );
+  }
+  const remaining = new Set(
+    (await listGristFiles(s3Client, bucketName)).map(({ key }) => key),
+  );
+  const notDeleted = keys.filter((key) => remaining.has(key));
+  if (notDeleted.length > 0) {
+    throw new Error(
+      `Files still in the bucket after their deletion: ${notDeleted.join(", ")}`,
+    );
+  }
 }
 
 async function readRecords(
@@ -131,6 +171,7 @@ export default async function publishToGrist(
   deps: PublishToGristDeps,
 ): Promise<void> {
   console.log("📤 Publishing the configurations to Grist...");
+  const now = (deps.now ?? (() => new Date()))();
   const tables: Record<string, Table> = {
     [IDENTITY_PROVIDER_FILE]: {
       tableId: config.identityProvidersTableId,
@@ -142,18 +183,20 @@ export default async function publishToGrist(
     },
   };
 
-  // Each file holds all the providers of its network and is kept: it is
-  // published again at each run, which writes nothing when Grist matches it,
-  // and a failed publication is retried by the next run.
-  const files: { key: string; table: Table }[] = [];
-  for (const key of await listGristFiles(deps.s3Client, config.bucketName)) {
-    const match = FILE_NAME.exec(key.slice(GRIST_S3_PREFIX.length));
+  // Each file holds all the providers of its network and is deleted once
+  // published, so that a bucket only holds the edits not published yet: the
+  // standby site, whose admin is not edited, has nothing to publish and leaves
+  // Grist alone. An edit written while its file is published is deleted with
+  // it, and reaches Grist with the next edit.
+  const files: { file: GristFile; table: Table }[] = [];
+  for (const file of await listGristFiles(deps.s3Client, config.bucketName)) {
+    const match = FILE_NAME.exec(file.key.slice(GRIST_S3_PREFIX.length));
     const table = match && tables[match[1] ?? ""];
     if (!table) {
-      console.log(`⚠️ Ignoring unexpected file: ${key}`);
+      console.log(`⚠️ Ignoring unexpected file: ${file.key}`);
       continue;
     }
-    files.push({ key, table });
+    files.push({ file, table });
   }
 
   if (files.length === 0) {
@@ -162,12 +205,21 @@ export default async function publishToGrist(
   }
 
   const errors: string[] = [];
-  for (const { key, table } of files) {
+  for (const { file, table } of files) {
     try {
-      await publishFile(key, table, config, deps);
+      const age = now.getTime() - (file.lastModified ?? now).getTime();
+      if (age > config.maxFileAgeMs) {
+        console.warn(
+          `⚠️ Not publishing ${file.key}: written ${Math.round(age / 3_600_000)} hours ago, more than the ${Math.round(config.maxFileAgeMs / 3_600_000)} allowed. Deleting it.`,
+        );
+      } else {
+        await publishFile(file.key, table, config, deps);
+      }
+      // Only once published: a failed publication is retried by the next run.
+      await deleteFiles(deps.s3Client, config.bucketName, [file.key]);
     } catch (error) {
-      console.error(`❌ Could not publish ${key}:`, error);
-      errors.push(`${key}: ${(error as Error).message}`);
+      console.error(`❌ Could not publish ${file.key}:`, error);
+      errors.push(`${file.key}: ${(error as Error).message}`);
     }
   }
 
