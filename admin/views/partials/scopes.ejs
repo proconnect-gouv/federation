@@ -1,14 +1,18 @@
 <div class="mb-3 row">
   <label class="col-2 col-form-label mt-2">Scopes : </label>
   <div class="mb-3 m-3 col-md-9">
-    <% if (!locals.messages.values[0].scopes ||
-    locals.messages.values[0].scopes.length === 0) { %>
+    <% if (scopesSelected.length === 0) { %>
     <p class="text-danger">
       Aucun filtre n'est appliqué sur les scopes de ce FS
     </p>
-    <% } %> <% for (const [groupId, scopes] of Object.entries(locals.scopesGroupedByFd)) { %>
-    <div data-init="selectScopesGroup" id="<%= groupId; %>">
-      <b><%= groupId; %></b> &nbsp;&nbsp; | &nbsp;&nbsp; TOUS <input id="group-<%= groupId; %>" type="checkbox" />
+    <% } %>
+    <% if (scopesSelected.includes('openid')) { %>
+    <%# a disabled checkbox is not submitted by the browser %>
+    <input type="hidden" name="scopes" value="openid">
+    <% } %>
+    <% for (const [groupId, scopes] of Object.entries(scopesGroupedByFd)) { %>
+    <div id="<%= groupId %>">
+      <b><%= groupId %></b>
       <p>
         <% scopes.forEach((scope) => { %>
         <div class="form-check form-check-inline">
@@ -18,11 +22,10 @@
             id="scope-<%= scope %>"
             name="scopes"
             value="<%= scope %>"
-            <%= locals.scopesSelected.includes(scope) ? 'checked' : '' %>
-            <%= scope === 'openid' && locals.scopesSelected.includes(scope) ? 'disabled' : '' %>
+            <%= scopesSelected.includes(scope) ? 'checked' : '' %>
+            <%= scope === 'openid' && scopesSelected.includes(scope) ? 'disabled' : '' %>
           >
-            <label class="form-check-label" for="scope-<%= scope %>"
-          ><%= scope %></label>
+          <label class="form-check-label" for="scope-<%= scope %>"><%= scope %></label>
         </div>
         <% }); %>
       </p>

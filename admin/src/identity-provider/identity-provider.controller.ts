@@ -22,6 +22,17 @@ import { IdentityProviderService } from "./identity-provider.service";
 
 @Controller("identity-provider")
 export class IdentityProviderController {
+  defaultValues: Partial<IdentityProviderDTO> = {
+    active: true,
+    isRoutingEnabled: true,
+    discovery: true,
+    isMfaCompliant: true,
+    isEntraID: false,
+    useTheHyyyperbridge: false,
+    id_token_signed_response_alg: "ES256",
+    userinfo_signed_response_alg: "ES256",
+  };
+
   constructor(
     private readonly identityProviderService: IdentityProviderService,
   ) {}
@@ -92,13 +103,15 @@ export class IdentityProviderController {
 
     // TODO
     // Potentielle refacto pour généraliser la gestion des failures de TOTP
-    if (req.session.flash && req.session.flash.errors) {
+    if (req.session.flash?.values?.[0]) {
       const postedValues = plainToInstance(
         IdentityProviderDTO,
         req.session.flash.values[0],
       );
       // Keep the user last inputs when displaying an error in the form
       req.session.flash.values[0] = Object.assign({}, postedValues);
+    } else {
+      req.flash("values", this.defaultValues);
     }
 
     return {
@@ -157,7 +170,7 @@ export class IdentityProviderController {
 
     // TODO
     // Potentielle refacto pour généraliser la gestion des failures de TOTP
-    if (req.session.flash && req.session.flash.errors) {
+    if (req.session.flash?.values?.[0]) {
       const postedValues = plainToInstance(
         IdentityProviderDTO,
         req.session.flash.values[0],
@@ -203,6 +216,7 @@ export class IdentityProviderController {
       }
     } catch (error) {
       req.flash("globalError", error.message);
+      req.flash("values", req.body);
       return res.redirect(`${res.locals.APP_ROOT}/identity-provider/${id}`);
     }
 

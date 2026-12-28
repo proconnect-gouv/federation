@@ -1,0 +1,527 @@
+<%
+  const values = messages.values[0];
+  const errors = (messages.errors && messages.errors[0]) || {};
+-%>
+<form method="POST" data-init="initForm,validForm,changeDiscovery,changeSignature" id="fi-form" name="fi-form" action="<%= action %>" data-select="form" novalidate>
+  <input type="hidden" name="_csrf" value="<%= locals.csrfToken  %>">
+  <div class="mb-3 row">
+    <label class="col-2 col-form-label" for="name">Nom du FI * : </label>
+    <div class="col-10">
+      <input id="name" type="text" required <%= locals.isNameReadOnly ? 'disabled' : '' %> class="form-control <%= errors.name && 'is-invalid' %>" name="<%= locals.isNameReadOnly ? 'name_disabled' : 'name' %>" value="<%= values.name %>" pattern="<%= VALID_INPUT_STRING_REGEX %>">
+      <% if (locals.isNameReadOnly) { %>
+      <input type="hidden" required name="name" value="<%= values.name %>">
+      <% } %>
+      <div class="invalid-feedback">
+        <% if (errors.name) { %>
+        <p>
+          <% errors.name.forEach((error) => { %>
+          <%= error %>
+          <br>
+          <% }) %>
+        </p>
+        <% } else { %>
+        Veuillez mettre un nom valide (majuscule, minuscule, nombres et '.:_/!+- [espace] )
+        <% } %>
+      </div>
+    </div>
+  </div>
+  <div class="mb-3 row">
+    <label class="col-2 col-form-label" for="title">Titre (tel qu'il apparaîtra aux utilisateurs FC) * : </label>
+    <div class="col-10">
+      <input
+        id="title"
+        type="text"
+        required
+        class="form-control <%= errors.title && 'is-invalid' %>"
+        name="title"
+        value="<%= values.title %>"
+        pattern="<%= VALID_INPUT_STRING_REGEX %>"
+        autocomplete="off"
+        data-1p-ignore="true"
+        data-bwignore="true"
+        data-form-type="other">
+      <div class="invalid-feedback">
+        <% if (errors.title) { %>
+        <p>
+          <% errors.title.forEach((error) => { %>
+          <%= error %>
+          <br>
+          <% }) %>
+        </p>
+        <% } else { %>
+        Veuillez mettre un titre valide (majuscule, minuscule, nombres et '.:_/!+- [espace] )
+        <% } %>
+      </div>
+    </div>
+  </div>
+
+  <div class="mb-3 row">
+    <label class="col-2 col-form-label" for="attachedEmailDomains">Domaines email associés (un domaine par ligne) :</label>
+    <div class="col-10">
+      <textarea
+        id="attachedEmailDomains"
+        rows="3"
+        name="attachedEmailDomains"
+        class="form-control <%= errors.attachedEmailDomains && 'is-invalid' %>"
+        pattern="^([\da-z\.-]+)\.([a-z\.]{2,10})$"
+        autocomplete="off"
+        data-1p-ignore="true"
+        data-bwignore="true"
+        data-form-type="other"><%= values.attachedEmailDomains instanceof Array ? values.attachedEmailDomains.join('\n') : '' %></textarea>
+      <div class="invalid-feedback">
+        <% if (errors.attachedEmailDomains) { %>
+        <p>
+          <% errors.attachedEmailDomains.forEach((error) => { %>
+          <%= error %>
+          <br>
+          <% }) %>
+        </p>
+        <% } else { %>
+        Veuillez saisir un nom de domaine email complet valide (chiffres, lettres minuscules, tiret et point, tld obligatoire)
+        <% } %>
+      </div>
+    </div>
+  </div>
+
+  <div class="mb-3 row">
+    <label class="col-2 col-form-label">Activer le routage pour ces domaines :</label>
+    <div class="mb-3 col-4 d-flex align-items-end">
+      <div class="form-check form-check-inline">
+          <input type="radio" class="form-check-input is-valid" id="enableRouting" name="isRoutingEnabled" value="true" required <%= values.isRoutingEnabled !== false ? 'checked' : '' %>>
+          <label class="form-check-label" for="enableRouting">oui</label>
+      </div>
+      <div class="form-check form-check-inline">
+          <input type="radio" class="form-check-input is-valid" id="disableRouting" name="isRoutingEnabled" value="false" required <%= values.isRoutingEnabled === false ? 'checked' : '' %>>
+          <label class="form-check-label" for="disableRouting">non</label>
+      </div>
+    </div>
+  </div>
+
+  <div class="mb-3 row">
+    <label class="col-2 col-form-label" for="extraAcceptedEmailDomains">Domaines email supplémentaires acceptés en retour (un domaine par ligne) :</label>
+    <div class="col-10">
+      <textarea
+        id="extraAcceptedEmailDomains"
+        rows="3"
+        name="extraAcceptedEmailDomains"
+        class="form-control <%= errors.extraAcceptedEmailDomains && 'is-invalid' %>"
+        pattern="^([\da-z\.-]+)\.([a-z\.]{2,10})$"
+        autocomplete="off"
+        data-1p-ignore="true"
+        data-bwignore="true"
+        data-form-type="other"><%= values.extraAcceptedEmailDomains instanceof Array ? values.extraAcceptedEmailDomains.join('\n') : '' %></textarea>
+      <div class="invalid-feedback">
+        <% if (errors.extraAcceptedEmailDomains) { %>
+        <p>
+          <% errors.extraAcceptedEmailDomains.forEach((error) => { %>
+          <%= error %>
+          <br>
+          <% }) %>
+        </p>
+        <% } else { %>
+        Veuillez saisir un nom de domaine email complet valide (chiffres, lettres minuscules, tiret et point, tld obligatoire)
+        <% } %>
+      </div>
+    </div>
+  </div>
+
+  <div class="mb-3 row">
+    <label class="col-2 col-form-label" for="issuer"> Issuer URL * : </label>
+    <div class="col-10">
+      <input id="issuer" type="text" required class="form-control <%= errors.issuer && 'is-invalid' %>" name="issuer" value="<%= values.issuer %>" pattern="^https?:\/\/[^/].+$">
+      <div class="invalid-feedback">
+        <% if (errors.issuer) { %>
+        <p>
+          <% errors.issuer.forEach((error) => { %>
+          <%= error %>
+          <br>
+          <% }) %>
+        </p>
+        <% } else { %>
+        Veuillez mettre une issuer URL valide au format https://issuer.fr
+        <% } %>
+      </div>
+    </div>
+  </div>
+
+  <% const isUseDiscoveryUrlChecked = values.discovery === true; %>
+
+  <div class="mb-3 row">
+    <label class="col-2 col-form-label">Utiliser la discovery URL : </label>
+    <div class="mb-3 col-4 d-flex align-items-end">
+      <div class="form-check form-check-inline">
+        <input type="radio" class="form-check-input is-valid" id="discovery" name="discovery" value="true" <%= isUseDiscoveryUrlChecked ? 'checked' : '' %>>
+        <label class="form-check-label" for="discovery">oui</label>
+      </div>
+      <div class="form-check form-check-inline">
+        <input type="radio" class="form-check-input is-valid" id="no-discovery" name="discovery" value="false" <%= !isUseDiscoveryUrlChecked ? 'checked' :'' %>>
+        <label class="form-check-label" for="no-discovery">non</label>
+      </div>
+    </div>
+  </div>
+
+  <div class="mb-3 row <%= isUseDiscoveryUrlChecked ? '' : 'd-none' %>" id="discovery-url-row">
+    <label class="col-2 col-form-label" for="discoveryUrl">Discovery URL <span class=<%= isUseDiscoveryUrlChecked ? '' : 'd-none' %>>*</span> :</label>
+    <div class="col-10">
+      <input id="discoveryUrl" <%= isUseDiscoveryUrlChecked ? 'required' :'disabled' %> type="text" class="form-control <%= errors.discoveryUrl && 'is-invalid' %>" name="discoveryUrl" value="<%= values.discoveryUrl %>" pattern="^https?:\/\/[^/].+$">
+      <div class="invalid-feedback">
+        <% if (errors.discoveryUrl) { %>
+        <p>
+          <% errors.discoveryUrl.forEach((error) => { %>
+          <%= error %>
+          <br>
+          <% }) %>
+        </p>
+        <% } else { %>
+        Veuillez mettre une discovery URL valide au format https://issuer.fr/.well-known/openid-configuration
+        <% } %>
+      </div>
+    </div>
+  </div>
+
+  <div class="mb-3 row <%= !isUseDiscoveryUrlChecked ? '' : 'd-none' %>" id="jwks-url-row">
+    <label class="col-2 col-form-label" for="jwksUrl"> JWKS URL <span class=<%= isUseDiscoveryUrlChecked ? 'd-none' : '' %>>*</span> : </label>
+    <div class="col-10">
+      <input id="jwksUrl" type="text" <%= isUseDiscoveryUrlChecked ? 'disabled' : 'required' %> class="form-control <%= errors.jwksUrl && 'is-invalid' %>" name="jwksUrl" value="<%= values.jwksUrl %>" pattern="^https?:\/\/[^/].+$">
+      <div class="invalid-feedback">
+        <% if (errors.jwksUrl) { %>
+        <p>
+          <% errors.jwksUrl.forEach((error) => { %>
+          <%= error %>
+          <br>
+          <% }) %>
+        </p>
+        <% } else { %>
+        Veuillez mettre une JWKS URL valide au format https://issuer.fr/jwks
+        <% } %>
+      </div>
+    </div>
+  </div>
+  <div class="mb-3 row <%= !isUseDiscoveryUrlChecked ? '' : 'd-none' %>" id="token-url-row">
+    <label class="col-2 col-form-label" for="tokenUrl">Token URL <span class=<%= isUseDiscoveryUrlChecked ? 'd-none' : '' %>>*</span> :</label>
+    <div class="col-10">
+      <input id="tokenUrl" type="text" <%= isUseDiscoveryUrlChecked ? 'disabled' : 'required' %> class="form-control <%= errors.tokenUrl && 'is-invalid' %>" name="tokenUrl" value="<%= values.tokenUrl %>" pattern="^https?:\/\/[^/].+$">
+      <div class="invalid-feedback">
+        <% if (errors.tokenUrl) { %>
+        <p>
+          <% errors.tokenUrl.forEach((error) => { %>
+          <%= error %>
+          <br>
+          <% }) %>
+        </p>
+        <% } else { %>
+        Veuillez mettre une token URL valide au format https://issuer.fr/token
+        <% } %>
+      </div>
+    </div>
+  </div>
+  <div class="mb-3 row <%= !isUseDiscoveryUrlChecked ? '' : 'd-none' %>" id="userinfo-url-row">
+    <label class="col-2 col-form-label" for="userInfoUrl">UserInfo URL <span class=<%= isUseDiscoveryUrlChecked ? 'd-none' : '' %>>*</span> :</label>
+    <div class="col-10">
+      <input id="userInfoUrl" <%= isUseDiscoveryUrlChecked ? 'disabled' : 'required' %> type="text" class="form-control userInfoUrl <%= errors.userInfoUrl && 'is-invalid' %>" name="userInfoUrl" value="<%= values.userInfoUrl %>" pattern="^https?:\/\/[^/].+$">
+      <div class="invalid-feedback">
+        <% if (errors.userInfoUrl) { %>
+        <p>
+          <% errors.userInfoUrl.forEach((error) => { %>
+          <%= error %>
+          <br>
+          <% }) %>
+        </p>
+        <% } else { %>
+        Veuillez mettre une userInfo URL valide au format https://issuer.fr/userinfo
+        <% } %>
+      </div>
+    </div>
+  </div>
+  <div class="mb-3 row <%= !isUseDiscoveryUrlChecked ? '' : 'd-none' %>" id="authorization-url-row">
+    <label class="col-2 col-form-label" for="authorizationUrl">Authorization URL <span class=<%= isUseDiscoveryUrlChecked ? 'd-none' : '' %>>*</span> :</label>
+    <div class="col-10">
+      <input id="authorizationUrl" <%= isUseDiscoveryUrlChecked ? 'disabled' : 'required' %> type="text" class="form-control <%= errors.authorizationUrl && 'is-invalid' %>" name="authorizationUrl" value="<%= values.authorizationUrl %>" pattern="^https?:\/\/[^/].+$">
+      <div class="invalid-feedback">
+        <% if (errors.authorizationUrl) { %>
+        <p>
+          <% errors.authorizationUrl.forEach((error) => { %>
+          <%= error %>
+          <br>
+          <% }) %>
+        </p>
+        <% } else { %>
+        Veuillez mettre une authorization URL valide au format https://issuer.fr/auth
+        <% } %>
+      </div>
+    </div>
+  </div>
+  <div class="mb-3 row <%= !isUseDiscoveryUrlChecked ? '' : 'd-none' %>" id="logout-url-row">
+    <label class="col-2 col-form-label" for="logoutUrl">Logout URL <span class=<%= isUseDiscoveryUrlChecked ? 'd-none' : '' %>>*</span> :</label>
+    <div class="col-10">
+      <input id="logoutUrl" <%= isUseDiscoveryUrlChecked ? 'disabled' : 'required' %> type="text" class="form-control <%= errors.logoutUrl && 'is-invalid' %>" name="logoutUrl" value="<%= values.logoutUrl %>" pattern="^https?:\/\/[^/].+$">
+      <div class="invalid-feedback">
+        <% if (errors.logoutUrl) { %>
+        <p>
+          <% errors.logoutUrl.forEach((error) => { %>
+          <%= error %>
+          <br>
+          <% }) %>
+        </p>
+        <% } else { %>
+        Veuillez mettre une logout URL valide au format https://issuer.fr/logout
+        <% } %>
+      </div>
+    </div>
+  </div>
+
+  <div class="mb-3 row">
+    <label class="col-2 col-form-label" for="clientId">Client ID * :</label>
+    <div class="col-10">
+      <input
+        id="clientId"
+        type="text"
+        required
+        class="form-control <%= errors.clientId && 'is-invalid' %>"
+        name="clientId"
+        value="<%= values.clientId %>"
+        autocomplete="off"
+        data-1p-ignore="true"
+        data-bwignore="true"
+        data-form-type="other">
+      <div class="invalid-feedback">
+        <% if (errors.clientId) { %>
+        <p>
+          <% errors.clientId.forEach((error) => { %>
+          <%= error %>
+          <br>
+          <% }) %>
+        </p>
+        <% } else { %>
+        Veuillez saisir un clientId valide
+        <% } %>
+      </div>
+    </div>
+  </div>
+  <div class="mb-3 row">
+    <label class="col-2 col-form-label" for="client_secret">Client Secret * :</label>
+    <div class="col-10">
+      <input id="client_secret" type="text" required class="form-control <%= errors.client_secret && 'is-invalid' %>" name="client_secret" value="<%= values.client_secret %>">
+      <div class="invalid-feedback">
+        <% if (errors.client_secret) { %>
+        <p>
+          <% errors.client_secret.forEach((error) => { %>
+          <%= error %>
+          <br>
+          <% }) %>
+        </p>
+        <% } else { %>
+        Veuillez saisir un client Secret valide
+        <% } %>
+      </div>
+    </div>
+  </div>
+
+  <div class="mb-3 row">
+    <label class="col-2 col-form-label" for="siret">Siret par défaut :</label>
+    <div class="col-10">
+      <input id="siret" type="text" class="form-control <%= errors.siret && 'is-invalid' %>" name="siret" value="<%= values.siret %>">
+      <div class="invalid-feedback">
+        <% if (errors.siret) { %>
+        <p>
+          <% errors.siret.forEach((error) => { %>
+          <%= error %>
+          <br>
+          <% }) %>
+        </p>
+        <% } else { %>
+        Veuillez saisir un siret valide
+        <% } %>
+      </div>
+    </div>
+  </div>
+
+  <div class="mb-3 row">
+    <label class="col-2 col-form-label">Activé : </label>
+    <div class="mb-3 col-4 d-flex align-items-end">
+      <div class="form-check form-check-inline">
+        <input type="radio" class="form-check-input is-valid" id="activated" name="active" value="true" required <%= values.active === true ? 'checked' : '' %>>
+        <label class="form-check-label" for="activated">oui</label>
+      </div>
+      <div class="form-check form-check-inline">
+        <input type="radio" class="form-check-input is-valid" id="unactivated" name="active" value="false" required <%= values.active === false ? 'checked' : '' %>>
+        <label class="form-check-label" for="unactivated">non</label>
+      </div>
+    </div>
+  </div>
+
+  <div class="mb-3 row">
+    <label class="col-2 col-form-label" for="id_token_signed_response_alg">id_token_signed_response_alg * : </label>
+    <div class="col-10">
+      <select class="form-select" name="id_token_signed_response_alg" required>
+        <option value="HS256" <%= values.id_token_signed_response_alg === "HS256" ? 'selected' : '' %>>HS256</option>
+        <option value="ES256" <%= values.id_token_signed_response_alg === "ES256" ? 'selected' : '' %>>ES256</option>
+        <option value="RS256" <%= values.id_token_signed_response_alg === "RS256" ? 'selected' : '' %>>RS256</option>
+      </select>
+    </div>
+  </div>
+  <div class="mb-3 row">
+    <label class="col-2 col-form-label" for="userinfo_signed_response_alg">userinfo_signed_response_alg * : </label>
+    <div class="col-10">
+      <select class="form-select" name="userinfo_signed_response_alg">
+        <option value="" <%= values.userinfo_signed_response_alg === "" ? 'selected' : '' %>>Aucun</option>
+        <option value="HS256" <%= values.userinfo_signed_response_alg === "HS256" ? 'selected' : '' %>>HS256</option>
+        <option value="ES256" <%= values.userinfo_signed_response_alg === "ES256" ? 'selected' : '' %>>ES256</option>
+        <option value="RS256" <%= values.userinfo_signed_response_alg === "RS256" ? 'selected' : '' %>>RS256</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="mb-3 row">
+    <label class="col-2 col-form-label">MFA compliant : </label>
+    <div class="mb-3 col-4 d-flex align-items-end">
+      <div class="form-check form-check-inline">
+        <input type="radio" class="form-check-input is-valid" id="mfaCompliant" name="isMfaCompliant" value="true" required <%= values.isMfaCompliant !== false ? 'checked' : '' %>>
+        <label class="form-check-label" for="mfaCompliant">oui</label>
+      </div>
+      <div class="form-check form-check-inline">
+        <input type="radio" class="form-check-input is-valid" id="mfaNotCompliant" name="isMfaCompliant" value="false" required <%= values.isMfaCompliant === false ? 'checked' : '' %>>
+        <label class="form-check-label" for="mfaNotCompliant">non</label>
+      </div>
+    </div>
+  </div>
+
+  <div class="mb-3 row">
+    <label class="col-2 col-form-label" for="mfaComplianceNote">Calendrier de conformité MFA :</label>
+    <div class="col-10">
+      <textarea
+        id="mfaComplianceNote"
+        rows="3"
+        name="mfaComplianceNote"
+        class="form-control"
+        pattern=".*"
+        autocomplete="off"
+        ><%= values.mfaComplianceNote || '' %></textarea>
+    </div>
+  </div>
+
+  <details>
+    <summary class="mb-3">Paramètres avancés (optionnels)</summary>
+
+    <div class="mb-3 row">
+      <label class="col-2 col-form-label" for="id_token_encrypted_response_alg">id_token_encrypted_response_alg : </label>
+      <div class="col-10">
+        <select class="form-select" name="id_token_encrypted_response_alg">
+          <option value="" <%= values.id_token_encrypted_response_alg === "" ? 'selected' : '' %>></option>
+          <option value="ECDH-ES" <%= values.id_token_encrypted_response_alg === "ECDH-ES" ? 'selected' : '' %>>ECDH-ES</option>
+          <option value="RSA-OAEP" <%= values.id_token_encrypted_response_alg === "RSA-OAEP" ? 'selected' : '' %>>RSA-OAEP</option>
+          <option value="RSA-OAEP-256" <%= values.id_token_encrypted_response_alg === "RSA-OAEP-256" ? 'selected' : '' %>>RSA-OAEP-256</option>
+        </select>
+      </div>
+    </div>
+    <div class="mb-3 row">
+      <label class="col-2 col-form-label" for="userinfo_encrypted_response_alg">userinfo_encrypted_response_alg : </label>
+      <div class="col-10">
+        <select class="form-select" name="userinfo_encrypted_response_alg">
+          <option value="" <%= values.userinfo_encrypted_response_alg === "" ? 'selected' : '' %>></option>
+          <option value="ECDH-ES" <%= values.userinfo_encrypted_response_alg === "ECDH-ES" ? 'selected' : '' %>>ECDH-ES</option>
+          <option value="RSA-OAEP" <%= values.userinfo_encrypted_response_alg === "RSA-OAEP" ? 'selected' : '' %>>RSA-OAEP</option>
+          <option value="RSA-OAEP-256" <%= values.userinfo_encrypted_response_alg === "RSA-OAEP-256" ? 'selected' : '' %>>RSA-OAEP-256</option>
+        </select>
+      </div>
+    </div>
+    <div class="mb-3 row">
+      <label class="col-2 col-form-label" for="id_token_encrypted_response_enc">id_token_encrypted_response_enc : </label>
+      <div class="col-10">
+        <select class="form-select" name="id_token_encrypted_response_enc">
+          <option value="" <%= values.id_token_encrypted_response_enc === "" ? 'selected' : '' %>></option>
+          <option value="A256GCM" <%= values.id_token_encrypted_response_enc === "A256GCM" ? 'selected' : '' %>>A256GCM</option>
+        </select>
+      </div>
+    </div>
+    <div class="mb-3 row">
+      <label class="col-2 col-form-label" for="userinfo_encrypted_response_enc">userinfo_encrypted_response_enc : </label>
+      <div class="col-10">
+        <select class="form-select" name="userinfo_encrypted_response_enc">
+          <option value="" <%= values.userinfo_encrypted_response_enc === "" ? 'selected' : '' %>></option>
+          <option value="A256GCM" <%= values.userinfo_encrypted_response_enc === "A256GCM" ? 'selected' : '' %>>A256GCM</option>
+        </select>
+      </div>
+    </div>
+    <div class="mb-3 row">
+      <label class="col-2 col-form-label">Serveur EntraID Microsoft :</label>
+      <div class="mb-3 col-4 d-flex align-items-end">
+        <div class="form-check form-check-inline">
+            <input type="radio" class="form-check-input is-valid" id="entra" name="isEntraID" value="true" required <%= values.isEntraID === true ? 'checked' : '' %>>
+            <label class="form-check-label" for="entra">oui</label>
+        </div>
+        <div class="form-check form-check-inline">
+            <input type="radio" class="form-check-input is-valid" id="regular" name="isEntraID" value="false" required <%= values.isEntraID !== true ? 'checked' : '' %>>
+            <label class="form-check-label" for="regular">non</label>
+        </div>
+      </div>
+    </div>
+    <div class="mb-3 row">
+      <label class="col-2 col-form-label">Utiliser le Hyyyperbridge pour ce FI :</label>
+      <div class="mb-3 col-4 d-flex align-items-end">
+        <div class="form-check form-check-inline">
+          <input type="radio" class="form-check-input is-valid" id="enableTheHyyyperbridge" name="useTheHyyyperbridge" value="true" required <%= values.useTheHyyyperbridge === true ? 'checked' : '' %>>
+          <label class="form-check-label" for="enableTheHyyyperbridge">oui</label>
+        </div>
+        <div class="form-check form-check-inline">
+          <input type="radio" class="form-check-input is-valid" id="disableTheHyyyperbridge" name="useTheHyyyperbridge" value="false" required <%= values.useTheHyyyperbridge !== true ? 'checked' : '' %>>
+          <label class="form-check-label" for="disableTheHyyyperbridge">non</label>
+        </div>
+      </div>
+    </div>
+
+  </details>
+
+  <div class="mb-3 row">
+    <label class="col-2 col-form-label" for="supportEmail">Email du support :</label>
+    <div class="col-10">
+      <input
+        id="supportEmail"
+        type="email"
+        class="form-control <%= errors.supportEmail && 'is-invalid' %>"
+        name="supportEmail"
+        value="<%= values.supportEmail %>"
+        autocomplete="off"
+        data-1p-ignore="true"
+        data-bwignore="true"
+        data-form-type="other">
+    </div>
+
+    <div class="invalid-feedback">
+      <% if (errors.supportEmail) { %>
+      <p>
+        <% errors.supportEmail.forEach((error) => { %>
+        <%= error %>
+        <br>
+        <% }) %>
+      </p>
+      <% } else { %>
+      Veuillez saisir un email
+      <% } %>
+    </div>
+  </div>
+
+  <div class="mb-3 row">
+    <label class="col-lg-2 col-lg-form-label" for="_totp">Code TOTP</label>
+    <div class="col-lg-10">
+      <input
+        id="_totp"
+        type="text"
+        required
+        class="form-control <%= errors._totp && 'is-invalid' %>"
+        name="_totp"
+        inputmode="numeric"
+        autocomplete="one-time-code">
+      <% if (errors._totp) { %>
+      <div class="invalid-feedback">
+        <% errors._totp.forEach((error) => { %>
+        <p><%= error %></p>
+        <% }) %>
+      </div>
+      <% } %>
+    </div>
+  </div>
+  <section class="row" style="margin: 2em 0em 1em 0.5em;">
+    <button type="submit" class="btn btn-primary"><%= submitLabel %></button>
+  </section>
+</form>

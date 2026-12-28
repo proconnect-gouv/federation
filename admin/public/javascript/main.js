@@ -23,7 +23,6 @@ import {
 import { generateNewSecret } from "./modals/generate-client-secret.modal";
 import { validateNotificationCreation } from "./modals/validate-notification-creation";
 import { searchReset } from "./search-reset";
-import { selectScopesGroup } from "./select-scopes-group";
 import { toggleByRadio } from "./toggle-by-radio";
 import { validateEnrollment } from "./validate-enrollment";
 import { validateForm } from "./validate-form";
@@ -61,7 +60,6 @@ const initMap = {
   validateAccountCreate,
   searchReset,
   validateNotificationCreation,
-  selectScopesGroup,
 };
 
 $(document).ready(function () {

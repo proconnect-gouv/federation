@@ -21,6 +21,7 @@ import { UserRole } from "../user/roles.enum";
 import {
   arrayToLines,
   nullableArrayToDefaultNoneOrLines,
+  toArray,
   toEmptiableString,
 } from "../utils/transforms/string.transform";
 import { DeleteServiceProviderDto } from "./dto/delete-service-provider.dto";
@@ -43,6 +44,16 @@ export class ServiceProviderController {
     "custom",
     "organization_label",
   ];
+
+  defaultValues = {
+    active: true,
+    type: "public",
+    isXdaEnabled: false,
+    id_token_signed_response_alg: "RS256",
+    userinfo_signed_response_alg: "RS256",
+    scopes: this.defaultScopes,
+  };
+
   constructor(
     @InjectRepository(ServiceProviderFromDb, "fc-mongo")
     private readonly serviceProviderRepository: Repository<ServiceProviderFromDb>,
@@ -114,10 +125,18 @@ export class ServiceProviderController {
     const scopesGroupedByFd =
       this.serviceProviderService.getScopesGroupedByFd();
 
+    // Keep the user last inputs when the creation failed
+    const submittedValues = req.session.flash?.values?.[0];
+    if (!submittedValues) {
+      req.flash("values", this.defaultValues);
+    }
+
     const response = {
       csrfToken,
       scopesGroupedByFd,
-      defaultScopes: this.defaultScopes,
+      scopesSelected: this.getSelectedScopes(
+        submittedValues || this.defaultValues,
+      ),
     };
 
     return response;
@@ -151,7 +170,7 @@ export class ServiceProviderController {
         "globalError",
         "Impossible d'enregistrer le fournisseur de service",
       );
-      req.flash("values", createServiceProviderDto);
+      req.flash("values", req.body);
 
       return res.redirect(`${res.locals.APP_ROOT}/service-provider/create`);
     }
@@ -176,7 +195,9 @@ export class ServiceProviderController {
     const output = {
       ...serviceProvider,
       redirectUri: arrayToLines(serviceProvider.redirect_uris),
-      postLogoutUri: arrayToLines(serviceProvider.post_logout_redirect_uris),
+      redirectUriLogout: arrayToLines(
+        serviceProvider.post_logout_redirect_uris,
+      ),
       collaborators: arrayToLines(serviceProvider.collaborators),
 
       response_types: nullableArrayToDefaultNoneOrLines({
@@ -195,13 +216,16 @@ export class ServiceProviderController {
      * has updated if there was an error plus all the fields
      * that were not updated.
      */
-    if (req.session.flash && req.session.flash.errors) {
-      Object.assign(req.session.flash.values[0], output);
+    const submittedValues = req.session.flash?.values?.[0];
+    if (submittedValues) {
+      req.session.flash.values[0] = { ...output, ...submittedValues };
     } else {
       req.flash("values", output);
     }
 
-    const scopesSelected: string[] = serviceProvider.scopes || [];
+    const scopesSelected = this.getSelectedScopes(
+      submittedValues || serviceProvider,
+    );
     const scopesGroupedByFd =
       this.serviceProviderService.getScopesGroupedByFd();
 
@@ -242,6 +266,7 @@ export class ServiceProviderController {
     } catch (error) {
       console.error(error);
       req.flash("globalError", "Impossible de mettre à jour le FS");
+      req.flash("values", req.body);
       return res.redirect(`${res.locals.APP_ROOT}/service-provider/${id}`);
     }
     req.flash(
@@ -382,5 +407,16 @@ export class ServiceProviderController {
     );
 
     return res.redirect(`${res.locals.APP_ROOT}/service-provider`);
+  }
+
+  /**
+   * A form with a single checked scope submits a string instead of an array
+   */
+  private getSelectedScopes({
+    scopes,
+  }: {
+    scopes?: string | string[];
+  }): string[] {
+    return scopes ? toArray({ value: scopes }) : [];
   }
 }
