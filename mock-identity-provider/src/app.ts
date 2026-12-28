@@ -61,7 +61,6 @@ export function createApp(config: EnvConfig) {
         acr:
           get(prompt.details, "acr.value") ||
           get(prompt.details, "acr.values.0") ||
-          (params?.["acr_values"] as string | undefined)?.split(" ")[0] ||
           "eidas1",
         amr: "pwd",
         debugInfo: JSON.stringify(

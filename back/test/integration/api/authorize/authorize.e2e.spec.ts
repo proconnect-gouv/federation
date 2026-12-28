@@ -46,7 +46,6 @@ describe("GET /api/v2/authorize with a service provider document from mongo", ()
       const response = await request(bench.app.getHttpServer())
         .get("/api/v2/authorize")
         .query({
-          acr_values: "eidas1",
           client_id: serviceProviderWithIntrospectionAlg.key,
           nonce: "nonce-of-at-least-32-characters-long",
           redirect_uri: serviceProviderWithIntrospectionAlg.redirect_uris[0],

@@ -95,10 +95,8 @@ export class CoreFcaControllerService {
     this.coreFcaService.ensureEmailIsAuthorizedForSp(spId, idpLoginHint);
 
     const interaction = await this.oidcProvider.getInteraction(req, res);
-    const filteredAcrParams = this.oidcAcr.getFilteredAcrParamsFromInteraction(
-      interaction,
-      idpId,
-    );
+    const filteredAcrParams =
+      this.oidcAcr.getFilteredAcrParamsFromInteraction(interaction);
 
     const customAuthorizeParams = {
       login_hint: idpLoginHint,

@@ -48,7 +48,15 @@ describe("POST /api/v2/token", () => {
     );
     assert.deepEqual(
       { acr_values: idpRequest.acr_values, claims: idpRequest.claims },
-      { acr_values: null, claims: { id_token: { amr: null, acr: null } } },
+      {
+        acr_values: null,
+        claims: {
+          id_token: {
+            amr: null,
+            acr: { essential: true, values: ["eidas1", "eidas2", "eidas3"] },
+          },
+        },
+      },
     );
     // Et que je m'authentifie
     const { response } = await identityProvider.authenticate({
