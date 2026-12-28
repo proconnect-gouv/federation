@@ -131,6 +131,20 @@ describe("OidcAcrService", () => {
       // Then
       expect(result).toEqual(["pwd", "mail"]);
     });
+
+    it("should return ['mail'] if the IdP returned no amr and email is verified by PCF", () => {
+      // Given
+      const sessionDataMock: UserSession = {
+        idpAmr: undefined,
+        isEmailVerifiedByPcf: true,
+      };
+
+      // When
+      const result = service.getInteractionAmr(sessionDataMock);
+
+      // Then
+      expect(result).toEqual(["mail"]);
+    });
   });
 
   describe("computeCanAcrBeSatisfiedByPcf", () => {
