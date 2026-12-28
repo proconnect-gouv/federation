@@ -343,7 +343,7 @@ describe("ServiceProviderController", () => {
       expect(result).toEqual({
         csrfToken: "mygreatcsrftoken",
         scopesGroupedByFd: scopesGroupedByFd,
-        defaultScopes,
+        scopesSelected: defaultScopes,
       });
     });
 
@@ -355,7 +355,7 @@ describe("ServiceProviderController", () => {
       expect(result).toEqual({
         csrfToken: expect.any(String),
         scopesGroupedByFd: scopesGroupedByFd,
-        defaultScopes,
+        scopesSelected: defaultScopes,
       });
     });
   });
@@ -392,7 +392,7 @@ describe("ServiceProviderController", () => {
       expect(req.flash).toHaveBeenCalledWith("values", {
         ...serviceProvider,
         redirectUri: "https://proconnect.gouv.fr",
-        postLogoutUri: "https://proconnect.gouv.fr",
+        redirectUriLogout: "https://proconnect.gouv.fr",
         userinfo_signed_response_alg: "",
       });
       expect(result).toEqual({
@@ -638,7 +638,7 @@ describe("ServiceProviderController", () => {
         active: "true",
         key: "cb55015c-7fb5-49b4-9006-e523552bc3e7",
         name: "ProConnect Generate Secret 9",
-        postLogoutUri: "https://proconnect.gouv.fr",
+        redirectUriLogout: "https://proconnect.gouv.fr",
         post_logout_redirect_uris: ["https://proconnect.gouv.fr"],
         redirectUri: "https://proconnect.gouv.fr",
         redirect_uris: ["https://proconnect.gouv.fr"],

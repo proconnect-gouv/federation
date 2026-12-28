@@ -1,0 +1,205 @@
+<%
+  const values = messages.values[0];
+  const errors = (messages.errors && messages.errors[0]) || {};
+-%>
+<form method="POST" action="<%= action %>" data-init="validForm" id="fs-form" name="fs-form" data-select="form" novalidate>
+  <% if (locals.clientId) { %>
+  <section class="mb-3 row">
+    <span class="col-2 col-form-label">Client ID :</span>
+    <div class="col-10">
+      <p id="key" class="form-control-plaintext mb-0"><%= clientId %></p>
+    </div>
+  </section>
+  <% } %>
+
+  <section class="mb-3 row">
+    <label class="col-2 col-form-label" for="name">Nom du fournisseur de service (mire) : </label>
+    <div class="col-10">
+      <input
+        id="name"
+        type="text"
+        required
+        class="form-control <%= errors.name && 'is-invalid' %>"
+        placeholder="Nom du fournisseur de service"
+        name="name"
+        value="<%= values.name %>"
+        pattern="<%= VALID_INPUT_STRING_REGEX %>"
+        autocomplete="off"
+        data-1p-ignore="true"
+        data-bwignore="true"
+        data-form-type="other">
+      <div class="invalid-feedback">
+        <% if (errors.name) { %>
+        <p>
+          <% errors.name.forEach((error) => { %>
+          <%= error %>
+          <br>
+          <% }) %>
+        </p>
+        <% } else { %>
+        Veuillez mettre un nom valide ( majuscule, minuscule, nombres et '.:_/!+- [espace] )
+        <% } %>
+      </div>
+    </div>
+  </section>
+
+  <section class="mb-3 row">
+    <label class="col-2 col-form-label" for="redirectUri">URL de redirection de connexion : </label>
+    <div class="col-10">
+      <textarea id="redirectUri" class="form-control <%= errors.redirectUri && 'is-invalid' %>" placeholder="https://url-de-redirection.com" name="redirectUri" pattern="^https?:\/\/[^/].+$"><%= values.redirectUri %></textarea>
+      <div class="invalid-feedback">
+        <% if (errors.redirectUri) { %>
+        <p>
+          <% errors.redirectUri.forEach((error) => { %>
+          <%= error %>
+          <br>
+          <% }) %>
+        </p>
+        <% } else { %>
+        Veuillez mettre une URL valide ( Ex: https://urlvalide.com/ )
+        <% } %>
+      </div>
+    </div>
+  </section>
+  <section class="mb-3 row">
+    <label class="col-2 col-form-label" for="redirectUriLogout">URL de redirection de déconnexion : </label>
+    <div class="col-10">
+      <textarea id="redirectUriLogout" class="form-control <%= errors.redirectUriLogout && 'is-invalid' %>" name="redirectUriLogout" placeholder="https://url-de-redirection.com/deconnexion" pattern="^https?:\/\/[^/].+$"><%= values.redirectUriLogout %></textarea>
+      <div class="invalid-feedback">
+        <% if (errors.redirectUriLogout) { %>
+        <p>
+          <% errors.redirectUriLogout.forEach((error) => { %>
+          <%= error %>
+          <br>
+          <% }) %>
+        </p>
+        <% } else { %>
+        Veuillez mettre une URL valide ( Ex: https://urlvalide.com/logout )
+        <% } %>
+      </div>
+    </div>
+  </section>
+
+  <section class="mb-3 row">
+    <label class="col-2 col-form-label" for="collaborators">Collaborateurices (une adresse e-mail par ligne)</label>
+    <div class="col-10">
+      <textarea
+        id="collaborators"
+        class="form-control
+        <%= errors.collaborators && 'is-invalid' %>"
+        pattern="<%= VALID_EMAILS_REGEX %>"
+        placeholder="Adresses e-mail des collaborateurices"
+        name="collaborators"
+        autocomplete="off"
+        data-1p-ignore="true"
+        data-bwignore="true"
+        data-form-type="other"
+      ><%= values.collaborators %></textarea>
+      <div class="invalid-feedback">
+        <% if (errors.collaborators) { %>
+        <p>
+          <% errors.collaborators.forEach((error) => { %>
+          <%= error %>
+          <br>
+          <% }) %>
+        </p>
+        <% } else { %>
+        Veuillez mettre des adresses e-mail valides ( Ex: email@email.com )
+        <% } %>
+      </div>
+    </div>
+  </section>
+
+  <%- include('partials/scopes.ejs') -%>
+
+  <section class="mb-3 row">
+    <label class="col-2 col-form-label">Activé : </label>
+    <div class="mb-3 col-4 d-flex align-items-end">
+      <div class="form-check form-check-inline">
+        <input type="radio" class="form-check-input <%= errors.active ? 'is-invalid' : 'is-valid' %>" id="activated" name="active" value="true" <%= `${values.active}` === 'true' ? 'checked' : '' %> required>
+        <label class="form-check-label" for="activated">oui</label>
+      </div>
+      <div class="form-check form-check-inline">
+        <input type="radio" class="form-check-input <%= errors.active ? 'is-invalid' : 'is-valid' %>" id="unactivated" name="active" value="false" <%= `${values.active}` === 'false' ? 'checked' : '' %> required>
+        <label class="form-check-label" for="unactivated">non</label>
+      </div>
+    </div>
+  </section>
+
+  <section class="mb-3 row">
+    <label class="col-2 col-form-label">Accepte les employé·e·s d'organisme privé : </label>
+    <div class="mb-3 col-4 d-flex align-items-end">
+      <div class="form-check form-check-inline">
+        <input type="radio" class="form-check-input is-consent-required <%= errors.type && 'is-invalid' %>" id="private" name="type" value="private" <%= values.type === 'private' ? 'checked' : '' %> required>
+        <label class="form-check-label" for="private">oui</label>
+      </div>
+      <div class="form-check form-check-inline">
+        <input type="radio" class="form-check-input is-consent-required <%= errors.type && 'is-invalid' %>" id="public" name="type" value="public" <%= values.type === 'public' ? 'checked' : '' %> required>
+        <label class="form-check-label" for="public">non</label>
+      </div>
+    </div>
+  </section>
+
+  <div class="mb-3 row">
+    <label class="col-2 col-form-label" for="id_token_signed_response_alg">id_token_signed_response_alg : </label>
+    <div class="col-10">
+      <select class="form-select" name="id_token_signed_response_alg" required>
+        <option value="RS256" <%= values.id_token_signed_response_alg === "RS256" ? 'selected' : '' %>>RS256</option>
+        <option value="HS256" <%= values.id_token_signed_response_alg === "HS256" ? 'selected' : '' %>>HS256</option>
+        <option value="ES256" <%= values.id_token_signed_response_alg === "ES256" ? 'selected' : '' %>>ES256</option>
+      </select>
+    </div>
+  </div>
+  <div class="mb-3 row">
+    <label class="col-2 col-form-label" for="userinfo_signed_response_alg">userinfo_signed_response_alg * : </label>
+    <div class="col-10">
+      <select class="form-select" name="userinfo_signed_response_alg">
+        <option value="RS256" <%= values.userinfo_signed_response_alg === "RS256" ? 'selected' : '' %>>RS256</option>
+        <option value="HS256" <%= values.userinfo_signed_response_alg === "HS256" ? 'selected' : '' %>>HS256</option>
+        <option value="ES256" <%= values.userinfo_signed_response_alg === "ES256" ? 'selected' : '' %>>ES256</option>
+        <option value="" <%= values.userinfo_signed_response_alg === "" ? 'selected' : '' %>>Aucun</option>
+      </select>
+      <div class="invalid-feedback">
+        Veuillez choisir un userinfo_signed_response_alg parmis les options proposées.
+      </div>
+    </div>
+  </div>
+
+  <%- include('partials/sp-advanced-settings.ejs') -%>
+
+  <%- include('partials/resource-server.ejs') -%>
+
+  <section class="mb-3 row">
+    <label class="col-2 col-form-label" for="_totp">Code TOTP</label>
+    <div class="col-10">
+      <input
+        id="_totp"
+        type="text"
+        required
+        value=""
+        placeholder="123456"
+        class="form-control <%= errors._totp && 'is-invalid' %>"
+        name="_totp"
+        inputmode="numeric"
+        autocomplete="one-time-code">
+      <div class="invalid-feedback">
+        <% if (errors._totp) { %>
+        <p>
+          <% errors._totp.forEach((error) => { %>
+          <%= error %>
+          <br>
+          <% }) %>
+        </p>
+        <% } else { %>
+        Veuillez mettre un code TOTP valide.
+        <% } %>
+      </div>
+    </div>
+  </section>
+
+  <section class="row" style="margin: 2em 0em 1em 0.5em;">
+    <input id="_csrf" type="hidden" name="_csrf" value="<%= locals.csrfToken  %>">
+    <button type="submit" class="btn btn-primary"><%= submitLabel %></button>
+  </section>
+
+</form>

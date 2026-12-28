@@ -351,8 +351,9 @@ describe("IdentityProviderController", () => {
       );
       // expectation
       expect(serviceMock.update).toHaveBeenCalledTimes(1);
-      expect(req.flash).toHaveBeenCalledTimes(1);
+      expect(req.flash).toHaveBeenCalledTimes(2);
       expect(req.flash).toHaveBeenCalledWith("globalError", error.message);
+      expect(req.flash).toHaveBeenCalledWith("values", req.body);
     });
   });
 
